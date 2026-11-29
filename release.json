@@ -1,18 +1,18 @@
 {
   "schema_version": 1,
-  "run_id": "d89a6dbf-7f4b-4b2a-bb16-6581deb0bcff",
-  "generated_at": "2026-11-28T14:00:11.786097+00:00",
-  "stories": 232,
+  "run_id": "142fa763-297d-453a-90fb-f1d74e740cfb",
+  "generated_at": "2026-11-29T02:00:18.606508+00:00",
+  "stories": 230,
   "files": {
-    "index.html": "16c00c996c0a52f5bd6e9c0277c493fbb7a4db42480fe3b9e30be63dcc6cae9b",
+    "index.html": "45cf0b102b256c5f26ec82703ee81256e819dbab9c3e80225b0301b8771112db",
     "assets/editorial-curiosity.png": "5a1ebb88c27be27c3c66466ffa63c112b137c6d31db5d45720c175df571052af",
     "assets/editorial-world.png": "0580e1a1cc809ffa982fa4d1958b61579c4e6a185e0aaf67b78e3a130ce98cd9",
     "assets/editorial-technology.png": "d1e3b9c367fa81a65be6f1854321774719cc90dfce4fe7d84b7de7d870f86880",
-    "archive/6e2e347a-e34b-41bd-840a-71a5ccbab2ad.html": "26449139f99f8f74ef97601b51474119afd3c7de24a99405670f1186b5768e63",
-    "archive/d889e6fb-b91f-4da6-bd5f-b55ddb4ad9fb.html": "059bb6713ec5fcbfd5863ddba187f9acb8b244a4f607ab577f95d1e284be61e0",
-    "archive/e6741f78-2947-4149-8210-fb72ac91ba50.html": "515fb2c88f8ea845750b5e889dbb9324a245fd105fb2946627c5d8cbb051e3a6",
-    "archive/c9f0d0ae-a8e1-43ec-80c1-8746a1f622f4.html": "0a6d63535d21d7530579b8a450707cd5c8f7cf9f119eb43fa1743e0361389559",
-    "archive/3008c5cb-c72a-45c5-b190-614e048cf5ee.html": "cdda904d615576481ceb49d5da2441792bc02c3eee13d6acf2bac873d25f2937",
-    "archive/788195d9-4394-4687-92a1-595be4be052d.html": "256a43edb652a0125ca3fdea7f8dd35508d9d79997d3e23d5dcb132ce4005187"
+    "archive/d89a6dbf-7f4b-4b2a-bb16-6581deb0bcff.html": "600a151102374d823df2cbc0de5b416d22ebb718565a460cf680889409500ff9",
+    "archive/6e2e347a-e34b-41bd-840a-71a5ccbab2ad.html": "2c5863a7818369c8c3beef325bc8cd67a15e0d3b0c3f49b4bc8ddfdb68006abf",
+    "archive/d889e6fb-b91f-4da6-bd5f-b55ddb4ad9fb.html": "c1f140eb52247cf5165d2f7bfa65afcfd6dd1ed45ffd8b5b4a0f6de072c32901",
+    "archive/e6741f78-2947-4149-8210-fb72ac91ba50.html": "70cf0fe38a936b1b59bacc649190149d5325074eb13f5bd8dbec839f5bf4f885",
+    "archive/c9f0d0ae-a8e1-43ec-80c1-8746a1f622f4.html": "58a424a39e57bd0c3dec50686218f54e7f24b8eb6a8168203c710b220f93db9f",
+    "archive/3008c5cb-c72a-45c5-b190-614e048cf5ee.html": "8589ab0b50c1ebeeb634e92237ade6c90266d2980e7fff15f2d940919b287446"
   }
 }
