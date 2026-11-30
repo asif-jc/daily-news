@@ -1,18 +1,17 @@
 {
   "schema_version": 1,
-  "run_id": "142fa763-297d-453a-90fb-f1d74e740cfb",
-  "generated_at": "2026-11-29T02:00:18.606508+00:00",
-  "stories": 230,
+  "run_id": "22ce6fc5-d1d9-4478-a0d7-95174dfd7cce",
+  "generated_at": "2026-11-30T14:00:18.009910+00:00",
+  "stories": 227,
   "files": {
-    "index.html": "45cf0b102b256c5f26ec82703ee81256e819dbab9c3e80225b0301b8771112db",
+    "index.html": "380a1767fde778995030be0faa4c5cd96cd227e4def91756f9c021fdd3de02fc",
     "assets/editorial-curiosity.png": "5a1ebb88c27be27c3c66466ffa63c112b137c6d31db5d45720c175df571052af",
     "assets/editorial-world.png": "0580e1a1cc809ffa982fa4d1958b61579c4e6a185e0aaf67b78e3a130ce98cd9",
     "assets/editorial-technology.png": "d1e3b9c367fa81a65be6f1854321774719cc90dfce4fe7d84b7de7d870f86880",
-    "archive/d89a6dbf-7f4b-4b2a-bb16-6581deb0bcff.html": "600a151102374d823df2cbc0de5b416d22ebb718565a460cf680889409500ff9",
-    "archive/6e2e347a-e34b-41bd-840a-71a5ccbab2ad.html": "2c5863a7818369c8c3beef325bc8cd67a15e0d3b0c3f49b4bc8ddfdb68006abf",
-    "archive/d889e6fb-b91f-4da6-bd5f-b55ddb4ad9fb.html": "c1f140eb52247cf5165d2f7bfa65afcfd6dd1ed45ffd8b5b4a0f6de072c32901",
-    "archive/e6741f78-2947-4149-8210-fb72ac91ba50.html": "70cf0fe38a936b1b59bacc649190149d5325074eb13f5bd8dbec839f5bf4f885",
-    "archive/c9f0d0ae-a8e1-43ec-80c1-8746a1f622f4.html": "58a424a39e57bd0c3dec50686218f54e7f24b8eb6a8168203c710b220f93db9f",
-    "archive/3008c5cb-c72a-45c5-b190-614e048cf5ee.html": "8589ab0b50c1ebeeb634e92237ade6c90266d2980e7fff15f2d940919b287446"
+    "archive/142fa763-297d-453a-90fb-f1d74e740cfb.html": "0c955fc357b901af354089e3f99eba84a9bce98fa87623ffe4f227bf56ccb9af",
+    "archive/d89a6dbf-7f4b-4b2a-bb16-6581deb0bcff.html": "0de5185adcc224d0e94e8aa003ae66e5d25f993d16c09b6114cdc9aa560be3e1",
+    "archive/6e2e347a-e34b-41bd-840a-71a5ccbab2ad.html": "e8b0647d48462a845dc23a1ea99d54d13d0f3c364faa06882b680af8618f587c",
+    "archive/d889e6fb-b91f-4da6-bd5f-b55ddb4ad9fb.html": "3c2e8b9e174cfe9d160366b246f7bbcc2e90d9132bf78ccf2b9021ba4ce653ae",
+    "archive/e6741f78-2947-4149-8210-fb72ac91ba50.html": "9a4a60c6548e65f5a4562fe0df8a50ce1feb529dde6f5d8cc216938c87c8de92"
   }
 }
