@@ -1,17 +1,16 @@
 {
   "schema_version": 1,
-  "run_id": "d0bff7e2-429f-4133-9643-a44e6cd83e54",
-  "generated_at": "2026-12-01T14:00:13.353292+00:00",
-  "stories": 232,
+  "run_id": "2bdf242f-ea3b-4d8c-b23e-a8d8fb8eae2b",
+  "generated_at": "2026-12-02T02:00:15.589524+00:00",
+  "stories": 229,
   "files": {
-    "index.html": "2bca1e1451b4e65925ec9368fad1ab45c4bc8f8a3bfc73ccc5ede62370f274e0",
+    "index.html": "0c931e2f72d94e8e6e92cea43f4697a94ac6dc2453442836fbcaa26202f2eba4",
     "assets/editorial-curiosity.png": "5a1ebb88c27be27c3c66466ffa63c112b137c6d31db5d45720c175df571052af",
     "assets/editorial-world.png": "0580e1a1cc809ffa982fa4d1958b61579c4e6a185e0aaf67b78e3a130ce98cd9",
     "assets/editorial-technology.png": "d1e3b9c367fa81a65be6f1854321774719cc90dfce4fe7d84b7de7d870f86880",
-    "archive/22ce6fc5-d1d9-4478-a0d7-95174dfd7cce.html": "0c15d3c37035798156e8974786bf3ff2015b531215e5a94414af06f8fda78893",
-    "archive/142fa763-297d-453a-90fb-f1d74e740cfb.html": "08ce6971f20b1b3b728f45d9839e5a1b0e8f88dffa818dc78d13d8ada8c0b5b9",
-    "archive/d89a6dbf-7f4b-4b2a-bb16-6581deb0bcff.html": "3cfbc24cedde397c0f5276adfdf84ce5b7a1e8aa37ad5315915c667feb7e507d",
-    "archive/6e2e347a-e34b-41bd-840a-71a5ccbab2ad.html": "ecd4a74958acd4f17ad53c81e9727e7a42b28154afa1ecf0e2d7aa5145470ce7",
-    "archive/d889e6fb-b91f-4da6-bd5f-b55ddb4ad9fb.html": "8db75fd70c32161af0e83c663d795cd45a8bc168fb66d2b9685ba600ae60ec9e"
+    "archive/d0bff7e2-429f-4133-9643-a44e6cd83e54.html": "9838a43b2a372d06110b0795a5f352bba96b064d52b31799ac86572641a94a89",
+    "archive/22ce6fc5-d1d9-4478-a0d7-95174dfd7cce.html": "262d7714757ae7c166dca47c8613277ae75938d23a7bc3c384a35ce031da2fc7",
+    "archive/142fa763-297d-453a-90fb-f1d74e740cfb.html": "68f4902535a801ed7484845109d8f7a7ca53db4524956979f1b49373f3ae53f7",
+    "archive/d89a6dbf-7f4b-4b2a-bb16-6581deb0bcff.html": "642e1b46c83571ddfbef4a137452e65b71a1c78bba10fb5b930fe1b919587a10"
   }
 }
