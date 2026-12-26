@@ -485,3 +485,38 @@ class UnderstandingTests(unittest.TestCase):
                 },
                 model,
             )
+
+    def test_review_normalizes_object_unsupported_sections_and_rejects_invalid(self):
+        from news.analysis import review_batch
+
+        model = Mock()
+        model.complete.return_value = {
+            "reviews": [
+                {
+                    "id": "a1",
+                    "verdict": "revise",
+                    "reason": "Summary overstates finding.",
+                    "unsupported_sections": [
+                        {"section": "summary", "issue": "overstated"},
+                        "summary",
+                        {"section": "why_matters", "issue": "speculative"},
+                    ],
+                }
+            ]
+        }
+        reviews = review_batch([self.article()], model)
+        self.assertEqual(reviews[0]["unsupported_sections"], ["summary", "why_matters"])
+
+        bad = Mock()
+        bad.complete.return_value = {
+            "reviews": [
+                {
+                    "id": "a1",
+                    "verdict": "revise",
+                    "reason": "Bad section.",
+                    "unsupported_sections": [{"section": "headline"}],
+                }
+            ]
+        }
+        with self.assertRaises(ValueError):
+            review_batch([self.article()], bad)
