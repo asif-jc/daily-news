@@ -62,6 +62,7 @@ class JsonModel:
         timeout=DEFAULT_TIMEOUT_SECONDS,
         audit_dir=None,
         audit_hook=None,
+        reasoning_effort=None,
     ):
         self.base_url = base_url.rstrip("/")
         self.model = model
@@ -70,6 +71,7 @@ class JsonModel:
         self.audit_dir = Path(audit_dir) if audit_dir else None
         self.calls = 0
         self.audit_hook = audit_hook
+        self.reasoning_effort = reasoning_effort
 
     @classmethod
     def from_env(cls, audit_dir=None):
@@ -85,23 +87,28 @@ class JsonModel:
             os.getenv("NEWS_LLM_API_KEY"),
             float(os.getenv("NEWS_LLM_TIMEOUT_SECONDS", str(DEFAULT_TIMEOUT_SECONDS))),
             audit_dir,
+            reasoning_effort=os.getenv("NEWS_LLM_REASONING_EFFORT") or None,
         )
 
     def complete(self, task, data, instructions=None):
         messages = model_messages(task, data, instructions)
         headers = {"Authorization": f"Bearer {self.api_key}"} if self.api_key else {}
+        payload = {
+            "model": self.model,
+            "messages": messages,
+            "temperature": 0,
+            "response_format": {"type": "json_object"},
+            "max_tokens": MAX_RESPONSE_TOKENS,
+        }
+        if self.reasoning_effort:
+            payload["reasoning_effort"] = self.reasoning_effort
+        else:
+            payload["chat_template_kwargs"] = {"enable_thinking": False}
         try:
             response = requests.post(
                 self.base_url + "/chat/completions",
                 headers=headers,
-                json={
-                    "model": self.model,
-                    "messages": messages,
-                    "temperature": 0,
-                    "response_format": {"type": "json_object"},
-                    "max_tokens": MAX_RESPONSE_TOKENS,
-                    "chat_template_kwargs": {"enable_thinking": False},
-                },
+                json=payload,
                 timeout=(5, self.timeout),
             )
             response.raise_for_status()
