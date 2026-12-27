@@ -2,6 +2,8 @@ import os
 import unittest
 from unittest.mock import Mock, patch
 
+import requests
+
 from news.llm import JsonModel
 
 
@@ -46,3 +48,32 @@ class JsonModelPayloadTests(unittest.TestCase):
         with patch.dict(os.environ, env, clear=True):
             model = JsonModel.from_env()
         self.assertIsNone(model.reasoning_effort)
+
+    def test_retries_transient_read_timeout_then_succeeds(self):
+        model = JsonModel("http://localhost:1/v1", "test")
+        with (
+            patch(
+                "news.llm.requests.post",
+                side_effect=[requests.ReadTimeout("slow"), _ok_response()],
+            ) as post,
+            patch("news.llm.time.sleep") as sleep,
+        ):
+            self.assertEqual(model.complete("test", {}), {"ok": True})
+        self.assertEqual(post.call_count, 2)
+        sleep.assert_called_once_with(5)
+
+    def test_raises_after_exhausting_retries(self):
+        model = JsonModel("http://localhost:1/v1", "test")
+        with (
+            patch(
+                "news.llm.requests.post",
+                side_effect=requests.ReadTimeout("private endpoint"),
+            ) as post,
+            patch("news.llm.time.sleep") as sleep,
+            self.assertRaisesRegex(
+                RuntimeError, "^Model request failed: ReadTimeout$"
+            ),
+        ):
+            model.complete("test", {})
+        self.assertEqual(post.call_count, 3)
+        self.assertEqual(sleep.call_count, 2)

@@ -1,12 +1,14 @@
 import hashlib
 import json
 import os
+import time
 from pathlib import Path
 
 import requests
 
 DEFAULT_TIMEOUT_SECONDS = 300
 MAX_RESPONSE_TOKENS = 6000
+RETRY_BACKOFF_SECONDS = (5, 15)
 
 INSTRUCTIONS = {
     "synthesize": """Write from the provided evidence only, for the same curious reader.
@@ -104,18 +106,24 @@ class JsonModel:
             payload["reasoning_effort"] = self.reasoning_effort
         else:
             payload["chat_template_kwargs"] = {"enable_thinking": False}
-        try:
-            response = requests.post(
-                self.base_url + "/chat/completions",
-                headers=headers,
-                json=payload,
-                timeout=(5, self.timeout),
-            )
-            response.raise_for_status()
-            raw = response.json()
-        except (requests.RequestException, ValueError) as exc:
-            # Transport exception strings can contain the private URL or response body.
-            raise RuntimeError(f"Model request failed: {type(exc).__name__}") from None
+        for attempt in range(len(RETRY_BACKOFF_SECONDS) + 1):
+            try:
+                response = requests.post(
+                    self.base_url + "/chat/completions",
+                    headers=headers,
+                    json=payload,
+                    timeout=(5, self.timeout),
+                )
+                response.raise_for_status()
+                raw = response.json()
+                break
+            except (requests.ReadTimeout, requests.ConnectionError) as exc:
+                if attempt == len(RETRY_BACKOFF_SECONDS):
+                    raise RuntimeError(f"Model request failed: {type(exc).__name__}") from None
+                time.sleep(RETRY_BACKOFF_SECONDS[attempt])
+            except (requests.RequestException, ValueError) as exc:
+                # Transport exception strings can contain the private URL or response body.
+                raise RuntimeError(f"Model request failed: {type(exc).__name__}") from None
         self.calls += 1
         if self.audit_hook:
             self.audit_hook(task, messages, raw)

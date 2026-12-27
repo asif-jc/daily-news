@@ -172,6 +172,7 @@ def refresh(attempt_id, *, store=None, model=None, notify=print):
                 notify('Building the retained news edition')
                 edition = run_workflow(
                     store, model or JsonModel.from_env(), Path('.local/news-editions'),
+                    pool_days=int(os.getenv('NEWS_POOL_DAYS', '7')),
                     run_id=state.get('run_id'), on_run_created=remember_run,
                 )
                 state['run_id'] = edition['run_id']
