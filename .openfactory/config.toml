@@ -1,0 +1,17 @@
+# How openfactory works on this repository. It reads this from main.
+
+# AGENTS.md asks for a privacy check before every push, and a review holds the discussion and check output.
+# So reviews stay on this machine: no commit, no comment.
+post = false
+
+[local]
+setup = "uv venv -q --clear --python 3.12 .venv && uv pip install -q --python .venv pytest -e '.[orchestration]'"
+
+[local.commands]
+# The database tests are skipped here. News checks runs them on GitHub.
+tests = ".venv/bin/python -m pytest -q tests"
+secrets = "gitleaks git --no-banner --redact=100 --log-opts=origin/main..HEAD ."
+
+[ship]
+# AGENTS.md: every release needs Asif's own approval.
+merge = "human"
