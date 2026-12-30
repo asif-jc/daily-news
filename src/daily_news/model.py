@@ -1,0 +1,123 @@
+"""Ask the configured OpenAI-compatible model for one JSON object, and keep a private record of every attempt.
+
+The caller owns its prompt, its validation and any repair. Only transport problems are tried again here.
+"""
+
+import json
+import os
+import time
+import uuid
+from collections.abc import Callable
+
+from .batches import DEFAULT_SCHEMA, connect, create_tables
+from .download import MAX_ATTEMPTS, Download, request_once
+from .shared import milliseconds_since, storable
+
+CONNECT_TIMEOUT_SECONDS = 5
+DEFAULT_TIMEOUT_SECONDS = 300
+MAX_OUTPUT_TOKENS = 6000
+# How `download` names the ways a request can run out of time.
+TIMEOUT_ERRORS = ("ConnectTimeout", "ReadTimeout", "ReadTimeoutError", "response too slow")
+
+
+class ModelError(RuntimeError):
+    """No usable answer. `outcome` is the last attempt's, as docs/model.md lists them, and `detail` is private."""
+
+    def __init__(self, task: str, outcome: str, detail: str | None):
+        super().__init__(f"The model gave no usable answer for {task}: {outcome}")
+        self.outcome, self.detail = outcome, detail
+
+
+def complete_json(
+    dsn: str,
+    task: str,
+    messages: list[dict],
+    validate: Callable[[dict], object],
+    *,
+    run_id: str,
+    item_id: str,
+    prompt_version: str,
+    schema: str = DEFAULT_SCHEMA,
+) -> dict:
+    """The model's JSON object, once `validate` accepts it. `validate` refuses one with a ValueError."""
+    base_url, model = os.environ.get("NEWS_LLM_BASE_URL"), os.environ.get("NEWS_LLM_MODEL")
+    if not base_url or not model:
+        raise ValueError("Set NEWS_LLM_BASE_URL and NEWS_LLM_MODEL in an ignored environment file")
+    timeout_seconds = float(os.environ.get("NEWS_LLM_TIMEOUT_SECONDS") or DEFAULT_TIMEOUT_SECONDS)
+    api_key, reasoning_effort = os.environ.get("NEWS_LLM_API_KEY"), os.environ.get("NEWS_LLM_REASONING_EFFORT")
+    payload = {
+        "model": model,
+        "messages": messages,
+        "temperature": 0,
+        "response_format": {"type": "json_object"},
+        "max_tokens": MAX_OUTPUT_TOKENS,
+        # Servers that know no reasoning effort switch reasoning off through the chat template.
+        **(
+            {"reasoning_effort": reasoning_effort}
+            if reasoning_effort
+            else {"chat_template_kwargs": {"enable_thinking": False}}
+        ),
+    }
+    call_id = uuid.uuid4()
+    with connect(dsn, schema) as connection:
+        create_tables(connection, schema, "model_attempts")
+        # One call at a time in the whole database, its waits included. The lock ends with the connection.
+        connection.execute("SELECT pg_advisory_lock(hashtextextended('model call', 0))")
+        for attempt in range(1, MAX_ATTEMPTS + 1):
+            connection.execute(
+                "INSERT INTO model_attempts (call_id, attempt, task, run_id, item_id, prompt_version, model)"
+                " VALUES (%s, %s, %s, %s, %s, %s, %s)",
+                (call_id, attempt, task, run_id, item_id, prompt_version, model),
+            )
+            started = time.monotonic()
+            response = request_once(
+                base_url.rstrip("/") + "/chat/completions",
+                {"Authorization": f"Bearer {api_key}"} if api_key else {},
+                started + timeout_seconds,
+                payload=payload,
+                timeout_seconds=(CONNECT_TIMEOUT_SECONDS, timeout_seconds),
+            )
+            elapsed_ms = milliseconds_since(started)
+            answer, seen = _read_answer(response, validate)
+            retry = None
+            if response.temporary or seen["outcome"] == "timeout":
+                retry = "scheduled" if attempt < MAX_ATTEMPTS else "exhausted"
+            connection.execute(
+                "UPDATE model_attempts SET outcome = %(outcome)s, detail = %(detail)s, retry = %(retry)s,"
+                " elapsed_ms = %(elapsed_ms)s, finish_reason = %(finish_reason)s, prompt_tokens = %(prompt_tokens)s,"
+                " completion_tokens = %(completion_tokens)s WHERE call_id = %(call_id)s AND attempt = %(attempt)s",
+                {**storable(seen), "retry": retry, "elapsed_ms": elapsed_ms, "call_id": call_id, "attempt": attempt},
+            )
+            if seen["outcome"] == "ok":
+                return answer
+            if retry != "scheduled":
+                raise ModelError(task, seen["outcome"], seen["detail"])
+            time.sleep(response.wait_seconds(attempt))
+
+
+def _read_answer(response: Download, validate: Callable[[dict], object]) -> tuple[object, dict]:
+    """What the model answered, and what the record keeps about it."""
+    seen = dict.fromkeys(("outcome", "detail", "finish_reason", "prompt_tokens", "completion_tokens"))
+    if response.error:
+        outcome = "timeout" if response.error in TIMEOUT_ERRORS else "transport"
+        return None, {**seen, "outcome": outcome, "detail": response.error}
+    try:
+        completion = json.loads(response.body)
+        choice, usage = completion["choices"][0], completion.get("usage") or {}
+        content, seen["finish_reason"] = choice["message"]["content"], choice["finish_reason"]
+        seen["prompt_tokens"], seen["completion_tokens"] = usage.get("prompt_tokens"), usage.get("completion_tokens")
+    except (ValueError, LookupError, TypeError, AttributeError):
+        return None, {**seen, "outcome": "transport", "detail": "the response is not a chat completion"}
+    if seen["finish_reason"] != "stop":
+        return None, {**seen, "outcome": "truncated"}
+    try:
+        answer = json.loads(content)
+    except (ValueError, TypeError):  # A model can also give no text at all.
+        return None, {**seen, "outcome": "invalid_json"}
+    if not isinstance(answer, dict):
+        return None, {**seen, "outcome": "not_an_object"}
+    try:
+        validate(answer)
+    except ValueError as error:
+        return None, {**seen, "outcome": "failed_validation", "detail": str(error)}
+    return answer, {**seen, "outcome": "ok"}

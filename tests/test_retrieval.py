@@ -21,7 +21,7 @@ import psycopg
 import requests
 import urllib3
 
-from daily_news import download, retrieve
+from daily_news import batches, download, model, retrieve
 from daily_news.batches import open_batch
 from tests.collector_fixture import RECORDED_BATCH, Operator, disposable_database
 
@@ -189,6 +189,37 @@ class RetrievalTests(unittest.TestCase):
         )
         self.assertEqual(summary["outcomes"], {"article": 9, "direct": 6, "skipped": 5})
         self.assertFalse({part["part_id"] for part in parts} & {part["observation_id"] for part in parts})
+
+    def test_the_evidence_still_reconciles_when_the_model_is_offline(self):
+        batch_id = self.operator.run()["batch_id"]
+        evidence = self.show(self.retrieve(batch_id))
+        self.transport.answers["https://model.example/v1/chat/completions"] = [requests.ConnectionError()]
+        settings = {"NEWS_LLM_BASE_URL": "https://model.example/v1", "NEWS_LLM_MODEL": "synthetic"}
+        part = next(part for part in evidence["parts"] if part["text"])
+        with (
+            mock.patch.dict(os.environ, settings),
+            mock.patch.object(model, "time", mock.Mock(wraps=time, sleep=mock.Mock())),
+            self.assertRaises(model.ModelError) as stopped,
+        ):
+            model.complete_json(
+                DSN, "synthetic", [{"role": "user", "content": part["text"]}], lambda answer: None,
+                run_id=evidence["evidence_id"], item_id=part["part_id"], prompt_version="1", schema=self.operator.schema,
+            )
+        self.assertEqual(stopped.exception.outcome, "transport")
+
+        self.assertEqual(self.show(evidence), evidence)
+        batch = open_batch(DSN, batch_id, self.operator.schema)
+        self.assertEqual(self.operator.comparable(batch), json.loads(RECORDED_BATCH.read_text()))
+        self.assertEqual(
+            {(row["source_id"], row["position"]): row["observation_sha256"] for row in evidence["parts"]},
+            {(row["source_id"], row["position"]): row["content_sha256"] for row in batch["observations"]},
+        )
+        with batches.connect(DSN, self.operator.schema) as connection:
+            attempts = connection.execute(
+                "SELECT part_id, model_attempts.outcome FROM model_attempts"
+                " JOIN evidence_parts ON evidence_id = run_id AND part_id = item_id"
+            ).fetchall()
+        self.assertEqual(attempts, [{"part_id": part["part_id"], "outcome": "transport"}] * 3)
 
     def test_failures_keep_each_source_excerpt_whatever_the_order(self):
         answers = {

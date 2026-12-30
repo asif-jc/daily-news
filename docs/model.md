@@ -1,0 +1,54 @@
+# Ask the model for a JSON object
+
+[Back to the project](../README.md) · [The evidence](evidence.md)
+
+The model client is the shared way for the replacement pipeline's stages to use a model. It sends one request to an OpenAI-compatible server, checks the form of the answer, and keeps a private record of every attempt. Each stage owns its prompt, its validation and any repair.
+
+## Configure
+
+Set `NEWS_LLM_BASE_URL` and `NEWS_LLM_MODEL` in the ignored `.env`. `NEWS_LLM_API_KEY`, `NEWS_LLM_TIMEOUT_SECONDS` (300 for each attempt) and `NEWS_LLM_REASONING_EFFORT` are optional. Without a reasoning effort, the request asks the server's chat template to switch reasoning off.
+
+## Use it from code
+
+```python
+from daily_news.model import ModelError, complete_json
+
+def needs_title(answer):
+    if "title" not in answer:
+        raise ValueError("there is no title")
+
+answer = complete_json(
+    dsn, "headline", messages, needs_title, run_id=evidence_id, item_id=part_id, prompt_version="v1"
+)
+```
+
+`run_id` is a UUID. The result is the JSON object, once the validation accepts it. Validation refuses an answer with a `ValueError`. Any other outcome raises `ModelError` with one of these in `outcome`:
+
+| Outcome | Meaning | Tried again |
+|---|---|---|
+| `timeout` | No whole response in time | Yes |
+| `transport` | A connection or HTTP problem, or a response that is not a chat completion | Connection problems, HTTP 429 and temporary server errors |
+| `truncated` | The model did not finish normally; `finish_reason` says why | No |
+| `invalid_json` | The text is not JSON | No |
+| `not_an_object` | The JSON is a list or a single value | No |
+| `failed_validation` | The caller's validation refused the object | No |
+
+A call makes at most three attempts. Calls take turns across every process that uses the same database, and a call keeps its turn while it waits to try again. So validation must not call the model itself.
+
+## Inspect
+
+Each attempt is a row in `model_attempts`, in the collector's schema:
+
+```sql
+SELECT * FROM collector.model_attempts WHERE run_id = 'RUN_ID' ORDER BY started_at;
+```
+
+It holds the task, run and item IDs, prompt version, model, `outcome`, `detail`, `finish_reason`, `elapsed_ms` and the token counts when the server gives them. `call_id` joins the attempts of one call. `retry` is `scheduled` when another attempt follows and `exhausted` when none is left. An empty `outcome` means the attempt was interrupted. `elapsed_ms` leaves out the wait for a turn. Prompts and answers are not saved, but `detail` can quote an answer when the validation's message does. Keep the table private.
+
+## Test
+
+```sh
+python -m pytest tests/test_model.py
+```
+
+The tests use a fake HTTP transport, and the same database as the collector's tests.
