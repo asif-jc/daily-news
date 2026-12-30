@@ -1,0 +1,54 @@
+"""Read the collector's private source registry and resolve every default before a run freezes it."""
+
+import re
+import tomllib
+from pathlib import Path
+from urllib.parse import urlsplit
+
+from .routes import ROUTES
+
+DEFAULT_WINDOW_HOURS = 24
+DEFAULT_LIMIT = 100
+SOURCE_DEFAULTS = {"enabled": True, "limit": DEFAULT_LIMIT, "headers": {}}
+
+
+def load_config(path: Path) -> dict:
+    registry = tomllib.loads(path.read_text(encoding="utf-8"))
+    unknown = set(registry) - {"window_hours", "sources"}
+    if unknown:
+        raise ValueError(f"Unknown settings: {', '.join(sorted(unknown))}")
+    window_hours = registry.get("window_hours", DEFAULT_WINDOW_HOURS)
+    if type(window_hours) is not int or window_hours < 1:
+        raise ValueError("window_hours must be a whole number of at least 1")
+    sources = [_resolve_source(source) for source in registry.get("sources", [])]
+    ids = [source["id"] for source in sources]
+    if len(ids) != len(set(ids)):
+        raise ValueError("Each source needs its own id")
+    if not any(source["enabled"] for source in sources):
+        raise ValueError("Enable at least one source")
+    return {"window_hours": window_hours, "sources": sources}
+
+
+def _resolve_source(source: dict) -> dict:
+    name = source.get("id")
+    if not isinstance(name, str) or not re.fullmatch(r"[a-z0-9][a-z0-9-]*", name):
+        raise ValueError(f"Source id {name!r} must use lowercase letters, digits and hyphens")
+    unknown = set(source) - {"id", "route", "url", *SOURCE_DEFAULTS}
+    if unknown:
+        raise ValueError(f"Source {name} has unknown settings: {', '.join(sorted(unknown))}")
+    resolved = {**SOURCE_DEFAULTS, **source}
+    if resolved.get("route") not in ROUTES:
+        raise ValueError(f"Source {name} needs a route: {', '.join(ROUTES)}")
+    url = urlsplit(str(resolved.get("url")))
+    if not url.hostname or not (
+        url.scheme == "https" or (url.scheme == "http" and url.hostname in ("127.0.0.1", "localhost"))
+    ):
+        raise ValueError(f"Source {name} needs an https url")
+    if type(resolved["enabled"]) is not bool:
+        raise ValueError(f"Source {name}: enabled must be true or false")
+    if type(resolved["limit"]) is not int or resolved["limit"] < 1:
+        raise ValueError(f"Source {name}: limit must be a whole number of at least 1")
+    headers = resolved["headers"]
+    if not isinstance(headers, dict) or not all(isinstance(value, str) for value in headers.values()):
+        raise ValueError(f"Source {name}: headers must be a table of text values")
+    return resolved
