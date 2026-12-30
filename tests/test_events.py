@@ -232,6 +232,34 @@ class EventTests(PipelineCase):
         self.assertEqual([event["novelty"] for event in self.model.events], ["new"])
         self.assertEqual(self.open(result)["history"][0]["summary"], JANUARY["summary"])
 
+    def test_what_a_repeat_adds_to_an_older_published_event_is_no_change(self):
+        repeat = ("Index revised", "The synthetic index for January was revised to 101.0.")
+        update = ("Index revised again", "The synthetic index for January was revised to 101.0 and then to 102.0.")
+        published = [
+            {**JANUARY, "event_id": "first", "summary": "The synthetic index for January was 100.9."},
+            {**JANUARY, "event_id": "revision", "summary": repeat[1]},
+        ]
+
+        def compare(pair):
+            if "published_event" not in pair:
+                return same()
+            if "102.0" in pair["report"]["summary"]:
+                return same(novelty="update", change="Revised to 102.0.")
+            if "100.9" in pair["published_event"]["summary"]:
+                return same(novelty="update", change="Revised to 101.0.")
+            return same(novelty="repeat")
+
+        self.model.compare = compare
+        for reports, novelty, changes in (
+            ([repeat], "repeat", []), ([repeat, update], "update", ["Revised to 102.0."]),
+        ):
+            with self.subTest(novelty):
+                self.model.events.clear()
+                analysis_id = self.analyse(self.collect_reports(*reports))
+                (event,) = self.open(self.run_grouping(analysis_id, *published))["events"]
+                self.assertEqual((event["novelty"], event["changes"]), (novelty, changes))
+                self.assertEqual([asked["changes"] for asked in self.model.events], [changes] if changes else [])
+
     def test_the_collected_fixture_becomes_traceable_events_and_every_count_reconciles(self):
         self.script_the_collected_fixture()
         self.model.compare = judge_consumer_prices

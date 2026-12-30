@@ -222,6 +222,9 @@ def build_events(
             for member in members
         ]
         novelties = {row["novelty"] for row in rows}
+        # What a repeat adds to one published event is in another one already.
+        updates = {row["number"] for row in rows if row["novelty"] == "update"}
+        changes = [comparison["change"] for pair, comparison in within if pair[0] in updates and comparison["change"]]
         # A published event keeps its ID, unless reports that do not match each other both match it.
         if len(previous) == 1 and claims[previous[0]] == 1:
             event_id = previous[0]
@@ -232,7 +235,7 @@ def build_events(
             "number": number,
             "event_id": event_id,
             "novelty": next(name for name in ("unknown", "update", "repeat", "new") if name in novelties),
-            "changes": list(dict.fromkeys(comparison["change"] for _, comparison in within if comparison["change"])),
+            "changes": list(dict.fromkeys(changes)),
             "previous_event_ids": previous,
             "uncertain_matches": sorted(key for key in related if isinstance(key, int)),
             "disagreements": [
