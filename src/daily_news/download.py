@@ -1,7 +1,9 @@
 """Make one bounded HTTP request. The caller decides whether to try again."""
 
+import contextlib
 import io
 import socket
+import threading
 import time
 from collections.abc import Callable
 from dataclasses import dataclass
@@ -77,7 +79,7 @@ def request_once(url: str, headers: dict[str, str], deadline: float) -> Download
                 )
             # iter_content would wait for a full chunk, and decoding on the way for the first decoded byte.
             # A slow trickle would then never reach the deadline.
-            encoded = _read_body(lambda: response.raw.read1(65536, decode_content=False), deadline)
+            encoded = _receive(response.raw, deadline)
             if encoded.error:
                 return encoded
             encoding = {"Content-Encoding": response.headers.get("Content-Encoding", "")}
@@ -87,6 +89,29 @@ def request_once(url: str, headers: dict[str, str], deadline: float) -> Download
             return decoded
     except REQUEST_ERRORS as error:
         return _failure(error)
+
+
+def _receive(raw: urllib3.HTTPResponse, deadline: float) -> Download:
+    """The body as it was sent. The read timeout starts again at every byte, and one read can wait for a whole
+    chunk size or trailer, so a timer ends the connection at the deadline."""
+    cut_off = threading.Event()
+
+    def cut() -> None:
+        cut_off.set()
+        with contextlib.suppress(OSError, RuntimeError, ValueError):  # The connection has already ended.
+            raw.shutdown()
+
+    timer = threading.Timer(deadline - time.monotonic(), cut)
+    timer.start()
+    try:
+        received = _read_body(lambda: raw.read1(65536, decode_content=False), deadline)
+    except Exception:  # A connection that ends during a read fails in many ways.
+        if not cut_off.is_set():
+            raise
+    finally:
+        timer.cancel()
+    # After the cut, half a body can look complete.
+    return Download(error="response too slow") if cut_off.is_set() else received
 
 
 def _read_body(read: Callable[[], bytes], deadline: float) -> Download:

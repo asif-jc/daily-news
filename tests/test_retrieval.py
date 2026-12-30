@@ -387,7 +387,7 @@ class ArticleTests(unittest.TestCase):
 
 
 class DownloadBoundTests(unittest.TestCase):
-    def serve(self, *pieces, pause_seconds=0, length=1000, encoding="identity"):
+    def serve(self, *pieces, pause_seconds=0, length=1000, encoding="identity", framing=None):
         """One real HTTP answer, sent piece by piece."""
         listener = socket.create_server(("127.0.0.1", 0))
         self.addCleanup(listener.close)
@@ -396,7 +396,7 @@ class DownloadBoundTests(unittest.TestCase):
             connection, _ = listener.accept()
             with connection, contextlib.suppress(OSError):
                 connection.recv(65536)
-                headers = f"Content-Length: {length}\r\nContent-Encoding: {encoding}"
+                headers = f"{framing or f'Content-Length: {length}'}\r\nContent-Encoding: {encoding}"
                 connection.sendall(f"HTTP/1.1 200 OK\r\n{headers}\r\n\r\n".encode())
                 for piece in pieces:
                     connection.sendall(piece)
@@ -413,6 +413,22 @@ class DownloadBoundTests(unittest.TestCase):
                 started = time.monotonic()
                 response = download.request_once(url, {}, started + 0.3)
                 self.assertEqual(response.error, "response too slow")
+                self.assertLess(time.monotonic() - started, 2)
+
+    def test_a_trickle_around_the_body_ends_at_the_deadline(self):
+        chunked = "Transfer-Encoding: chunked"
+        for name, framing, start in (
+            ("chunk size", chunked, b"1;"),
+            ("trailers", chunked, b"1\r\nx\r\n0\r\nTrailer: "),
+            ("no end", "Connection: close", b"x"),
+        ):
+            with self.subTest(name):
+                # The last one sends nothing more, so its half body would look complete after the cut.
+                more = [] if name == "no end" else [b"x"] * 100
+                url = self.serve(start, *more, b"", pause_seconds=0.05 if more else 3, framing=framing)
+                started = time.monotonic()
+                response = download.request_once(url, {}, started + 0.3)
+                self.assertEqual((response.error, response.temporary), ("response too slow", False))
                 self.assertLess(time.monotonic() - started, 2)
 
     def test_a_compressed_body_is_decoded_within_the_size_limit(self):
