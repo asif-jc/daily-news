@@ -9,19 +9,26 @@ import time
 import uuid
 from collections.abc import Callable
 
+import psycopg
+
 from .batches import DEFAULT_SCHEMA, connect, create_tables
 from .download import MAX_ATTEMPTS, Download, request_once
 from .shared import milliseconds_since, storable
 
 CONNECT_TIMEOUT_SECONDS = 5
 DEFAULT_TIMEOUT_SECONDS = 300
+# One call can keep its turn for 16 minutes: three attempts of 300 seconds and two waits of 30.
+DEFAULT_QUEUE_TIMEOUT_SECONDS = 1200
 MAX_OUTPUT_TOKENS = 6000
 # How `download` names the ways a request can run out of time.
 TIMEOUT_ERRORS = ("ConnectTimeout", "ReadTimeout", "ReadTimeoutError", "response too slow")
 
 
 class ModelError(RuntimeError):
-    """No usable answer. `outcome` is the last attempt's, as docs/model.md lists them, and `detail` is private."""
+    """No usable answer. `detail` is private. docs/model.md lists each `outcome`.
+
+    It is the last attempt's, or `queue_timeout` when the call never got its turn.
+    """
 
     def __init__(self, task: str, outcome: str, detail: str | None):
         super().__init__(f"The model gave no usable answer for {task}: {outcome}")
@@ -44,6 +51,7 @@ def complete_json(
     if not base_url or not model:
         raise ValueError("Set NEWS_LLM_BASE_URL and NEWS_LLM_MODEL in an ignored environment file")
     timeout_seconds = float(os.environ.get("NEWS_LLM_TIMEOUT_SECONDS") or DEFAULT_TIMEOUT_SECONDS)
+    queue_seconds = float(os.environ.get("NEWS_LLM_QUEUE_TIMEOUT_SECONDS") or DEFAULT_QUEUE_TIMEOUT_SECONDS)
     api_key, reasoning_effort = os.environ.get("NEWS_LLM_API_KEY"), os.environ.get("NEWS_LLM_REASONING_EFFORT")
     payload = {
         "model": model,
@@ -61,8 +69,19 @@ def complete_json(
     call_id = uuid.uuid4()
     with connect(dsn, schema) as connection:
         create_tables(connection, schema, "model_attempts")
-        # One call at a time in the whole database, its waits included. The lock ends with the connection.
-        connection.execute("SELECT pg_advisory_lock(hashtextextended('model call', 0))")
+        create_tables(connection, schema, "model_queue")
+        connection.execute(
+            "INSERT INTO model_queue (call_id, task, run_id, item_id) VALUES (%s, %s, %s, %s)",
+            (call_id, task, run_id, item_id),
+        )
+        started = time.monotonic()
+        outcome = "acquired" if _take_turn(connection, queue_seconds) else "queue_timeout"
+        connection.execute(
+            "UPDATE model_queue SET outcome = %s, waited_ms = %s WHERE call_id = %s",
+            (outcome, milliseconds_since(started), call_id),
+        )
+        if outcome == "queue_timeout":
+            raise ModelError(task, outcome, None)
         for attempt in range(1, MAX_ATTEMPTS + 1):
             connection.execute(
                 "INSERT INTO model_attempts (call_id, attempt, task, run_id, item_id, prompt_version, model)"
@@ -93,6 +112,19 @@ def complete_json(
             if retry != "scheduled":
                 raise ModelError(task, seen["outcome"], seen["detail"])
             time.sleep(response.wait_seconds(attempt))
+
+
+def _take_turn(connection: psycopg.Connection, queue_seconds: float) -> bool:
+    """One call at a time in the whole database, its waits included. The lock ends with the connection."""
+    try:
+        # The time limit ends with the transaction, and the lock does not. PostgreSQL reads 0 as no limit.
+        with connection.transaction():
+            limit_ms = max(1, round(queue_seconds * 1000))
+            connection.execute("SELECT set_config('lock_timeout', %s, true)", (str(limit_ms),))
+            connection.execute("SELECT pg_advisory_lock(hashtextextended('model call', 0))")
+    except psycopg.errors.LockNotAvailable:
+        return False
+    return True
 
 
 def _read_answer(response: Download, validate: Callable[[dict], object]) -> tuple[object, dict]:

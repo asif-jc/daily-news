@@ -87,6 +87,11 @@ class ModelClientTests(unittest.TestCase):
             rows = connection.execute("SELECT * FROM model_attempts ORDER BY started_at, attempt").fetchall()
         return [tuple(row[column] for column in columns) for row in rows]
 
+    def queue(self, *columns):
+        with batches.connect(DSN, self.schema) as connection:
+            rows = connection.execute("SELECT * FROM model_queue ORDER BY started_at").fetchall()
+        return [tuple(row[column] for column in columns) for row in rows]
+
     def test_each_form_of_answer_gets_its_own_outcome(self):
         good = completion('{"title": "Synthetic"}', usage={"prompt_tokens": 12, "completion_tokens": 5})
         self.assertEqual(self.ask("good", good), {"title": "Synthetic"})
@@ -149,6 +154,33 @@ class ModelClientTests(unittest.TestCase):
         # Without the time the second caller waited for its turn.
         for (elapsed_ms,) in self.attempts("elapsed_ms"):
             self.assertTrue(200 <= elapsed_ms < 600, elapsed_ms)
+        # That wait has its own record.
+        self.assertEqual(self.queue("outcome"), [("acquired",)] * 2)
+        self.assertCountEqual(self.queue("call_id"), set(calls))
+        (shorter,), (longer,) = sorted(self.queue("waited_ms"))
+        self.assertTrue(shorter < 200 <= longer, (shorter, longer))
+
+    def test_a_call_that_gets_no_turn_in_time_sends_nothing(self):
+        good = completion('{"title": "Synthetic"}')
+        with batches.connect(DSN, self.schema) as holder:
+            # As in a database from before the queue had a record.
+            batches.create_tables(holder, self.schema, "model_attempts")
+            # Without a limit on the wait, this lets the test fail instead of hang.
+            holder.execute("SET idle_session_timeout = '10s'")
+            holder.execute("SELECT pg_advisory_lock(hashtextextended('model call', 0))")
+            with mock.patch.dict(os.environ, {"NEWS_LLM_QUEUE_TIMEOUT_SECONDS": "0.2"}):
+                self.assertEqual(self.refused("queued", good), "queue_timeout")
+            self.assertEqual((self.sent, self.attempts("item_id")), ([], []))
+            self.waits.assert_not_called()
+            row = ("headline", uuid.UUID(self.run_id), "queued", "queue_timeout")
+            self.assertEqual(self.queue("task", "run_id", "item_id", "outcome"), [row])
+            ((waited_ms,),) = self.queue("waited_ms")
+            self.assertTrue(200 <= waited_ms < 5000, waited_ms)
+
+        self.assertEqual(self.ask("next", good), {"title": "Synthetic"})
+        self.assertEqual(len(self.sent), 1)
+        self.assertEqual(self.attempts("item_id", "attempt", "outcome"), [("next", 1, "ok")])
+        self.assertEqual(self.queue("item_id", "outcome"), [("queued", "queue_timeout"), ("next", "acquired")])
 
     def test_retries_end_and_the_next_caller_gets_its_turn(self):
         self.assertEqual(self.refused("slow", requests.ReadTimeout()), "timeout")
