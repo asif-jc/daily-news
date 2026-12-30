@@ -277,14 +277,19 @@ def _decide_without_model(event: dict, comparisons: list[tuple[Pair, dict]]) -> 
 def _copied(number: int, members: list[int], reports: dict[int, dict]) -> int | None:
     """The first earlier report of the event with the same page, or nearly the same text."""
     earlier = (member for member in members if member < number)
-    return next((member for member in earlier if _is_copy(reports[number], reports[member])), None)
+    return next((member for member in earlier if is_copy(reports[number], reports[member])), None)
 
 
-def _is_copy(report: dict, earlier: dict) -> bool:
+def is_copy(report: dict, earlier: dict) -> bool:
     if report["page_url"] and report["page_url"] == earlier["page_url"]:
         return True
-    runs, earlier_runs = _word_runs(report["text"]), _word_runs(earlier["text"])
-    return len(runs & earlier_runs) >= COPY_SHARE * min(len(runs), len(earlier_runs))
+    return is_same_text(report["text"], earlier["text"])
+
+
+def is_same_text(text: str, other_text: str) -> bool:
+    """Whether the texts are nearly the same, or one holds the other."""
+    runs, other_runs = _word_runs(text), _word_runs(other_text)
+    return len(runs & other_runs) >= COPY_SHARE * min(len(runs), len(other_runs))
 
 
 def _word_runs(text: str) -> set[tuple[str, ...]]:
@@ -395,8 +400,9 @@ def read_reports(dsn: str, schema: str, analysis_id: str) -> tuple[dict, dict[in
             reports[record["number"]] = {
                 "source": record["source_id"],
                 **{name: observation[name] for name in ("title", "published_at", "updated_at")},
-                **{name: record[name] for name in ("summary", "topics", "geography", "position")},
+                **{name: record[name] for name in ("summary", "topics", "geography", "position", "part_id", "passages")},
                 "link": canonical_url(record["citation_url"]),
+                "basis": parts[record["number"]]["outcome"],
                 **{name: parts[record["number"]][name] for name in ("page_url", "text")},
             }
     return analysis, reports
