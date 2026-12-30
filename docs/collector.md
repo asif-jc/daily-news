@@ -38,7 +38,7 @@ news-collect resume RUN_ID
 
 `run` prints the run ID before the first download. If it is interrupted, `resume` continues with the same window and configuration: finished sources are reused and the others are downloaded. Resuming a finished run downloads nothing and writes its report again. `--window-end 2026-03-09T18:00:00+00:00` sets the end of the window, which is otherwise the time of the start.
 
-Sources are downloaded one after another. Each gets at most three attempts for each start of the run, and only for connection problems, HTTP 429 and temporary server errors. The command ends with code 0, with 1 when every source failed (the batch is still saved), or with 2 when no batch was finished.
+Sources are downloaded one after another. Each gets at most three attempts for each start of the run, and only for connection problems, HTTP 429 and temporary server errors. A redirect is followed only to a public `https` address. The command ends with code 0, with 1 when every source failed (the batch is still saved), or with 2 when no batch was finished.
 
 ## Inspect
 

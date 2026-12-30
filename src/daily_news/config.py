@@ -9,6 +9,7 @@ from .routes import ROUTES
 
 DEFAULT_WINDOW_HOURS = 24
 DEFAULT_LIMIT = 100
+LOOPBACK_HOSTS = ("127.0.0.1", "localhost")
 SOURCE_DEFAULTS = {"enabled": True, "limit": DEFAULT_LIMIT, "headers": {}}
 
 
@@ -41,7 +42,7 @@ def _resolve_source(source: dict) -> dict:
         raise ValueError(f"Source {name} needs a route: {', '.join(ROUTES)}")
     url = urlsplit(str(resolved.get("url")))
     if not url.hostname or not (
-        url.scheme == "https" or (url.scheme == "http" and url.hostname in ("127.0.0.1", "localhost"))
+        url.scheme == "https" or (url.scheme == "http" and url.hostname in LOOPBACK_HOSTS)
     ):
         raise ValueError(f"Source {name} needs an https url")
     if type(resolved["enabled"]) is not bool:

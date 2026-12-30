@@ -11,7 +11,7 @@ from pathlib import Path
 import psycopg
 
 from daily_news.config import load_config
-from daily_news.download import download
+from daily_news.download import _may_follow, download
 from daily_news.routes import ROUTES
 from tests.collector_fixture import RECORDED_BATCH, WINDOW_END, Operator, SyntheticSite, disposable_database
 
@@ -248,6 +248,29 @@ class SourceHeaderTests(unittest.TestCase):
         self.assertIsNone(download(self.site.url + "/moved", {"X-Feed-Client": "synthetic-reader"}).error)
         self.assertEqual(self.site.requests[0][1]["X-Feed-Client"], "synthetic-reader")
         self.assertNotIn("X-Feed-Client", self.elsewhere.requests[0][1])
+
+    def test_a_redirect_leads_only_to_a_public_https_address(self):
+        # Written like this, loopback is not a configured local source, so it stands for a remote one.
+        remote = self.site.url.replace("127.0.0.1", "127.1")
+        port = self.elsewhere.server.server_port
+        cases = [
+            (remote, self.elsewhere.url + "/world.xml"),
+            (remote, f"https://localhost:{port}/world.xml"),
+            (remote, f"https://[::ffff:127.0.0.1]:{port}/world.xml"),
+            (remote, f"https://127.0.0.1:{port}\\@1.1.1.1/world.xml"),
+            (remote, "http://1.1.1.1/feed.xml"),
+            (remote, "https://169.254.169.254/feed.xml"),
+            (self.site.url, "https://10.0.0.1/feed.xml"),
+            (self.site.url, "http://1.1.1.1/feed.xml"),
+        ]
+        for source, target in cases:
+            with self.subTest(source=source, target=target):
+                self.site.answers["/moved"] = (302, b"", {"Location": target})
+                response = download(source + "/moved", {})
+                self.assertEqual(response.error, "redirect to an address that is not allowed")
+                self.assertFalse(response.temporary)
+        self.assertEqual(self.elsewhere.requests, [])
+        self.assertTrue(_may_follow("https://1.1.1.1/feed.xml", source_is_local=False))
 
 
 class RouteTests(unittest.TestCase):
