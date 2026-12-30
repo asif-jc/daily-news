@@ -296,6 +296,13 @@ class SourceHeaderTests(unittest.TestCase):
         self.assertEqual(self.site.requests[0][1]["X-Feed-Client"], "synthetic-reader")
         self.assertNotIn("X-Feed-Client", self.elsewhere.requests[0][1])
 
+    def test_a_redirect_may_hold_letters_that_are_not_ascii(self):
+        self.site.answers["/caf%C3%A9.xml"] = (200, b"found", {})
+        # The server writes its headers as latin-1, so this sends the bytes of UTF-8.
+        location = "/café.xml".encode().decode("latin-1")
+        self.site.answers["/moved"] = (302, b"", {"Location": location})
+        self.assertEqual(download(self.site.url + "/moved", {}).body, b"found")
+
     def test_a_redirect_leads_only_to_a_public_https_address(self):
         # Written like this, loopback is not a configured local source, so it stands for a remote one.
         remote = self.site.url.replace("127.0.0.1", "127.1")

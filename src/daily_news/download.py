@@ -68,7 +68,9 @@ def request_once(url: str, headers: dict[str, str], deadline: float) -> Download
             stream=True,
         ) as response:
             if response.is_redirect:
-                return Download(redirect_url=urljoin(url, response.headers["Location"]))
+                # Python reads headers as latin-1, but letters in an address are sent as UTF-8.
+                location = response.headers["Location"].encode("latin-1").decode("utf-8")
+                return Download(redirect_url=urljoin(url, location))
             if not response.ok:
                 wait = response.headers.get("Retry-After", "")
                 # Python refuses to read thousands of digits, and nine are already longer than any wait.
