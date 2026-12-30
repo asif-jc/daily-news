@@ -84,6 +84,11 @@ def start_invocation(connection: psycopg.Connection, run_id: str) -> int:
     ).fetchone()["number"]
 
 
+def save_reuse(connection: psycopg.Connection, run_id: str, invocation: int, reused: int) -> None:
+    """How many checkpoints this start of a run, of any stage, found saved."""
+    connection.execute("INSERT INTO reused_work VALUES (%s, %s, %s)", (run_id, invocation, reused))
+
+
 def start_attempt(connection: psycopg.Connection, run_id: str, invocation: int, source_id: str) -> int:
     return connection.execute(
         "INSERT INTO attempts (run_id, invocation, source_id) VALUES (%s, %s, %s) RETURNING attempt_id",

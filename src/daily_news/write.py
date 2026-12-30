@@ -422,6 +422,7 @@ def write(dsn: str, connection: psycopg.Connection, schema: str, writing_id: str
         _, reports = read_reports(dsn, schema, grouping["analysis_id"])
         selected = {event["number"]: event for event in grouping["events"] if event["outcome"] == "selected"}
         finished = {story["number"] for story in stories.read_stories(connection, writing_id)}
+        batches.save_reuse(connection, writing_id, invocation, len(finished))
 
         def answerer(event: dict) -> Callable:
             def ask_task(task: str, request: dict, validate: Callable) -> dict:
@@ -550,7 +551,7 @@ def main(argv: list[str] | None = None) -> int:
             print(json.dumps(stories.open_edition(dsn, arguments.writing_id, arguments.schema), indent=2))
             return 0
         with batches.connect(dsn, arguments.schema) as connection:
-            for component in ("stories", "model_attempts", "model_queue"):
+            for component in ("stories", "model_attempts", "model_queue", "reused_work"):
                 batches.create_tables(connection, arguments.schema, component)
             if arguments.command == "compare":
                 print(json.dumps(compare(connection, arguments.baseline_id, arguments.candidate_id), indent=2))

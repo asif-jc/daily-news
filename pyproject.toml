@@ -30,6 +30,7 @@ news-analyse = "daily_news.analyse:main"
 news-group = "daily_news.group:main"
 news-write = "daily_news.write:main"
 news-publish = "daily_news.publish:main"
+news-timeline = "daily_news.timeline:main"
 
 [tool.setuptools.packages.find]
 where = ["src"]

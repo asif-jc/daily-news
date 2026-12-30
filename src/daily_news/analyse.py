@@ -255,6 +255,7 @@ def analyse(dsn: str, connection: psycopg.Connection, schema: str, analysis_id: 
         observations = {(row["source_id"], row["position"]): row for row in batch["observations"]}
         invocation = records.start_invocation(connection, analysis_id)
         finished = records.finished_numbers(connection, analysis_id)
+        batches.save_reuse(connection, analysis_id, invocation, len(finished))
         for part in source["parts"]:
             if part["outcome"] == "skipped" or part["number"] in finished:
                 continue
@@ -317,7 +318,7 @@ def main(argv: list[str] | None = None) -> int:
             print(json.dumps(records.open_records(dsn, arguments.analysis_id, arguments.schema), indent=2))
             return 0
         with batches.connect(dsn, arguments.schema) as connection:
-            for component in ("records", "model_attempts", "model_queue"):
+            for component in ("records", "model_attempts", "model_queue", "reused_work"):
                 batches.create_tables(connection, arguments.schema, component)
             if arguments.command == "run":
                 open_evidence(dsn, arguments.evidence_id, arguments.schema)  # Refuses unfinished or unknown evidence.

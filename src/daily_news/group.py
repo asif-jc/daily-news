@@ -417,6 +417,9 @@ def group(dsn: str, connection: psycopg.Connection, schema: str, grouping_id: st
         if run["config"] != current_config():
             raise ValueError("The settings, prompts or rules changed since this grouping started, so start a new one")
         invocation = events.start_invocation(connection, grouping_id)
+        decided = [event for event in events.read_events(connection, grouping_id) if event["outcome"]]
+        finished = len(events.read_comparisons(connection, grouping_id)) + len(decided)
+        batches.save_reuse(connection, grouping_id, invocation, finished)
 
         def sender(task: str) -> Callable:
             def send(request: dict, validate: Callable, item_id: str) -> dict:
@@ -580,7 +583,7 @@ def main(argv: list[str] | None = None) -> int:
             print(json.dumps(events.open_events(dsn, arguments.grouping_id, arguments.schema), indent=2))
             return 0
         with batches.connect(dsn, arguments.schema) as connection:
-            for component in ("events", "model_attempts", "model_queue"):
+            for component in ("events", "model_attempts", "model_queue", "reused_work"):
                 batches.create_tables(connection, arguments.schema, component)
             if arguments.command == "run":
                 open_records(dsn, arguments.analysis_id, arguments.schema)  # Refuses an unfinished or unknown analysis.
