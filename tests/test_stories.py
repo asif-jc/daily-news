@@ -53,7 +53,7 @@ def judge_labelled(pair):
 
 
 def passages_sent(*members, disagreements=(), page_url=None):
-    """The sources of an event with these (text, copy_of, novelty) and this page, and the IDs of those whose text is sent."""
+    """The sources of an event with these (text, copy_of, novelty) and this page, and the IDs of those that are sent."""
     event = {
         "disagreements": [{"numbers": list(pair), "text": "They differ."} for pair in disagreements],
         "members": [
@@ -396,6 +396,19 @@ class StoryTests(GroupingCase):
                 sources, sent = passages_sent(*members)
                 self.assertEqual(sent, expected)
                 self.assertEqual([source["copy_of"] for source in sources], [None, *["s1"] * (len(members) - 1)])
+
+    def test_a_copy_stays_one_unless_it_contradicts_the_report_it_copies(self):
+        wire = "The footbridge in Synthville collapsed on Monday morning, and the fire service said the injured were five."
+        members = [(wire, None, "new"), (wire, 1, "new"), ("The hospital treated three people.", None, "new")]
+        cases = {
+            "a third report disputes both": ([(1, 3), (2, 3)], [None, "s1", None]),
+            "the copy disputes its own report": ([(1, 2)], [None, None, None]),
+        }
+        for name, (disagreements, copies) in cases.items():
+            with self.subTest(name):
+                sources, sent = passages_sent(*members, disagreements=disagreements)
+                self.assertEqual([source["copy_of"] for source in sources], copies)
+                self.assertEqual(sent, {"s1", "s2", "s3"})
 
     def test_different_excerpts_that_link_to_the_same_page_are_both_sent(self):
         injured = "Three people were injured when the bridge fell on Monday, officials said."
