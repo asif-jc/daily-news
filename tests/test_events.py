@@ -1,0 +1,371 @@
+"""Events and their selection, from the collected batch to what a later process reads, with a scripted model."""
+
+import json
+import os
+import unittest
+from collections import Counter
+from itertools import combinations
+from pathlib import Path
+from unittest import mock
+from xml.sax.saxutils import escape
+
+import requests
+
+from daily_news import group
+from daily_news.batches import open_batch
+from daily_news.events import open_events
+from daily_news.evidence import open_evidence
+from daily_news.records import open_records
+from daily_news.routes import CPI_RELEASE_URL
+from tests import test_records
+from tests.test_model import URL, completion
+from tests.test_records import PipelineCase, ScriptedModel
+from tests.test_retrieval import SITE, FakeTransport
+
+setUpModule, tearDownModule = test_records.setUpModule, test_records.tearDownModule
+
+LABELLED = json.loads((Path(__file__).parent / "fixtures/events/labelled.json").read_text())
+PROFILE = Path(group.__file__).parents[1] / "news/profile.json"
+JANUARY = {
+    "event_id": "cpi-january",
+    "title": "Synthetic consumer prices in January",
+    "summary": "The synthetic index SYNTHETIC0 for January 2026 was 100.900.",
+    "sources": [{"url": CPI_RELEASE_URL, "published": "2026-02-12T13:30:00+00:00"}],
+}
+REVISION = "The index for January 2026 was revised from 100.900 to 101.000."
+
+
+def same(reason="They describe the same act.", **fields):
+    return {"same_event": True, "reason": reason, **fields}
+
+
+def different(reason="They describe different acts."):
+    return {"same_event": False, "reason": reason}
+
+
+def scored(importance=5, relevant=True, reason="It fits the profile."):
+    return {"relevant": relevant, "importance": importance, "reason": reason}
+
+
+class GroupingModel(ScriptedModel):
+    """Also compares and scores. `compare` and `score` answer one question. `interruptions` replace whole responses."""
+
+    def __init__(self):
+        super().__init__()
+        self.compare, self.score = lambda pair: different(), lambda event: scored()
+        self.interruptions, self.pairs, self.events, self.grouping_calls = {}, [], [], Counter()
+
+    def send(self, adapter, request, **options):
+        question = json.loads(json.loads(request.body)["messages"][1]["content"]) if request.url == URL else {}
+        name = next((name for name in ("pairs", "events") if name in question), None)
+        if not name:
+            return super().send(adapter, request, **options)
+        self.grouping_calls[name] += 1
+        getattr(self, name).extend(question[name])
+        judge = self.compare if name == "pairs" else self.score
+        if self.interruptions.get(name):
+            answer = self.interruptions[name].pop(0)
+        else:
+            answer = completion(json.dumps({name: [{"id": row["id"], **judge(row)} for row in question[name]]}))
+        self.answers[URL] = [answer]
+        return FakeTransport.send(self, adapter, request, **options)
+
+
+def judge_consumer_prices(pair):
+    """As a careful model would answer about the figures of the recorded batch."""
+    report = pair["report"]
+    if "SYNTHETIC0" not in report["title"]:
+        return different()
+    if "published_event" in pair:
+        if "January" not in report["title"]:
+            return different("February is another reporting period.")
+        if "101.000" in report["summary"] and "101.000" not in pair["published_event"]["summary"]:
+            return same("Both are the January index.", novelty="update", change=REVISION)
+        return same("Both give the same January figure.", novelty="repeat")
+    if report["title"] == pair["other_report"]["title"]:
+        return same("Both are the January index.")
+    return different("They are for different reporting periods.")
+
+
+class EventTests(PipelineCase):
+    model_class = GroupingModel
+
+    def analyse(self, batch_id):
+        return self.run_analysis(self.retrieve(batch_id))[0]["analysis_id"]
+
+    def write_history(self, *stories):
+        (self.operator.folder / "history.json").write_text(json.dumps({"stories": stories}))
+
+    def run_grouping(self, analysis_id, *history, exit_code=0):
+        self.write_history(*history)
+        arguments = ("--profile", str(PROFILE), "--history", "history.json")
+        return self.command(group, "run", analysis_id, *arguments, exit_code=exit_code)
+
+    def open(self, summary):
+        return open_events(test_records.DSN, summary["grouping_id"], self.operator.schema)
+
+    def collect_reports(self, *reports):
+        """A batch of (title, text) reports whose pages are gone."""
+        entries = ""
+        for number, (title, text) in enumerate(reports):
+            url = f"{SITE}/{number}"
+            self.model.answers[url] = [(404, b"", {})]
+            entries += (
+                f"<item><guid>{url}</guid><title>{escape(title)}</title><link>{url}</link>"
+                f"<description>{escape(text)}</description><pubDate>Mon, 09 Mar 2026 10:00:00 GMT</pubDate></item>"
+            )
+        body = f'<rss version="2.0"><channel><title>Synthetic</title>{entries}</channel></rss>'.encode()
+        self.operator.site.answers["/items.xml"] = (200, body, {})
+        self.operator.write_registry('[[sources]]\nid = "items"\nroute = "rss"\nurl = "SITE/items.xml"\n')
+        return self.operator.run()["batch_id"]
+
+    def summaries(self, analysis_id):
+        rows = open_records(test_records.DSN, analysis_id, self.operator.schema)["records"]
+        return {row["number"]: row["summary"] for row in rows}
+
+    def test_labelled_reports_become_events_without_false_merges(self):
+        labels = {report["text"]: report for report in LABELLED["reports"]}
+        ambiguous = {frozenset(pair) for pair in LABELLED["ambiguous"]}
+        *disputing, dispute = LABELLED["disagreement"]
+
+        def compare(pair):
+            one, other = (labels[pair[side]["summary"]] for side in ("report", "other_report"))
+            keys = {one["key"], other["key"]}
+            if one["event"] == other["event"]:
+                return same(disagreement=dispute if keys == set(disputing) else "")
+            return same("Both name the storm or the power cut.") if keys in ambiguous else different()
+
+        self.model.compare = compare
+        analysis_id = self.analyse(self.collect_reports(*((row["title"], row["text"]) for row in LABELLED["reports"])))
+        result = self.open(self.run_grouping(analysis_id))
+
+        keys = {number: labels[summary]["key"] for number, summary in self.summaries(analysis_id).items()}
+        events = {row["key"]: row["event"] for row in LABELLED["reports"]}
+        expected = {frozenset(pair) for pair in combinations(events, 2) if events[pair[0]] == events[pair[1]]}
+        compared = {frozenset((keys[row["number"]], keys[int(row["other"])])) for row in result["comparisons"]}
+        members = [[keys[member["number"]] for member in event["members"]] for event in result["events"]]
+        merged = {frozenset(pair) for event in members for pair in combinations(event, 2)}
+        self.assertEqual(len(keys), len(events))
+        self.assertEqual(
+            {
+                "missed candidates": (expected | ambiguous) - compared,
+                "false merges": merged - expected,
+                "missed matches": expected - merged,
+            },
+            dict.fromkeys(("missed candidates", "false merges", "missed matches"), set()),
+        )
+        # Similar titles were compared and told apart, and most pairs were never worth a request.
+        self.assertIn(frozenset(("rates-synthland", "rates-examplia")), compared)
+        self.assertIn(frozenset(("strike-port", "strike-rail")), compared)
+        self.assertLess(len(compared), len(events) * (len(events) - 1) / 4)
+
+        by_key = {key: event for event, group_keys in zip(result["events"], members) for key in group_keys}
+        uncertain = {key: {keys[number] for number in event["uncertain_matches"]} for key, event in by_key.items()}
+        self.assertEqual(
+            {key: others for key, others in uncertain.items() if others},
+            {"storm": {"storm-and-outage"}, "outage": {"storm-and-outage"}, "storm-and-outage": {"storm", "outage"}},
+        )
+        (disagreement,) = by_key["bridge-wire"]["disagreements"]
+        self.assertEqual({keys[number] for number in disagreement["numbers"]}, set(disputing))
+        self.assertEqual(disagreement["text"], dispute)
+        # A syndicated copy stays a member with its own link, and names the report it repeats.
+        first, copy = by_key["quake-wire"]["members"]
+        self.assertEqual((first["copy_of"], copy["copy_of"]), (None, first["number"]))
+        self.assertNotEqual(first["citation_url"], copy["citation_url"])
+        self.assertEqual({member["copy_of"] for member in by_key["bridge-wire"]["members"]}, {None})
+        (asked,) = [event for event in self.model.events if event["disagreements"]]
+        self.assertEqual((asked["disagreements"], len(asked["reports"])), ([dispute], 3))
+
+    def test_a_revision_updates_the_published_event_and_a_new_period_is_a_new_event(self):
+        self.operator.write_registry('[[sources]]\nid = "cpi"\nroute = "bls_cpi"\nurl = "SITE/bls_cpi.json"\n')
+        self.model.compare = judge_consumer_prices
+        self.model.score = lambda event: (
+            scored(8, reason="A revised official figure.") if event["novelty"] == "update"
+            else scored(7, reason="The newest official figure.")
+        )
+        analysis_id = self.analyse(self.operator.run()["batch_id"])
+        summaries = self.summaries(analysis_id)
+        result = self.open(self.run_grouping(analysis_id, JANUARY))
+
+        january, february = sorted(result["events"], key=lambda event: event["rank"])
+        self.assertEqual(
+            [
+                (event["novelty"], event["outcome"], event["importance"], event["reason"])
+                for event in (january, february)
+            ],
+            [
+                ("update", "selected", 8, "A revised official figure."),
+                ("new", "selected", 7, "The newest official figure."),
+            ],
+        )
+        self.assertEqual((january["event_id"], january["previous_event_ids"]), ("cpi-january", ["cpi-january"]))
+        self.assertEqual(january["changes"], [REVISION])
+        self.assertEqual(
+            {("Revised" in summaries[member["number"]], member["novelty"]) for member in january["members"]},
+            {(False, "repeat"), (True, "update")},
+        )
+        self.assertNotEqual(february["event_id"], "cpi-january")
+        self.assertEqual((february["previous_event_ids"], len(february["members"])), ([], 1))
+        reasons = {row["reason"] for row in result["comparisons"] if row["historical"]}
+        self.assertIn("February is another reporting period.", reasons)
+
+        # The same batch again, once the revision is published: nothing about January is left to tell.
+        self.model.events.clear()
+        again = self.open(self.run_grouping(analysis_id, {**JANUARY, "summary": REVISION}))
+        by_novelty = {event["novelty"]: event for event in again["events"]}
+        self.assertEqual(set(by_novelty), {"repeat", "new"})
+        repeat = by_novelty["repeat"]
+        self.assertEqual((repeat["event_id"], repeat["outcome"], repeat["rank"]), ("cpi-january", "repeat", None))
+        self.assertEqual(repeat["reason"], "Both give the same January figure.")
+        self.assertEqual((by_novelty["new"]["event_id"], by_novelty["new"]["rank"]), (february["event_id"], 1))
+        self.assertEqual([event["novelty"] for event in self.model.events], ["new"])
+        self.assertEqual(self.open(result)["history"][0]["summary"], JANUARY["summary"])
+
+    def test_the_collected_fixture_becomes_traceable_events_and_every_count_reconciles(self):
+        self.script_the_collected_fixture()
+        self.model.compare = judge_consumer_prices
+        self.model.score = lambda event: scored(
+            9 if event["novelty"] == "update" else 4, "bridge" not in event["reports"][0]["summary"]
+        )
+        batch_id = self.operator.run()["batch_id"]
+        analysis_id = self.analyse(batch_id)
+        # One answer is no JSON, and then the model cannot be reached while the events are scored.
+        self.model.interruptions = {"pairs": [completion("{")], "events": [requests.ConnectionError()] * 3}
+        self.run_grouping(analysis_id, JANUARY, exit_code=2)
+        self.assertIn("Resume it when the model can be reached", self.errors.getvalue())
+        grouping_id = self.errors.getvalue().split()[1]
+        self.command(group, "show", grouping_id, exit_code=2)
+        compared = self.model.grouping_calls["pairs"]
+        self.write_history()  # The run froze the history it started with.
+        summary = self.command(group, "resume", grouping_id)
+        self.assertEqual(self.model.grouping_calls["pairs"], compared)
+        result = self.open(summary)
+        self.assertEqual(result["history"], [JANUARY])
+        self.assertEqual(result["profile"], json.loads(PROFILE.read_text()))
+
+        batch = open_batch(test_records.DSN, batch_id, self.operator.schema)
+        observations = {(row["source_id"], row["position"]): row for row in batch["observations"]}
+        evidence = open_evidence(test_records.DSN, result["evidence_id"], self.operator.schema)
+        parts = {part["number"]: part for part in evidence["parts"]}
+        analysis = open_records(test_records.DSN, analysis_id, self.operator.schema)
+        records = {record["number"]: record for record in analysis["records"]}
+        self.assertEqual((result["analysis_id"], result["batch_id"]), (analysis_id, batch_id))
+        selected = [event for event in result["events"] if event["outcome"] == "selected"]
+        self.assertGreater(len(selected), 1)
+        for event in selected:
+            self.assertTrue(event["reason"])
+            for member in event["members"]:
+                record, part = records[member["number"]], parts[member["number"]]
+                self.assertEqual((record["outcome"], record["part_id"]), ("ready", member["part_id"]))
+                self.assertEqual(part["part_id"], member["part_id"])
+                self.assertTrue(record["passages"])
+                for passage in record["passages"]:
+                    self.assertIn(passage["text"], part["text"])
+                observation = observations[member["source_id"], member["position"]]
+                self.assertEqual(observation["observation_id"], member["observation_id"])
+                self.assertEqual(part["citation_url"], member["citation_url"])
+        self.assertEqual(sorted(event["rank"] for event in selected), list(range(1, len(selected) + 1)))
+        self.assertEqual(min(selected, key=lambda event: event["rank"])["event_id"], "cpi-january")
+
+        totals = self.totals(summary)
+        ready = [number for number, record in records.items() if record["outcome"] == "ready"]
+        self.assertEqual(sorted(member["number"] for event in result["events"] for member in event["members"]), ready)
+        self.assertEqual(totals["records"], Counter(record["outcome"] for record in records.values()))
+        self.assertEqual(sum(totals["members"].values()), totals["records"]["ready"])
+        self.assertEqual(totals["events"], len(result["events"]))
+        for name in ("outcome", "novelty"):
+            counts = totals["outcomes" if name == "outcome" else name]
+            self.assertEqual(counts, Counter(event[name] for event in result["events"]))
+        self.assertEqual(totals["outcomes"]["not_relevant"], 1)
+        self.assertEqual(
+            sum(sum(counts.values()) for counts in totals["comparisons"].values()), len(result["comparisons"])
+        )
+        # Each request the model got is counted once, with the repaired answer and the three failed connections.
+        model = totals["model"]
+        self.assertEqual(sum(model["compare_reports"]["attempts"].values()), self.model.grouping_calls["pairs"])
+        self.assertEqual(sum(model["score_events"]["attempts"].values()), self.model.grouping_calls["events"])
+        self.assertEqual(model["compare_reports"]["attempts"]["invalid_json"], 1)
+        self.assertEqual(model["score_events"]["attempts"]["transport"], 3)
+        self.assertEqual(sum(row["calls"] for row in model.values()), totals["queue"]["outcomes"]["acquired"])
+        report = json.loads((self.operator.folder / summary["report"]).read_text())
+        self.assertEqual([row["elapsed_seconds"] is None for row in report["invocations"]], [True, False])
+        calls = self.model.grouping_calls.copy()
+        self.assertEqual(self.command(group, "resume", grouping_id), summary)
+        self.assertEqual(self.model.grouping_calls, calls)
+
+    def test_only_the_question_the_model_cannot_answer_stays_open(self):
+        reports = [
+            ("Bridge opens", "The bridge in Synthville opened on Monday."),
+            ("Bridge opens in Synthville", "The new bridge in Synthville opened to traffic on Monday."),
+            ("Quake", "An earthquake shook the islands of Examplia."),
+            ("Vote", "The council of Mockhaven approved its yearly budget."),
+        ]
+        published = {**JANUARY, "event_id": "bridge", "title": "Bridge opens", "summary": reports[0][1]}
+        broken = {"same_event": "perhaps"}
+        analysis_id = self.analyse(self.collect_reports(*reports))
+
+        def compare(pair):
+            if not all("bridge" in side["summary"] for side in pair.values() if isinstance(side, dict)):
+                return different()
+            return broken if "published_event" in pair else same()
+
+        self.model.compare = compare
+        self.model.score = lambda event: scored(11 if "Quake" in str(event) else 6)
+        result = self.open(self.run_grouping(analysis_id, published))
+        titles = {summary: title for title, summary in reports}
+        summaries = self.summaries(analysis_id)
+        outcomes = {
+            titles[summaries[event["members"][0]["number"]]]: (event["novelty"], event["outcome"], event["rank"])
+            for event in result["events"]
+        }
+        self.assertEqual(outcomes["Quake"], ("new", "unresolved", None))
+        self.assertEqual(outcomes["Vote"], ("new", "selected", 1))
+        # An event is never called new when that could not be checked.
+        bridges = [event for event in result["events"] if event["novelty"] == "unknown"]
+        self.assertEqual([(event["outcome"], len(event["members"])) for event in bridges], [("unresolved", 2)])
+
+    def test_an_event_with_more_reports_than_candidates_is_still_one_event(self):
+        towns = ("Synthville", "Mockhaven", "Testonia", "Fictonia", "Examplia", "Sampleton", "Dummyford", "Fakebury")
+        reports = [("Bridge opens", f"The new bridge opened on Monday, the town of {town} said.") for town in towns]
+        analysis_id = self.analyse(self.collect_reports(*reports))
+        self.model.compare = lambda pair: same()
+        result = self.open(self.run_grouping(analysis_id))
+        self.assertEqual([len(event["members"]) for event in result["events"]], [len(towns)])
+        self.assertEqual(result["events"][0]["uncertain_matches"], [])
+
+    def test_reports_that_differ_but_match_one_published_event_get_ids_of_their_own(self):
+        reports = [
+            ("Bridge opens", "The bridge in Synthville opened on Monday."),
+            ("Bridge closes", "The bridge in Synthville closed on Monday."),
+        ]
+        published = {**JANUARY, "event_id": "bridge", "title": "Bridge", "summary": "The Synthville bridge is ready."}
+        analysis_id = self.analyse(self.collect_reports(*reports))
+        self.model.compare = lambda pair: (
+            same(novelty="update", change=pair["report"]["summary"]) if "published_event" in pair else different()
+        )
+        events = self.open(self.run_grouping(analysis_id, published))["events"]
+        self.assertEqual([event["previous_event_ids"] for event in events], [["bridge"], ["bridge"]])
+        self.assertEqual(len({"bridge", *(event["event_id"] for event in events)}), 3)
+
+    def test_changed_settings_do_not_resume_a_grouping_and_a_bad_file_starts_none(self):
+        analysis_id = self.analyse(self.collect_reports(("Vote", "The council approved its budget.")))
+        self.model.interruptions = {"events": [KeyboardInterrupt()]}
+        with self.assertRaises(KeyboardInterrupt):
+            self.run_grouping(analysis_id)
+        grouping_id = self.errors.getvalue().split()[1]
+        for name, change in {
+            "model": mock.patch.dict(os.environ, {"NEWS_LLM_MODEL": "another"}),
+            "prompt": mock.patch.dict(group.PROMPTS, {"score_events": "Another prompt"}),
+            "rules": mock.patch.object(group, "RULES_VERSION", group.RULES_VERSION + 1),
+        }.items():
+            with self.subTest(name), change:
+                self.command(group, "resume", grouping_id, exit_code=2)
+                self.assertIn("changed since this grouping started", self.errors.getvalue())
+        for name, stories in {"twice": [JANUARY, JANUARY], "no sources": [{**JANUARY, "sources": None}]}.items():
+            with self.subTest(name):
+                self.run_grouping(analysis_id, *stories, exit_code=2)
+                self.assertIn("The history", self.errors.getvalue())
+
+
+if __name__ == "__main__":
+    unittest.main()

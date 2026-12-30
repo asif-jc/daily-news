@@ -83,11 +83,15 @@ class ScriptedModel(FakeTransport):
         return [question for asked, question in self.asked if asked == task and text in json.dumps(question["item"])]
 
 
-class RecordTests(unittest.TestCase):
+class PipelineCase(unittest.TestCase):
+    """The components run as commands, with a scripted model. tests/test_events.py uses it too."""
+
+    model_class = ScriptedModel
+
     def setUp(self):
         self.operator = Operator(DSN)
         self.addCleanup(self.operator.close)
-        self.model = scripted = ScriptedModel()
+        self.model = scripted = self.model_class()
         for patch in (
             mock.patch.object(requests.adapters.HTTPAdapter, "send", lambda *a, **k: scripted.send(*a, **k)),
             mock.patch.object(socket, "getaddrinfo", scripted.look_up),
@@ -128,14 +132,8 @@ class RecordTests(unittest.TestCase):
     def totals(self, summary):
         return json.loads((self.operator.folder / summary["report"]).read_text())["totals"]
 
-    def reviews(self, analysis_id):
-        with batches.connect(DSN, self.operator.schema) as connection:
-            return connection.execute(
-                "SELECT number, draft, review, approved FROM analysis_reviews WHERE analysis_id = %s ORDER BY review_id",
-                (analysis_id,),
-            ).fetchall()
-
-    def test_the_collected_fixture_becomes_reviewed_records(self):
+    def script_the_collected_fixture(self):
+        """What the pages of the recorded batch hold, and what the model first gets wrong. Returns its good answers."""
         self.model.answers = {
             "https://stories.example/5": [page(CLAIM)],
             "https://stories.example/3": [page(INFLATION)],
@@ -159,6 +157,19 @@ class RecordTests(unittest.TestCase):
             "the bridge": [review("'will open' is the minister's claim", attribution=False, certainty=False)],
             "consumer prices": [review("2.4 has no unit or period", units=False, reporting_period=False)],
         }
+        return attributed, measured, revised, thin
+
+
+class RecordTests(PipelineCase):
+    def reviews(self, analysis_id):
+        with batches.connect(DSN, self.operator.schema) as connection:
+            return connection.execute(
+                "SELECT number, draft, review, approved FROM analysis_reviews WHERE analysis_id = %s ORDER BY review_id",
+                (analysis_id,),
+            ).fetchall()
+
+    def test_the_collected_fixture_becomes_reviewed_records(self):
+        attributed, measured, revised, thin = self.script_the_collected_fixture()
         evidence_id = self.retrieve(self.operator.run()["batch_id"])
         evidence = open_evidence(DSN, evidence_id, self.operator.schema)
         summary, rows = self.run_analysis(evidence_id)
