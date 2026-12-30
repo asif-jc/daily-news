@@ -242,6 +242,19 @@ class RecordTests(unittest.TestCase):
         self.assertEqual(totals["model"]["review_record"]["attempts"], {"ok": 4, "failed_validation": 2})
         self.assertEqual(totals["queue"]["outcomes"], {"acquired": 19})
 
+    def test_an_answer_that_is_empty_once_cleaned_is_asked_for_again(self):
+        self.model.drafts = {
+            "No reason": [{"inadequate": "\0"}, draft("Repaired reason")],
+            "No summary": [draft("\0"), draft("Repaired summary")],
+        }
+        summary, rows = self.run_analysis(self.retrieve(self.collect("No reason", "No summary")))
+        self.assertEqual(
+            sorted((row["outcome"], row["summary"]) for row in rows),
+            [("ready", "Repaired reason"), ("ready", "Repaired summary")],
+        )
+        attempts = self.totals(summary)["model"]["draft_record"]["attempts"]
+        self.assertEqual(attempts, {"failed_validation": 2, "ok": 2})
+
     def test_a_queue_timeout_has_its_own_outcome_and_the_next_analysis_tries_again(self):
         evidence_id = self.retrieve(self.collect("Plain"))
         with (

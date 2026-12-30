@@ -140,7 +140,7 @@ def _ask(dsn: str, schema: str, analysis_id: str, part_id: str, task: str, check
         ]
         try:
             answer = complete_json(
-                dsn, task, messages, lambda answer: check(answer, request["item"]),
+                dsn, task, messages, lambda answer: check(storable(answer), request["item"]),
                 run_id=analysis_id, item_id=part_id, prompt_version=prompt_version(task), schema=schema,
             )
             return storable(answer)
