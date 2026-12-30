@@ -3,6 +3,7 @@
 Each parser yields rows in the order the source lists them, so rows read before a broken part survive.
 """
 
+import io
 import json
 import re
 from collections.abc import Iterator
@@ -54,7 +55,8 @@ def full_address(page_url: str, link: str | None) -> str | None:
 
 
 def parse_rss(body: bytes, url: str) -> Iterator[dict]:
-    feed = feedparser.parse(body)
+    # Given bytes, feedparser first tries them as the path of a local file.
+    feed = feedparser.parse(io.BytesIO(body))
     if not feed.version:
         raise ValueError("the response is not an RSS or Atom feed")
 

@@ -265,6 +265,12 @@ class RouteTests(unittest.TestCase):
         self.assertEqual([row["key"] for row in rows], ["7", "8"])
         self.assertEqual(rows[0]["url"], "https://publisher.example/a")
 
+    def test_a_feed_that_names_a_local_file_does_not_open_it(self):
+        path = ROOT / "tests/fixtures/collector/world.xml"
+        self.assertTrue(path.is_file())
+        with self.assertRaisesRegex(ValueError, "not an RSS or Atom feed"):
+            list(ROUTES["rss"](str(path).encode(), "https://publisher.example/feed.xml"))
+
 
 class ConfigTests(unittest.TestCase):
     def test_the_template_covers_every_route(self):
