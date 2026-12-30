@@ -2,7 +2,7 @@
 
 [Back to the project](../README.md)
 
-The replacement pipeline is built beside this one and publishes nothing yet. Its first components are [the collector](collector.md), [evidence retrieval](evidence.md), [article records](records.md), [events](events.md) and [stories](stories.md).
+The replacement pipeline is built beside this one and does not touch the live site yet. Its components are [the collector](collector.md), [evidence retrieval](evidence.md), [article records](records.md), [events](events.md), [stories](stories.md) and [publishing](publishing.md).
 
 ## Run it
 

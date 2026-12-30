@@ -56,4 +56,4 @@ Python, PostgreSQL and a language model behind a static HTML reader. The interes
 
 Editions are currently generated and published manually. The project is focused on news.
 
-For the machinery: [running and development](docs/operations.md) · [the replacement collector](docs/collector.md), [its evidence](docs/evidence.md), [its model client](docs/model.md), [its article records](docs/records.md), [its events](docs/events.md) and [its stories](docs/stories.md) · [source catalogue](src/news/sources.py) · [workflow](src/news/workflow.py).
+For the machinery: [running and development](docs/operations.md) · [the replacement collector](docs/collector.md), [its evidence](docs/evidence.md), [its model client](docs/model.md), [its article records](docs/records.md), [its events](docs/events.md), [its stories](docs/stories.md) and [its publishing](docs/publishing.md) · [source catalogue](src/news/sources.py) · [workflow](src/news/workflow.py).

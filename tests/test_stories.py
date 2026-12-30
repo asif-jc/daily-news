@@ -12,8 +12,10 @@ import requests
 from daily_news import batches, group, write
 from daily_news.evidence import open_evidence
 from daily_news.model import prompt_version
+from daily_news.render import edition_date
 from daily_news.stories import open_edition, public_snapshot
 from tests import test_records
+from tests.publishing_fixture import FakeGmail, publish_and_send, read_html, read_text
 from tests.test_events import (
     JANUARY, LABELLED, GroupingCase, GroupingModel, different, judge_consumer_prices, same, scored,
 )
@@ -302,6 +304,41 @@ class StoryTests(GroupingCase):
             for section in private["sections"]:
                 for citation in section["citations"]:
                     self.assertIn(citation["text"], parts[citation["part_id"]])
+
+        # The web page and both forms of the email hold that snapshot, and nothing else of the edition.
+        gmail = FakeGmail()
+        site, message = publish_and_send(self, edition["writing_id"], gmail)
+        html, text = (message.get_body((kind,)).get_content() for kind in ("html", "plain"))
+        page_url = f"{SITE}/archive/{edition['writing_id']}.html"
+        expected = {
+            "date": edition_date(snapshot),
+            "stories": [
+                {
+                    "title": story["title"],
+                    "link": f"{page_url}#story-{story['event_id']}",
+                    "sections": [
+                        (section["question"] or {"lead": None, "update": "What is new"}[section["name"]],
+                         section["text"], section["citations"])
+                        for section in story["sections"]
+                    ],
+                }
+                for story in snapshot["stories"]
+            ],
+        }
+        self.assertGreater(len(expected["stories"]), 3)
+        for name, found in {
+            "front page": read_html(site["index.html"], f"{SITE}/index.html"),
+            "edition page": read_html(site[f"archive/{edition['writing_id']}.html"], page_url),
+            "HTML email": read_html(html, "about:blank"),
+            "text email": read_text(text),
+        }.items():
+            with self.subTest(name):
+                self.assertEqual(found, expected)
+        withheld = edition["withheld"][0]
+        private = [edition["evidence_id"], edition["grouping_id"], withheld["event_id"], withheld["reason"]]
+        for rendered in (*site.values(), html, text):
+            for value in private:
+                self.assertNotIn(value, rendered)
 
         # The same events and evidence give the same edition, with the same IDs in the same order.
         again = public_snapshot(self.edition(self.command(write, "run", grouping_id)))

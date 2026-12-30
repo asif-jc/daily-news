@@ -1,0 +1,80 @@
+"""Render one public snapshot as a web page and as an email. Nothing here uses the network or the database."""
+
+from collections.abc import Sequence
+from datetime import datetime
+from html import escape
+from urllib.parse import quote
+from zoneinfo import ZoneInfo
+
+HOME_ZONE = ZoneInfo("Pacific/Auckland")
+# The lead needs no heading, and an explanation has its question.
+HEADINGS = {"lead": None, "update": "What is new", "significance": "Why it matters"}
+
+
+def edition_date(snapshot: dict) -> str:
+    return f"{datetime.fromisoformat(snapshot['generated_at']).astimezone(HOME_ZONE):%-d %B %Y}"
+
+
+def edition_path(snapshot: dict) -> str:
+    return f"archive/{snapshot['edition_id']}.html"
+
+
+def story_anchor(story: dict) -> str:
+    return "story-" + quote(story["event_id"], safe="")
+
+
+def section_heading(section: dict) -> str | None:
+    return section["question"] or HEADINGS[section["name"]]
+
+
+def render_html(snapshot: dict, base_url: str, earlier: Sequence[dict] = ()) -> str:
+    """The whole edition. `base_url` leads to the top of the site, from a page of the site or from an email."""
+    date = edition_date(snapshot)
+    page_url = base_url + edition_path(snapshot)
+    stories = []
+    for story in snapshot["stories"]:
+        anchor = escape(story_anchor(story))
+        names = {source["url"]: source["source"] for source in story["sources"]}
+        parts = [f'<h2><a href="{escape(page_url)}#{anchor}">{escape(story["title"])}</a></h2>']
+        for section in story["sections"]:
+            if heading := section_heading(section):
+                parts.append(f"<h3>{escape(heading)}</h3>")
+            links = ", ".join(f'<a href="{escape(url)}">{escape(names[url])}</a>' for url in section["citations"])
+            parts += [f"<p>{escape(section['text'])}</p>", f"<p><small>Sources: {links}</small></p>"]
+        stories.append("\n".join([f'<article id="{anchor}">', *parts, "</article>"]))
+    articles, navigation = "\n".join(stories), ""
+    if earlier:
+        links = "".join(
+            f'<li><a href="{escape(base_url + edition_path(old))}">{edition_date(old)}</a></li>\n' for old in earlier
+        )
+        navigation = f"<nav>\n<h2>Earlier editions</h2>\n<ul>\n{links}</ul>\n</nav>\n"
+    return f"""<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Daily News, {date}</title>
+</head>
+<body>
+<header>
+<h1>Daily News</h1>
+<p><time datetime="{escape(snapshot["generated_at"])}">{date}</time></p>
+</header>
+<main>
+{articles}
+</main>
+{navigation}</body>
+</html>
+"""
+
+
+def render_text(snapshot: dict, base_url: str) -> str:
+    """The same edition as plain text, for the email."""
+    blocks = [f"Daily News\n{edition_date(snapshot)}"]
+    for number, story in enumerate(snapshot["stories"], start=1):
+        blocks.append(f"{number}. {story['title']}\n{base_url}{edition_path(snapshot)}#{story_anchor(story)}")
+        for section in story["sections"]:
+            heading = section_heading(section)
+            lines = [heading] if heading else []
+            blocks.append("\n".join([*lines, section["text"], "Sources:", *section["citations"]]))
+    return "\n\n".join(blocks) + "\n"
