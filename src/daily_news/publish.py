@@ -1,7 +1,8 @@
 """Export an approved edition for the web, check that Pages serves exactly that, and then email it to the owner.
 
 Usage: news-publish export EDITION_ID | news-publish verify EDITION_ID | news-publish send EDITION_ID
-| news-publish reconcile EDITION_ID accepted|rejected | news-publish received EDITION_ID | news-publish show EDITION_ID
+| news-publish resume EDITION_ID | news-publish reconcile EDITION_ID accepted|rejected
+| news-publish received EDITION_ID | news-publish show EDITION_ID
 """
 
 import argparse
@@ -180,6 +181,12 @@ def send(connection: psycopg.Connection, edition_id: str) -> None:
         raise ValueError(f"The provider's answer to the email is {outcome}: {detail}")
 
 
+def resume(connection: psycopg.Connection, edition_id: str) -> None:
+    """Do what is still missing after an interruption: the record that Pages serves the release, and then the email."""
+    verify(connection, edition_id)
+    send(connection, edition_id)
+
+
 def reconcile(connection: psycopg.Connection, edition_id: str, outcome: str) -> None:
     """Settle an uncertain attempt with what a person found in Sent mail."""
     last = last_attempt(connection, edition_id, owner_settings()[0])
@@ -233,6 +240,7 @@ COMMANDS = {
     "export": (export, "write the web release of an approved edition to a private folder"),
     "verify": (verify, "check that Pages serves exactly this release, and record it as public"),
     "send": (send, "email a verified edition to the owner"),
+    "resume": (resume, "finish an interrupted publication: verify, and then send unless it may have been sent"),
     "reconcile": (reconcile, "settle an uncertain email after looking for it in Sent mail"),
     "received": (confirm_received, "record that the email was seen in the inbox"),
     "show": (get_release, "only print the status, as every command does"),
