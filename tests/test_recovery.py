@@ -6,7 +6,10 @@ import io
 import json
 import os
 import smtplib
-from datetime import date, datetime, time, timedelta, timezone
+import threading
+import time
+from datetime import date, datetime, timedelta, timezone
+from datetime import time as time_of_day
 from email.utils import format_datetime
 from unittest import mock
 
@@ -384,6 +387,8 @@ class MorningCase(RecoveryCase):
 
     def setUp(self):
         super().setUp()
+        # Prefect's client needs some rest between its tries when its server is busy.
+        time.sleep.side_effect = lambda seconds: threading.Event().wait(min(seconds, 0.2))
         self.due = freshness.latest(3, datetime.now(timezone.utc))
         folder = self.operator.folder / ".local"
         folder.mkdir()
@@ -439,7 +444,7 @@ class ScheduleTests(MorningCase):
         # In Auckland clocks go back on 5 April 2026, and forward on 27 September.
         for first, hours in ((date(2026, 4, 3), [24, 25, 24]), (date(2026, 9, 25), [24, 23, 24])):
             with self.subTest(first):
-                start = datetime.combine(first, time(0), freshness.HOME_ZONE)
+                start = datetime.combine(first, time_of_day(0), freshness.HOME_ZONE)
                 dates = asyncio.run(CronSchedule(**schedule.schedule.model_dump()).get_dates(n=4, start=start))
                 moments = [datetime.fromtimestamp(moment.timestamp(), timezone.utc) for moment in dates]
                 gaps = [(later - moment).total_seconds() / 3600 for moment, later in zip(moments, moments[1:])]
@@ -540,8 +545,8 @@ class DeliveryDrills(MorningCase):
         self.run_morning(ValueError)
         self.deploy_the_export()
         with mock.patch.dict(os.environ, {"NEWS_DATABASE_URL": ""}):
-            today = datetime.combine(self.due.date(), time(7), freshness.HOME_ZONE)
-            tomorrow = datetime.combine(self.due.date() + timedelta(days=1), time(6, 59), freshness.HOME_ZONE)
+            today = datetime.combine(self.due.date(), time_of_day(7), freshness.HOME_ZONE)
+            tomorrow = datetime.combine(self.due.date() + timedelta(days=1), time_of_day(6, 59), freshness.HOME_ZONE)
             now = max(today, datetime.now(timezone.utc))
             self.assertTrue(freshness.check_edition(SITE, now)["healthy"])
             self.assertTrue(freshness.check_edition(SITE, tomorrow)["healthy"])
