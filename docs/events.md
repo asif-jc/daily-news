@@ -37,7 +37,7 @@ psql "$NEWS_DATABASE_URL" -At -o .local/history.json -c "
 
 1. Code picks the candidates: for each report the three most similar other reports, and the three most similar published events. Similar means a shared link, or shared words, where rare words count for more. Reports with too few words in common are not compared, so a report that says the same in entirely other words can be missed.
 2. The model decides for each pair whether it is the same event. Figures for another reporting period are another event. A figure and its revision are the same event.
-3. Matches can form a chain: A matches B, and B matches C. The pairs that are still open in the chains are compared too, the most similar first, up to three for each report in the run.
+3. Matches can form a chain: A matches B, and B matches C. The pairs that are still open in the chains are compared too: first the most similar, up to three for each report in the run, and then all the others of a chain, the chain with the fewest first, as long as the total stays within twelve for each report in the run. That completes an event of about 25 reports in a run of its own, and larger ones in larger runs. In a chain that does not fit, the other pairs are never compared, so one event can stay split into several.
 
 Reports become one event only when each matches all the others, and all match the same reports and published events outside it. So when A does not match C, all three stay separate, and `uncertain_matches` names the reports that may belong together.
 

@@ -333,6 +333,48 @@ class EventTests(PipelineCase):
         self.assertEqual([len(event["members"]) for event in result["events"]], [len(towns)])
         self.assertEqual(result["events"][0]["uncertain_matches"], [])
 
+    def test_a_widely_reported_event_is_one_event_alone_and_in_a_large_run(self):
+        def compare(pair):
+            return same() if all("bridge" in pair[side]["summary"] for side in ("report", "other_report")) else different()
+
+        self.model.compare = compare
+        for about_it, others in ((13, 0), (25, 0), (25, 35)):
+            with self.subTest(about_it=about_it, others=others):
+                reports = [
+                    *(("Bridge opens", f"The bridge opened on Monday, Town{n} said.") for n in range(about_it)),
+                    *((f"Vote {n}", f"The council of Mockhaven{n} approved budget{n}.") for n in range(others)),
+                ]
+                result = self.open(self.run_grouping(self.analyse(self.collect_reports(*reports))))
+                sizes = sorted(len(event["members"]) for event in result["events"])
+                self.assertEqual(sizes, [1] * others + [about_it])
+
+    def test_a_chain_is_completed_or_gets_only_its_most_similar_pairs(self):
+        def matched(*sizes):
+            """The pairs asked in chains of these sizes, in which each report matched only the next one."""
+            starts = [sum(sizes[:number]) for number in range(len(sizes))]
+            reports = {
+                number: {"title": f"Chain{chain}", "summary": f"Report{number}", "link": f"{SITE}/{number}"}
+                for chain, (start, size) in enumerate(zip(starts, sizes)) for number in range(start, start + size)
+            }
+            links = {
+                (number, number + 1): same()
+                for start, size in zip(starts, sizes) for number in range(start, start + size - 1)
+            }
+            asked = group.Candidates(reports, []).inside_chains(links)
+            self.assertEqual(len(asked), len({*asked}))
+            return Counter(sum(number >= start for start in starts) for number, _ in asked), sum(sizes)
+
+        def open_pairs(size):
+            return size * (size - 1) // 2 - (size - 1)
+
+        # A chain can use what the whole run may ask, not only what its own reports add.
+        asked, _ = matched(32, *[1] * 168)
+        self.assertEqual(asked, {1: open_pairs(32)})
+        # The small chains are finished, and the one that does not fit gets no more than its share of the first pairs.
+        asked, reports = matched(100, 10, 10)
+        self.assertEqual((asked[2], asked[3]), (open_pairs(10), open_pairs(10)))
+        self.assertLessEqual(asked[1], group.CANDIDATES_PER_REPORT * reports)
+
     def test_reports_that_differ_but_match_one_published_event_get_ids_of_their_own(self):
         reports = [
             ("Bridge opens", "The bridge in Synthville opened on Monday."),
