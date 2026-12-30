@@ -360,6 +360,24 @@ class ArticleTests(unittest.TestCase):
         self.assertEqual(text, "outer inner\nnext" + "\nx" * 8000)
 
 
+    def test_the_declared_character_set_is_used(self):
+        russian, quoted = "Синтетический совет собрался. " * 10, "The council\u2019s \u201cplan\u201d is ready. " * 10
+        old_meta = b'<meta charset="iso-8859-1">'
+        for content_type, encoding, start, text in (
+            ("text/html; charset=windows-1251", "windows-1251", b"", russian),
+            ('text/html; Charset="UTF-8"', "utf-8", old_meta, russian),
+            ("text/html; charset=ISO-8859-1", "windows-1252", b"", quoted),
+            ("text/html; charset=windows-1251", "utf-8", b"\xef\xbb\xbf", russian),
+            ("text/html; charset=no-such-set", "utf-8", b"", russian),
+            ("text/html; charset=\0\xe9", "utf-8", b"", russian),
+            ("text/html; charset=", "utf-8", b"", russian),
+        ):
+            with self.subTest(content_type, start=start):
+                body = start + f"<main><p>{text}</p></main>".encode(encoding)
+                response = download.Download(body, content_type=content_type)
+                self.assertEqual(retrieve.read_article(response), (text.strip(), None))
+
+
 class DownloadBoundTests(unittest.TestCase):
     def serve(self, *pieces, pause_seconds=0, length=1000, encoding="identity"):
         """One real HTTP answer, sent piece by piece."""

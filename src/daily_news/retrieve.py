@@ -17,6 +17,7 @@ from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
 
 import psycopg
 from bs4 import BeautifulSoup, Tag
+from bs4.dammit import EncodingDetector
 
 from . import batches, evidence
 from .config import LOOPBACK_HOSTS
@@ -37,6 +38,7 @@ ARTICLE_SELECTORS = ("article", ".article-content", ".post-content", ".story-bod
 PAGE_FURNITURE = "script, style, nav, header, footer, aside, form, iframe"
 TEXT_BLOCKS = ("p", "li", "h2", "h3", "h4", "blockquote", "pre", "table")
 BLOCKED_PAGE_PHRASES = ("access denied", "enable javascript", "verify you are human")
+DECLARED_CHARSET = re.compile(r"""charset\s*=\s*["']?([^\s"';,]+)""", re.IGNORECASE)
 TRACKING_PARAMETER = re.compile(r"utm_.*|fbclid|gclid|at_medium|at_campaign", re.IGNORECASE)
 REPORT_FOLDER = Path(".local/evidence")
 
@@ -136,7 +138,7 @@ def read_article(response: Download) -> tuple[str | None, str | None]:
     if response.content_type and "html" not in response.content_type.lower():
         return None, "the response is not a web page"
     try:
-        page = BeautifulSoup(response.body, "html.parser")
+        page = BeautifulSoup(response.body, "html.parser", from_encoding=_encoding(response))
         for furniture in page.select(PAGE_FURNITURE):
             furniture.decompose()
         found = (page.select_one(selector) for selector in ARTICLE_SELECTORS)
@@ -152,6 +154,15 @@ def read_article(response: Download) -> tuple[str | None, str | None]:
     if len(text) < MIN_ARTICLE_CHARACTERS:
         return None, "the page has too little article text"
     return storable(text), None
+
+
+def _encoding(response: Download) -> str | None:
+    """What a browser would go by before the page's own meta tag. The parser passes over a name it does not know."""
+    _, byte_order_mark = EncodingDetector.strip_byte_order_mark(response.body)
+    declared = DECLARED_CHARSET.search(response.content_type)
+    charset = declared[1].lower() if declared else None
+    # On the web this name means windows-1252, which also has the curly quotes.
+    return byte_order_mark or ("windows-1252" if charset == "iso-8859-1" else charset)
 
 
 def _outermost_blocks(article: Tag) -> list[Tag]:
