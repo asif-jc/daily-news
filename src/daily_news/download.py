@@ -57,13 +57,22 @@ def download(url: str, headers: dict[str, str]) -> Download:
     return Download(error="too many redirects")
 
 
-def request_once(url: str, headers: dict[str, str], deadline: float) -> Download:
-    """Send one request and follow nothing. `deadline` is a time.monotonic() value."""
+def request_once(
+    url: str,
+    headers: dict[str, str],
+    deadline: float,
+    *,
+    payload: dict | None = None,
+    timeout_seconds: tuple[float, float] = CONNECT_AND_READ_TIMEOUT_SECONDS,
+) -> Download:
+    """Send one request and follow nothing. `deadline` is a time.monotonic() value. A payload is posted as JSON."""
     try:
-        with requests.get(
+        with requests.request(
+            "GET" if payload is None else "POST",
             url,
             headers={"User-Agent": USER_AGENT, **headers},
-            timeout=CONNECT_AND_READ_TIMEOUT_SECONDS,
+            json=payload,
+            timeout=timeout_seconds,
             allow_redirects=False,
             stream=True,
         ) as response:
