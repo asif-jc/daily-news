@@ -12,6 +12,7 @@ import time
 import tomllib
 from collections import Counter
 from concurrent.futures import ThreadPoolExecutor, as_completed
+from dataclasses import replace
 from pathlib import Path
 from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
 
@@ -153,6 +154,7 @@ def read_article(response: Download) -> tuple[str | None, str | None]:
     """The article's text, or None and why the page is of no use."""
     if response.content_type and "html" not in response.content_type.lower():
         return None, "the response is not a web page"
+    response = replace(response, body=_mended_utf8(response))
     try:
         page = _Page(
             response.body, "html.parser", from_encoding=_encoding(response), exclude_encodings=_slow_charset(response.body)
@@ -173,6 +175,22 @@ def read_article(response: Download) -> tuple[str | None, str | None]:
     if len(text) < MIN_ARTICLE_CHARACTERS:
         return None, "the page has too little article text"
     return storable(text), None
+
+
+def _mended_utf8(response: Download) -> bytes:
+    """The body, with each invalid byte replaced when a page declared as UTF-8 has only a few. For one such byte the
+    parser would read the whole page in another character set."""
+    _, byte_order_mark = EncodingDetector.strip_byte_order_mark(response.body)
+    in_header = DECLARED_CHARSET.search(response.content_type)
+    in_meta_tag = EncodingDetector.find_declared_encoding(response.body, is_html=True)
+    charset = byte_order_mark or (in_header[1].lower() if in_header else in_meta_tag)
+    if charset not in ("utf-8", "utf8"):
+        return response.body
+    text = response.body.decode("utf-8", errors="replace")
+    invalid = text.count("\ufffd") - response.body.count("\ufffd".encode())
+    letters = sum(not character.isascii() for character in text) - text.count("\ufffd")
+    # When the declaration is wrong, few letters happen to be valid UTF-8, and the parser has to find the character set.
+    return text.encode() if 0 < invalid <= letters else response.body
 
 
 def _inside(elements: list[Tag]) -> set[int]:

@@ -427,6 +427,34 @@ class ArticleTests(unittest.TestCase):
                 self.assertEqual(retrieve.read_article(response), (text.strip(), None))
 
 
+    def test_a_few_invalid_bytes_do_not_change_the_character_set(self):
+        text = "The council\u2019s plan is ready. " + "It costs nothing at all. " * 10
+        utf8, meta = "text/html; charset=utf-8", b'<meta charset="utf-8">'
+        for content_type, start in (
+            (utf8, b""),
+            ("text/html", meta),
+            ("text/html", b"\xef\xbb\xbf"),
+            (utf8, b'<meta charset="iso-8859-1">'),
+        ):
+            with self.subTest(content_type, start=start):
+                body = start + b'<meta name="description" content="caf\xc3">' + f"<p>{text}</p>".encode()
+                response = download.Download(body, content_type=content_type)
+                self.assertEqual(retrieve.read_article(response), (text.strip(), None))
+        in_article = download.Download(f"<p>{text}".encode() + b"caf\xc3</p>", content_type=utf8)
+        self.assertEqual(retrieve.read_article(in_article), (text + "caf\ufffd", None))
+
+    def test_a_page_that_is_wrongly_declared_as_utf_8_is_still_read(self):
+        # The last two characters of the quoted text are valid UTF-8 by chance.
+        quoted = "The council\u2019s \u201cplan\u201d is ready. " * 10 + "\xc9\xbb"
+        russian = "Синтетический совет собрался. " * 10
+        for text, encoding in ((quoted, "windows-1252"), (russian, "windows-1251")):
+            for content_type, meta in (("text/html; charset=utf-8", ""), ("text/html", '<meta charset="utf-8">')):
+                with self.subTest(encoding, meta=meta):
+                    body = f"{meta}<p>{text}</p>".encode(encoding)
+                    response = download.Download(body, content_type=content_type)
+                    self.assertEqual(retrieve.read_article(response), (text.strip(), None))
+
+
 class DownloadBoundTests(unittest.TestCase):
     def serve(self, *pieces, pause_seconds=0, length=1000, encoding="identity", framing=None):
         """One real HTTP answer, sent piece by piece."""
