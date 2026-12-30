@@ -178,6 +178,46 @@ class InterruptionTests(RecoveryCase):
         self.assertEqual(story["reference_evidence_id"], reference["evidence_id"])
         self.assertEqual(story["sections"][0]["citations"][0]["evidence_id"], reference["evidence_id"])
 
+    def test_a_reference_that_failed_before_the_interruption_is_fetched_again(self):
+        analysis_id = self.analyse(
+            self.collect_reports(("Bridge", f"The bridge opened. See {SITE}/down and {SITE}/earlier."))
+        )
+        grouping_id = self.run_grouping(analysis_id)["grouping_id"]
+        busy, text = (503, b"", {"Retry-After": "0"}), page("The bridge of Synthville was planned in 1990. " * 6)
+        # The site is back when the writing is resumed, or still down. Then the other reference is used as it was saved.
+        for name, answers, cited, version in (("back", [*[busy] * 3, text], "r1p1", 1), ("down", [busy], "r2p1", 0)):
+            with self.subTest(name):
+                self.model.requested.clear()
+                self.model.answers.update({f"{SITE}/down": answers, f"{SITE}/earlier": [text]})
+
+                both = {"references": ["r1", "r2"]}
+                self.model.write = lambda question, prompt: (
+                    both if question.get("references") else requests.ConnectionError()
+                )
+                self.command(write, "run", grouping_id, exit_code=2)
+                writing_id = self.started_id()
+                self.assertEqual(self.model.requested.count(f"{SITE}/down"), 3)
+
+                def cite_a_reference(question, prompt):
+                    if question.get("references"):
+                        return both
+                    answer = first_words(question)
+                    answer["sections"]["lead"]["passages"] = [cited]
+                    return answer
+
+                self.model.write = cite_a_reference
+                self.command(write, "resume", writing_id)
+                self.assertEqual(self.model.requested.count(f"{SITE}/down"), 4 if name == "back" else 6)
+                self.assertEqual(self.model.requested.count(f"{SITE}/earlier"), 1)
+                versions = self.rows(
+                    "SELECT evidence_id::text FROM evidence_runs WHERE config->>'references_for' = %s ORDER BY version",
+                    writing_id,
+                )
+                (story,) = self.command(write, "show", writing_id)["stories"]
+                (citation,) = story["sections"][0]["citations"]
+                self.assertEqual(citation["evidence_id"], versions[version]["evidence_id"])
+                self.assertEqual(story["reference_evidence_id"], citation["evidence_id"])
+
 
 class PublicationTests(RecoveryCase):
     def export_and_deploy(self):
