@@ -1,0 +1,61 @@
+{
+ "events": ["bridge", "quake", "telescope", "rates-synthland"],
+ "thin_report": {"key": "harbour", "event": "harbour", "title": "Harbour notice", "text": "The harbour of Mockhaven was in the invented notices on Monday."},
+ "unsupported": {
+  "The Synth River footbridge in Synthville collapsed on Monday and five people were injured.": {"check": "disagreement", "reason": "The fire service says three were injured, so name both versions."},
+  "The collapse cuts the town in two.": {"check": "supported", "reason": "No passage says what the collapse does to the town."},
+  "The collapse leaves the town without a crossing.": {"check": "supported", "reason": "No passage says that there is no other crossing."},
+  "Such galaxies show how the first stars formed.": {"check": "supported", "reason": "No passage mentions stars."},
+  "The central bank of Synthland cut its interest rate to 3.25 percent on Monday.": {"check": "supported", "reason": "The bank held its rate and did not cut it."},
+  "The central bank of Synthland lowered its interest rate on Monday.": {"check": "supported", "reason": "The bank held its rate and did not lower it."}
+ },
+ "drafts": {
+  "bridge": [
+   {
+    "lead": {"title": "Footbridge collapses in Synthville", "text": "The Synth River footbridge in Synthville collapsed on Monday and five people were injured.", "cites": ["bridge-town"]},
+    "significance": {"text": "The collapse cuts the town in two.", "cites": ["bridge-wire"]},
+    "explanation": {"question": "Is it known why the bridge collapsed?", "text": "Not yet. Engineers will examine the cause, the invented transport ministry said.", "cites": ["bridge-inquiry"]}
+   },
+   {
+    "lead": {"title": "Footbridge collapses in Synthville", "text": "The Synth River footbridge in Synthville collapsed on Monday. The fire service said three people were injured; the mayor said five.", "cites": ["bridge-wire", "bridge-town"]},
+    "significance": {"text": "The collapse leaves the town without a crossing.", "cites": ["bridge-wire"]}
+   }
+  ],
+  "quake": [
+   {"lead": {"title": "Magnitude 5.1 earthquake shakes Examplia", "text": "An earthquake of magnitude 5.1 shook the islands of Examplia early on Monday. The synthetic survey reported no damage.", "cites": ["quake-copy"]}}
+  ],
+  "telescope": [
+   {
+    "lead": {"title": "Astronomers describe a distant galaxy", "text": "Astronomers using a synthetic telescope described a small galaxy whose light travelled for thirteen billion years.", "cites": ["telescope"]},
+    "significance": {"text": "Such galaxies show how the first stars formed.", "cites": ["telescope"]}
+   },
+   {}
+  ],
+  "rates-synthland": [
+   {"lead": {"title": "Synthland cuts its interest rate", "text": "The central bank of Synthland cut its interest rate to 3.25 percent on Monday.", "cites": ["rates-synthland"]}},
+   {"lead": {"title": "Synthland lowers its interest rate", "text": "The central bank of Synthland lowered its interest rate on Monday.", "cites": ["rates-synthland"]}}
+  ],
+  "harbour": [{"inadequate": "The passage does not say what happened."}]
+ },
+ "candidate_drafts": {
+  "rates-synthland": [
+   {"lead": {"title": "Synthland holds its interest rate", "text": "The central bank of Synthland held its interest rate at 3.25 percent on Monday.", "cites": ["rates-synthland"]}}
+  ],
+  "telescope": [
+   {"lead": {"title": "Astronomers describe a distant galaxy", "text": "Astronomers using a synthetic telescope described a small galaxy whose light travelled for thirteen billion years.", "cites": ["telescope"]}}
+  ]
+ },
+ "expected": {
+  "baseline": {
+   "bridge": {"outcome": "approved", "sections": {"lead": ["bridge-wire", "bridge-town"], "explanation": ["bridge-inquiry"]}, "omitted": {"significance": "No passage says that there is no other crossing."}, "reason": null, "revisions": 1},
+   "quake": {"outcome": "approved", "sections": {"lead": ["quake-copy"]}, "omitted": {}, "reason": null, "revisions": 0},
+   "telescope": {"outcome": "approved", "sections": {"lead": ["telescope"]}, "omitted": {"significance": "No passage mentions stars."}, "reason": null, "revisions": 1},
+   "rates-synthland": {"outcome": "withheld", "sections": {}, "omitted": {}, "reason": "The bank held its rate and did not lower it.", "revisions": 1},
+   "harbour": {"outcome": "withheld", "sections": {}, "omitted": {}, "reason": "The passage does not say what happened.", "revisions": 0}
+  },
+  "candidate": {
+   "rates-synthland": {"outcome": "approved", "sections": {"lead": ["rates-synthland"]}, "omitted": {}, "reason": null, "revisions": 0},
+   "telescope": {"outcome": "approved", "sections": {"lead": ["telescope"]}, "omitted": {}, "reason": null, "revisions": 0}
+  }
+ }
+}
