@@ -1,0 +1,19 @@
+{
+ "reports": [
+  {"key": "bridge-wire", "event": "bridge", "title": "Footbridge collapses in Synthville", "text": "The footbridge over the Synth River in Synthville collapsed on Monday morning and three people were injured, the invented fire service said."},
+  {"key": "bridge-town", "event": "bridge", "title": "Five hurt as Synthville bridge falls", "text": "Five people were injured when the Synth River footbridge in Synthville collapsed on Monday, according to the mayor of the invented town."},
+  {"key": "bridge-inquiry", "event": "bridge", "title": "Engineers to examine fallen crossing", "text": "Engineers will examine why the Synthville footbridge over the Synth River collapsed on Monday, the invented transport ministry said."},
+  {"key": "quake-wire", "event": "quake", "title": "Quake shakes Examplia", "text": "An earthquake of magnitude 5.1 shook the invented islands of Examplia early on Monday, and the synthetic survey reported no damage and no tsunami warning."},
+  {"key": "quake-copy", "event": "quake", "title": "Examplia hit by magnitude 5.1 earthquake", "text": "From our wire partner. An earthquake of magnitude 5.1 shook the invented islands of Examplia early on Monday, and the synthetic survey reported no damage and no tsunami warning."},
+  {"key": "rates-synthland", "event": "rates-synthland", "title": "Central bank holds interest rates", "text": "The central bank of Synthland held its interest rate at 3.25 percent on Monday and said that inflation was close to its target."},
+  {"key": "rates-examplia", "event": "rates-examplia", "title": "Central bank holds interest rate", "text": "The central bank of Examplia held its interest rate at 5.50 percent on Monday and said that inflation was still above its target."},
+  {"key": "strike-port", "event": "strike-port", "title": "Workers vote to strike", "text": "Workers at the port of Mockhaven voted to strike from Friday over pay, their invented union said."},
+  {"key": "strike-rail", "event": "strike-rail", "title": "Workers vote to strike", "text": "Rail workers in Testonia voted to strike next month over staffing, their invented union said."},
+  {"key": "storm", "event": "storm", "title": "Storm floods northern coast", "text": "A storm flooded roads along the northern coast of Fictonia on Sunday, the invented weather office said."},
+  {"key": "storm-and-outage", "event": "storm-and-outage", "title": "Floods and power cuts in Fictonia", "text": "Fictonia had flooded roads along the northern coast and a power cut in its capital on Sunday, a synthetic broadcaster reported."},
+  {"key": "outage", "event": "outage", "title": "Capital loses power", "text": "A power cut left the capital of Fictonia dark on Sunday after a substation fire, the invented grid operator said."},
+  {"key": "telescope", "event": "telescope", "title": "Telescope finds distant galaxy", "text": "Astronomers using a synthetic telescope described a small galaxy whose light travelled for thirteen billion years."}
+ ],
+ "ambiguous": [["storm", "storm-and-outage"], ["storm-and-outage", "outage"]],
+ "disagreement": ["bridge-wire", "bridge-town", "The fire service says three people were injured, and the mayor says five."]
+}

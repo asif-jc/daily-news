@@ -27,6 +27,7 @@ news = "news.cli:main"
 news-collect = "daily_news.collect:main"
 news-retrieve = "daily_news.retrieve:main"
 news-analyse = "daily_news.analyse:main"
+news-group = "daily_news.group:main"
 
 [tool.setuptools.packages.find]
 where = ["src"]
