@@ -16,7 +16,7 @@ from pathlib import Path
 from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
 
 import psycopg
-from bs4 import BeautifulSoup
+from bs4 import BeautifulSoup, Tag
 
 from . import batches, evidence
 from .config import LOOPBACK_HOSTS
@@ -142,8 +142,7 @@ def read_article(response: Download) -> tuple[str | None, str | None]:
         found = (page.select_one(selector) for selector in ARTICLE_SELECTORS)
         # Taken out of the page, so that a block's parents end at the article.
         article = next((node for node in found if node), page).extract()
-        blocks = [block for block in article.find_all(TEXT_BLOCKS) if not block.find_parent(TEXT_BLOCKS)]
-        text = "\n".join(filter(None, (_one_line(block.get_text(" ")) for block in blocks)))
+        text = "\n".join(filter(None, (_one_line(block.get_text(" ")) for block in _outermost_blocks(article))))
     except Exception as problem:  # A publisher can send anything, and must not stop the others.
         return None, f"the page could not be read: {type(problem).__name__}"
     if not text:
@@ -153,6 +152,18 @@ def read_article(response: Download) -> tuple[str | None, str | None]:
     if len(text) < MIN_ARTICLE_CHARACTERS:
         return None, "the page has too little article text"
     return storable(text), None
+
+
+def _outermost_blocks(article: Tag) -> list[Tag]:
+    """The text blocks that are in no other. Looking up each one's parents would take hours on a deeply nested page."""
+    if article.name in TEXT_BLOCKS:
+        return []
+    blocks, inner = [], set()
+    for block in article.find_all(TEXT_BLOCKS):
+        if id(block) not in inner:
+            blocks.append(block)
+            inner.update(id(nested) for nested in block.find_all(TEXT_BLOCKS))
+    return blocks
 
 
 def _one_line(text: str) -> str:

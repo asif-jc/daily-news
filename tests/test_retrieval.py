@@ -350,6 +350,16 @@ class RetrievalTests(unittest.TestCase):
         retrieve.load_policy(ROOT / "deploy/evidence.example.toml")
 
 
+class ArticleTests(unittest.TestCase):
+    def test_a_deeply_nested_page_is_read_in_time_and_each_block_once(self):
+        nested = b"<blockquote><p>outer</p><ul><li>inner</li></ul></blockquote><p>next</p>"
+        started = time.monotonic()
+        text, error = retrieve.read_article(download.Download(nested + b"<div><p>x</p>" * 8000))
+        self.assertLess(time.monotonic() - started, 8)  # It took 27 seconds with a walk up from each block.
+        self.assertIsNone(error)
+        self.assertEqual(text, "outer inner\nnext" + "\nx" * 8000)
+
+
 class DownloadBoundTests(unittest.TestCase):
     def serve(self, *pieces, pause_seconds=0, length=1000, encoding="identity"):
         """One real HTTP answer, sent piece by piece."""
