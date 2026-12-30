@@ -1,0 +1,28 @@
+# Skipped until the repository variable NEWS_MORNING_SITE_URL holds the site that serves the replacement's editions.
+name: Check the morning edition
+on:
+  schedule:
+    - cron: '37 * * * *'
+  workflow_dispatch:
+permissions:
+  contents: read
+  issues: write
+concurrency:
+  group: morning-freshness
+  cancel-in-progress: false
+jobs:
+  freshness:
+    if: vars.NEWS_MORNING_SITE_URL != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: actions/setup-python@v7.1.0
+        with:
+          python-version: '3.12'
+      - run: python -m pip install .
+      - name: Check the served edition and keep one alert
+        run: python -m daily_news.freshness --site-url "$SITE_URL"
+        env:
+          SITE_URL: ${{ vars.NEWS_MORNING_SITE_URL }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
