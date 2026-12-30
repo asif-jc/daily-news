@@ -1,0 +1,4 @@
+[
+  {"id": 2, "tag_name": "v1.1", "name": "Synthetic 1.1", "html_url": "https://github.com/example/tool/releases/tag/v1.1", "body": "Adds a thing.", "prerelease": false, "published_at": "2026-03-09T12:00:00Z", "updated_at": "2026-03-09T12:05:00Z"},
+  {"id": 1, "tag_name": "v1.0", "name": null, "html_url": "https://github.com/example/tool/releases/tag/v1.0", "body": null, "prerelease": false, "published_at": "2026-02-01T12:00:00Z", "updated_at": "2026-02-01T12:00:00Z"}
+]

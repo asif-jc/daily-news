@@ -1,0 +1,50 @@
+# Synthetic registry. Tests replace SITE with a local server that answers from the files beside this one.
+window_hours = 24
+
+[[sources]]
+id = "world"
+route = "rss"
+url = "SITE/world.xml"
+
+[[sources]]
+id = "markets"
+route = "rss"
+url = "SITE/markets.xml"
+headers = { X-Feed-Client = "synthetic-reader" }
+
+[[sources]]
+id = "hacker-news"
+route = "hacker_news"
+url = "SITE/hacker_news.json"
+limit = 3
+
+[[sources]]
+id = "releases"
+route = "github_releases"
+url = "SITE/github_releases.json"
+
+[[sources]]
+id = "trending"
+route = "github_trending"
+url = "SITE/github_trending.html"
+
+[[sources]]
+id = "cpi"
+route = "bls_cpi"
+url = "SITE/bls_cpi.json"
+
+[[sources]]
+id = "papers"
+route = "hugging_face_papers"
+url = "SITE/hugging_face_papers.json"
+
+[[sources]]
+id = "snowflake"
+route = "snowflake_releases"
+url = "SITE/snowflake_releases.html"
+
+[[sources]]
+id = "switched-off"
+route = "rss"
+url = "SITE/switched-off.xml"
+enabled = false
