@@ -33,7 +33,7 @@ A story gets at most 60,000 characters of passages, which the reports whose text
 
 ## References
 
-The writer sees which stories the event continues, but can cite only passages. Before its first draft it can ask once for at most two more pages: the sources of those stories, or links that the event's own reports name. A page that the evidence already has is used from there. Any other goes through [retrieval](evidence.md), with the approved hosts that the evidence was retrieved with, and is saved as a new version of the evidence. A page that cannot be retrieved is left out.
+The writer sees which stories the event continues, but can cite only passages. Before its first draft it can ask once for at most two more pages: the sources of those stories, or links that the event's own reports name. A page that the evidence already has is used from there. Any other goes through [retrieval](evidence.md), with the approved hosts that the evidence was retrieved with, and is saved as a new version of the evidence. A page that cannot be retrieved is left out. A resumed writing uses the pages that it had already saved.
 
 ## The edition
 

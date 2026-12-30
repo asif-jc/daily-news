@@ -180,11 +180,15 @@ def fetch_references(
 ) -> tuple[str | None, list[dict]]:
     """The references that have a text, as sources. A page that the evidence already has is not fetched again.
 
-    Others are saved as a new version of the evidence, retrieved with the approved hosts of the first one.
+    Others are saved as a new version of the evidence, retrieved with the approved hosts of the first one. So a writing
+    that was interrupted after that has them too.
     """
-    evidence_id, reference_evidence_id = grouping["evidence_id"], None
-    retained = evidence.read_pages(connection, evidence_id)
-    pages = {page_url: {**page, "evidence_id": evidence_id} for page_url, page in retained.items()}
+    evidence_id = grouping["evidence_id"]
+    pages = {
+        page_url: {**page, "evidence_id": retained_id}
+        for retained_id in [*evidence.reference_versions(connection, writing_id), evidence_id]
+        for page_url, page in evidence.read_pages(connection, retained_id).items()
+    }
     missing = {canonical_url(link): link for link in links.values() if canonical_url(link) not in pages}
     if missing:
         config = {**evidence.get_run(connection, evidence_id)["config"], "references_for": writing_id}
@@ -195,7 +199,8 @@ def fetch_references(
         for url, page in evidence.read_pages(connection, reference_evidence_id).items():
             pages[url] = {**page, "evidence_id": reference_evidence_id}
     found = [(short_id, pages[canonical_url(link)]) for short_id, link in links.items()]
-    return reference_evidence_id, [
+    reference_ids = [page["evidence_id"] for _, page in found if page["evidence_id"] != evidence_id]
+    return next(iter(reference_ids), None), [
         {
             "id": short_id,
             "source": urlsplit(page["final_url"]).hostname,
