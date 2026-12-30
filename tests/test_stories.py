@@ -456,6 +456,25 @@ class StoryTests(GroupingCase):
         _, sent = passages_sent((injured, None, "new"), (inspected, 1, "new"), page_url=f"{SITE}/blocked")
         self.assertEqual(sent, {"s1", "s2"})
 
+    def test_many_report_openings_stay_inside_the_story_budget(self):
+        sources = [
+            {"id": f"s{number}", "is_sent": True, "text": f"Report {number}: " + "x" * 880, "cited": {"p1"}}
+            for number in range(80)
+        ]
+        passages = write.select_passages(sources)
+        self.assertLessEqual(sum(len(passage["text"]) for passage in passages.values()), write.MAX_STORY_CHARACTERS)
+        self.assertGreater(len(passages), 1)
+        for passage_id, passage in passages.items():
+            self.assertEqual(passage_id, passage["source"]["id"] + "p1")
+            self.assertEqual(passage["text"], passage["source"]["text"])
+
+    def test_empty_or_overlong_passages_are_not_sent_as_evidence(self):
+        self.assertEqual(write.select_passages([]), {})
+        for text in ("", "x" * (write.MAX_STORY_CHARACTERS + 1)):
+            with self.subTest(length=len(text)):
+                source = {"id": "s1", "is_sent": True, "text": text, "cited": set()}
+                self.assertEqual(write.select_passages([source]), {})
+
     def test_a_long_report_keeps_the_passages_its_record_cites(self):
         text = " ".join(f"Sentence {number} of the synthetic report is here." for number in range(300))
         source = {"id": "s1", "is_sent": True, "text": text, "cited": {"p9"}}
