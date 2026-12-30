@@ -47,10 +47,11 @@ def download(url: str, headers: dict[str, str]) -> Download:
                     continue
                 if not response.ok:
                     wait = response.headers.get("Retry-After", "")
+                    # Python refuses to read thousands of digits, and nine are already longer than any wait.
                     return Download(
                         error=f"HTTP {response.status_code}",
                         temporary=response.status_code in TEMPORARY_STATUSES,
-                        retry_after_seconds=int(wait) if wait.isdecimal() else None,
+                        retry_after_seconds=int(wait[:9]) if wait.isdecimal() else None,
                     )
                 body = bytearray()
                 for chunk in response.iter_content(chunk_size=65536):
@@ -61,8 +62,10 @@ def download(url: str, headers: dict[str, str]) -> Download:
                         return Download(error="response too slow")
                 return Download(bytes(body))
         return Download(error="too many redirects")
+    # An error's message can hold a private feed address, so only the kind of failure is kept.
+    except ValueError as error:  # A malformed address or header stays malformed. Some of these are request errors too.
+        return Download(error=type(error).__name__)
     except (requests.RequestException, socket.gaierror) as error:
-        # Its message can hold a private feed address, so only the kind of failure is kept.
         return Download(error=type(error).__name__, temporary=True)
 
 

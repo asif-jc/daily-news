@@ -195,6 +195,20 @@ class CollectorTests(unittest.TestCase):
         self.assertEqual(self.rows(batch, "hacker-news")[0]["title"], "Odd  ? text")
         self.assertEqual(sources["snowflake"]["status"], "ok")
 
+    def test_a_malformed_redirect_or_header_fails_only_its_own_source(self):
+        registry = (self.operator.folder / "registry.toml").read_text()
+        self.operator.write_registry(registry.replace("synthetic-reader", "\\u2603"))
+        self.answer("/world.xml", b"", 302, Location="http://[bad")
+        self.answer("/hugging_face_papers.json", b"", 302, Location="http://a..b/")
+        self.answer("/github_releases.json", b"", 403, **{"Retry-After": "9" * 5000})
+        batch = self.operator.show(self.operator.run())
+        sources = by_source(batch["sources"])
+        failed = {name for name, source in sources.items() if source["status"] == "failed"}
+        self.assertEqual(failed, {"world", "markets", "papers", "releases"})
+        self.assertEqual({source["status"] for name, source in sources.items() if name not in failed}, {"ok"})
+        self.assertEqual({len(sources[name]["attempts"]) for name in failed}, {1})
+        self.assertEqual((sources["world"]["error"], sources["releases"]["error"]), ("ValueError", "HTTP 403"))
+
     def test_the_fixture_leaves_the_current_publisher_alone(self):
         def public_files():
             folders = ("site", "deploy", ".github", "src/news")
