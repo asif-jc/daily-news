@@ -41,7 +41,7 @@ A model stage refuses to resume after its settings, prompts or rules have change
 | An email to the owner | The run | A stage stopped the edition. Later failures of that stage on the same morning send no other email |
 | One GitHub issue | `Check the morning edition`, each hour | From 07:00 the site does not serve a complete edition of that morning. The issue closes once it does |
 
-The second one uses only the public site, so it also finds a run that never started. It compares the front page and the archived page with the manifest. It is skipped until the repository variable `NEWS_MORNING_SITE_URL` holds the address of the site. GitHub can start a scheduled check late.
+The second one uses only the public site, so it also finds a run that never started. The manifest has to hold the 03:00 of that morning as its `cutoff_at`, whenever the writing finished. An edition that is public before 07:00 already counts. The front page and the archived page have to match the manifest. It is skipped until the repository variable `NEWS_MORNING_SITE_URL` holds the address of the site. GitHub can start a scheduled check late.
 
 A dead worker, or a database that cannot be reached, sends no email. The issue is the only alert then.
 
