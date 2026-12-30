@@ -283,8 +283,13 @@ def _copied(number: int, members: list[int], reports: dict[int, dict]) -> int | 
 def is_copy(report: dict, earlier: dict) -> bool:
     if report["page_url"] and report["page_url"] == earlier["page_url"]:
         return True
-    runs, earlier_runs = _word_runs(report["text"]), _word_runs(earlier["text"])
-    return len(runs & earlier_runs) >= COPY_SHARE * min(len(runs), len(earlier_runs))
+    return is_same_text(report["text"], earlier["text"])
+
+
+def is_same_text(text: str, other_text: str) -> bool:
+    """Whether the texts are nearly the same, or one holds the other."""
+    runs, other_runs = _word_runs(text), _word_runs(other_text)
+    return len(runs & other_runs) >= COPY_SHARE * min(len(runs), len(other_runs))
 
 
 def _word_runs(text: str) -> set[tuple[str, ...]]:

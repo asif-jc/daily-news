@@ -52,8 +52,8 @@ def judge_labelled(pair):
     return same(disagreement=dispute if {one["key"], other["key"]} == set(disputing) else "")
 
 
-def passages_sent(*members, disagreements=()):
-    """The sources of an event with these (text, copy_of, novelty), and the IDs of those whose text is sent."""
+def passages_sent(*members, disagreements=(), page_url=None):
+    """The sources of an event with these (text, copy_of, novelty) and this page, and the IDs of those whose text is sent."""
     event = {
         "disagreements": [{"numbers": list(pair), "text": "They differ."} for pair in disagreements],
         "members": [
@@ -61,9 +61,9 @@ def passages_sent(*members, disagreements=()):
             for number, (_, copy_of, novelty) in enumerate(members, start=1)
         ],
     }
-    empty = dict.fromkeys(("source", "title", "published_at", "updated_at", "basis", "part_id", "page_url"))
+    empty = dict.fromkeys(("source", "title", "published_at", "updated_at", "basis", "part_id"))
     reports = {
-        number: {**empty, "text": text, "topics": [], "geography": [], "passages": []}
+        number: {**empty, "page_url": page_url, "text": text, "topics": [], "geography": [], "passages": []}
         for number, (text, _, _) in enumerate(members, start=1)
     }
     sources = write.event_sources(event, reports, "evidence")
@@ -396,6 +396,12 @@ class StoryTests(GroupingCase):
                 sources, sent = passages_sent(*members)
                 self.assertEqual(sent, expected)
                 self.assertEqual([source["copy_of"] for source in sources], [None, *["s1"] * (len(members) - 1)])
+
+    def test_different_excerpts_that_link_to_the_same_page_are_both_sent(self):
+        injured = "Three people were injured when the bridge fell on Monday, officials said."
+        inspected = "It had failed an inspection in May."
+        _, sent = passages_sent((injured, None, "new"), (inspected, 1, "new"), page_url=f"{SITE}/blocked")
+        self.assertEqual(sent, {"s1", "s2"})
 
     def test_a_long_report_keeps_the_passages_its_record_cites(self):
         text = " ".join(f"Sentence {number} of the synthetic report is here." for number in range(300))
