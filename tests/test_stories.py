@@ -52,6 +52,24 @@ def judge_labelled(pair):
     return same(disagreement=dispute if {one["key"], other["key"]} == set(disputing) else "")
 
 
+def passages_sent(*members, disagreements=()):
+    """The sources of an event with these (text, copy_of, novelty), and the IDs of those whose text is sent."""
+    event = {
+        "disagreements": [{"numbers": list(pair), "text": "They differ."} for pair in disagreements],
+        "members": [
+            {"number": number, "copy_of": copy_of, "novelty": novelty, "citation_url": f"{SITE}/{number}"}
+            for number, (_, copy_of, novelty) in enumerate(members, start=1)
+        ],
+    }
+    empty = dict.fromkeys(("source", "title", "published_at", "updated_at", "basis", "part_id", "page_url"))
+    reports = {
+        number: {**empty, "text": text, "topics": [], "geography": [], "passages": []}
+        for number, (text, _, _) in enumerate(members, start=1)
+    }
+    sources = write.event_sources(event, reports, "evidence")
+    return sources, {passage["source"]["id"] for passage in write.select_passages(sources).values()}
+
+
 def draft_labelled(question, prompt):
     """The labelled draft of this event, for this prompt and this round, with the passages of the reports it cites."""
     keys = {KEYS[source["title"]]: source["id"] for source in question["sources"]}
@@ -359,9 +377,29 @@ class StoryTests(GroupingCase):
         _, question = self.model.writing_calls[0]
         self.assertEqual({row["text"] for row in question["passages"]}, {text.format("three"), text.format("five")})
 
+    def test_the_longest_of_nearly_the_same_texts_is_sent_whichever_came_first(self):
+        excerpt = "The footbridge in Synthville collapsed on Monday morning, and the fire service closed the road."
+        article = f"{excerpt} The council had inspected it in May and found rust on two of its cables."
+        other = f"{excerpt} A witness on the river bank heard a loud crack before the deck fell into the water."
+        cases = {
+            "excerpt first": ([(excerpt, None, "new"), (article, 1, "new")], {"s2"}),
+            "article first": ([(article, None, "new"), (excerpt, 1, "new")], {"s1"}),
+            "the same text": ([(excerpt, None, "new"), (excerpt, 1, "new")], {"s1"}),
+            "two articles with one excerpt": (
+                [(excerpt, None, "new"), (article, 1, "new"), (other, 1, "new")], {"s2", "s3"}
+            ),
+            "only the shorter one is an update": ([(article, None, "new"), (excerpt, 1, "update")], {"s1", "s2"}),
+            "both are updates": ([(article, None, "update"), (excerpt, 1, "update")], {"s1"}),
+        }
+        for name, (members, expected) in cases.items():
+            with self.subTest(name):
+                sources, sent = passages_sent(*members)
+                self.assertEqual(sent, expected)
+                self.assertEqual([source["copy_of"] for source in sources], [None, *["s1"] * (len(members) - 1)])
+
     def test_a_long_report_keeps_the_passages_its_record_cites(self):
         text = " ".join(f"Sentence {number} of the synthetic report is here." for number in range(300))
-        source = {"id": "s1", "copy_of": None, "text": text, "cited": {"p9"}}
+        source = {"id": "s1", "is_sent": True, "text": text, "cited": {"p9"}}
         with mock.patch.object(write, "MAX_STORY_CHARACTERS", 2000):
             self.assertEqual(list(write.select_passages([source])), ["s1p1", "s1p9"])
 

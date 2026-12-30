@@ -29,7 +29,7 @@ Every section cites passages of the retained evidence, and the code refuses a ci
 
 A rejected section is written once more with the reviewer's reason and reviewed again. The approved ones stay as they are. When an optional section is rejected again, or the writer drops it, the story goes on without it. When the lead is rejected again, the story is `withheld`. That also happens when the evidence is too thin for a lead, or the model gives no usable draft. A section without a usable review counts as rejected. The review is made by the same model, so it is no independent fact check.
 
-A story gets at most 60,000 characters of passages, which its reports share equally. When a report is longer, the passages that its record cites come first. A copy of another report is named, but its text is not sent, unless the two contradict each other.
+A story gets at most 60,000 characters of passages, which the reports whose text is sent share equally. When a report is longer, the passages that its record cites come first. Of reports with nearly the same text, or where one holds the other, all are named but only the longest text is sent. A shorter one is sent too when only that one updates a published event, or when the two contradict each other.
 
 ## References
 

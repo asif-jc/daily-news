@@ -277,10 +277,10 @@ def _decide_without_model(event: dict, comparisons: list[tuple[Pair, dict]]) -> 
 def _copied(number: int, members: list[int], reports: dict[int, dict]) -> int | None:
     """The first earlier report of the event with the same page, or nearly the same text."""
     earlier = (member for member in members if member < number)
-    return next((member for member in earlier if _is_copy(reports[number], reports[member])), None)
+    return next((member for member in earlier if is_copy(reports[number], reports[member])), None)
 
 
-def _is_copy(report: dict, earlier: dict) -> bool:
+def is_copy(report: dict, earlier: dict) -> bool:
     if report["page_url"] and report["page_url"] == earlier["page_url"]:
         return True
     runs, earlier_runs = _word_runs(report["text"]), _word_runs(earlier["text"])
