@@ -86,14 +86,16 @@ def export(connection: psycopg.Connection, edition_id: str) -> None:
 def verify(connection: psycopg.Connection, edition_id: str) -> None:
     """Record the edition as public once Pages serves every file of its release, byte for byte."""
     release = get_release(connection, edition_id)
-    if release["verified_at"]:
-        return
-    if any(f"archive/{published}.html" not in release["files"] for published in published_editions(connection)):
-        raise ValueError("Another edition was published after this export, so export it again")
     public_url = os.environ.get("NEWS_PUBLIC_URL", "").rstrip("/") + "/"
     address = urlsplit(public_url)
     if address.scheme != "https" or not address.hostname or address.username or address.query or address.fragment:
         raise ValueError("Set NEWS_PUBLIC_URL to the https address of the Pages site")
+    if release["verified_at"]:
+        if release["public_url"] != public_url:
+            raise ValueError(f"This edition was verified at {release['public_url']}, not at NEWS_PUBLIC_URL")
+        return
+    if any(f"archive/{published}.html" not in release["files"] for published in published_editions(connection)):
+        raise ValueError("Another edition was published after this export, so export it again")
     for path, digest in release["files"].items():
         if hashlib.sha256(read_back(public_url, path)).hexdigest() != digest:
             raise ValueError(f"Pages does not serve the {path} of this release. Verify again once it is deployed")

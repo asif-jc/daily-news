@@ -34,7 +34,7 @@ Set them in the ignored `.env`.
 
 `export` refuses an edition without stories, and a page with a private address or path.
 
-`verify` downloads every file from the site and compares its SHA-256 with the export. Only when all are the same does the edition become `public_edition_id`, the recorded public state. Until then the previous one stays recorded, and `send` refuses. When another edition was published after the export, export again, so that its page is kept.
+`verify` downloads every file from the site and compares its SHA-256 with the export. Only when all are the same does the edition become `public_edition_id`, the recorded public state. Until then the previous one stays recorded, and `send` refuses. When another edition was published after the export, export again, so that its page is kept. An edition that was already verified at this address is not downloaded again. When `NEWS_PUBLIC_URL` has changed since, `verify` refuses and names the address where it was verified.
 
 ## The email
 

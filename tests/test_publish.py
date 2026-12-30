@@ -90,6 +90,14 @@ class PublishTests(GroupingCase):
         self.assertIn("export it again", self.errors.getvalue())
         self.assertEqual(self.command(publish, "show", early)["public_edition_id"], published)
 
+    def test_a_verified_edition_is_not_reported_as_verified_at_another_address(self):
+        edition_id = self.publish_edition()
+        verified = self.command(publish, "show", edition_id)
+        with mock.patch.dict(os.environ, {"NEWS_PUBLIC_URL": "https://other.example/news"}):
+            self.command(publish, "verify", edition_id, exit_code=2)
+        self.assertIn(f"verified at {SITE}/", self.errors.getvalue())
+        self.assertEqual(self.command(publish, "verify", edition_id), verified)
+
     def test_a_private_address_or_an_empty_edition_is_not_exported(self):
         cases = {
             "private address": ("See http://192.168.1.20/feed.", "a private address"),
