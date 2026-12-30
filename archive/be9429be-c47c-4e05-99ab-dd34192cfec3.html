@@ -1,0 +1,404 @@
+<!DOCTYPE html><html lang="en"><head><base href="../"><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><meta name="color-scheme" content="light"><title>Daily News - 29 Dec 2026, 3:00 PM NZDT</title><style>/* The split archive stays an index and a reading surface, even without scripts. */
+* { box-sizing: border-box; }
+:root { --ink: #30302f; --line: #383837; --sidebar: 370px; --paper: #f1f1ef; --peach: #f6d6c9; --sage: #e2e6cf; --lilac: #dfdced; }
+html { scroll-behavior: auto; }
+body { margin: 0; color: var(--ink); background: white; font: 17px/1.55 Arial, Helvetica, sans-serif; }
+button, input, select { font: inherit; color: inherit; }
+button, select, a { -webkit-tap-highlight-color: transparent; }
+button, a { touch-action: manipulation; }
+a { color: inherit; text-underline-offset: .18em; }
+button { cursor: pointer; }
+[hidden] { display: none !important; }
+:focus-visible { outline: 3px solid #3a5b98; outline-offset: 4px; }
+button, select, input { border: 1px solid #777772; border-radius: 7px; background: transparent; padding: .55rem .65rem; max-width: 100%; }
+button:hover, .story-original:hover { background: #e4e4e0; }
+.reader-mark { width: 56px; height: 56px; flex: none; display: block; }
+.eyebrow { font-size: .7rem; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; }
+.tone-peach { --tone: var(--peach); }
+.tone-sage { --tone: var(--sage); }
+.tone-lilac { --tone: var(--lilac); }
+.skip-link { position: fixed; top: -100px; left: 1rem; z-index: 100; background: white; padding: .6rem; }
+.skip-link:focus { top: .5rem; }
+#story-browser { background: var(--paper); border-right: 2px solid var(--line); padding: 28px 26px 18px; display: flex; flex-direction: column; width: var(--sidebar); overflow-y: auto; overscroll-behavior: contain; }
+.browser-intro { position: relative; flex-shrink: 0; }
+.reader-brand { display: flex; gap: 12px; align-items: center; text-decoration: none; font-size: 26px; line-height: 1.1; letter-spacing: -.05em; }
+.reader-brand .reader-mark { width: 44px; height: 44px; }
+.edition-refresh { margin-top: 22px; border-top: 2px solid var(--ink); padding-top: 13px; }
+.edition-refresh > .eyebrow { display: block; font-size: 10px; letter-spacing: .1em; margin-bottom: 5px; }
+.edition-date { display: flex; flex-direction: column; gap: 5px; font-variant-numeric: tabular-nums; }
+.refresh-date { font-size: 25px; font-weight: 700; letter-spacing: -.045em; line-height: 1.2; }
+.refresh-time { font-size: 12px; }
+.edition-status { display: block; font-size: 10px; color: #5d5d58; margin-top: 3px; }
+.edition-calendar { margin-top: 13px; border-top: 1px solid #b7b7b0; border-bottom: 1px solid #b7b7b0; font-size: 12px; }
+.edition-calendar > summary { display: flex; align-items: center; gap: 7px; cursor: pointer; padding: 10px 0; list-style: none; font-weight: 600; }
+.edition-calendar > summary::-webkit-details-marker { display: none; }
+.edition-calendar > summary::after { content: "+"; margin-left: 2px; font-size: 17px; line-height: 1; font-weight: 400; }
+.edition-calendar[open] > summary::after { content: "−"; }
+.edition-calendar summary svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.5; }
+.calendar-summary-note { margin-left: auto; font-size: 10px; color: #63635e; font-weight: 400; }
+.calendar-heading { display: flex; align-items: baseline; justify-content: space-between; padding: 6px 0 12px; }
+.calendar-heading strong { font-size: 14px; letter-spacing: -.025em; }
+.calendar-heading > span { color: #63635e; font-size: 11px; }
+.calendar-days { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 3px; }
+.calendar-day { min-width: 0; display: flex; flex-direction: column; align-items: center; padding: 6px 0 2px; border: 1px solid transparent; border-radius: 5px; text-decoration: none; line-height: 1.4; }
+.calendar-day > span:first-child { font-size: 9px; text-transform: uppercase; }
+.calendar-day strong { font-size: 19px; font-weight: 600; letter-spacing: -.04em; }
+.calendar-marks { font-size: 17px; line-height: 10px; height: 12px; letter-spacing: 1px; }
+a.calendar-day:hover { border-color: var(--ink); background: white; }
+.calendar-day[aria-current] { color: white; background: var(--ink); }
+a.calendar-day[aria-current]:hover { background: #4c4c49; }
+.calendar-day.is-empty { color: #74746d; cursor: default; background: transparent; }
+.edition-panel { padding-top: 11px; }
+.edition-panel > p { font-size: 11px; margin: 0 0 7px; }
+.edition-panel nav { display: flex; gap: 6px; flex-wrap: wrap; }
+.edition-panel nav a { background: white; border: 1px solid var(--ink); border-radius: 5px; padding: 8px 10px; text-decoration: none; font-size: 11px; }
+.edition-panel nav a:hover { background: var(--lilac); }
+.edition-panel nav a[aria-current] { background: var(--lilac); box-shadow: inset 0 0 0 1px var(--ink); }
+.calendar-preview { display: block; font-size: 10px; }
+.calendar-footer { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 6px 12px; }
+.calendar-footer a, .calendar-latest { display: inline-flex; gap: 7px; align-items: center; padding: 13px 0 10px; text-decoration: none; font-size: 11px; }
+.calendar-footer a:hover, .calendar-latest:hover { text-decoration: underline; }
+.calendar-footer .calendar-latest { margin-left: auto; }
+.reader-controls { flex-shrink: 0; margin: 18px 0; }
+.search-label, .filter-row label { font-size: 12px; font-weight: 600; }
+.search-label { display: block; margin-bottom: 6px; }
+.search-field { position: relative; }
+.search-field > svg { position: absolute; left: 13px; top: 14px; width: 19px; height: 19px; fill: none; stroke: currentColor; stroke-width: 1.7; pointer-events: none; }
+#story-search { background: white; width: 100%; min-height: 48px; border: 2px solid var(--line); border-radius: 9px; padding: 9px 12px 9px 40px; font-size: 16px; }
+#story-search::placeholder { color: #76766e; opacity: 1; }
+.filter-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 12px; }
+.filter-row label { min-width: 0; }
+.filter-row select { display: block; width: 100%; min-height: 44px; margin-top: 5px; border: 2px solid var(--line); border-radius: 9px; background-color: white; font-size: 14px; font-weight: 400; padding: 8px 25px 8px 10px; appearance: none; background-image: linear-gradient(45deg, transparent 50%, var(--ink) 50%), linear-gradient(135deg, var(--ink) 50%, transparent 50%); background-position: calc(100% - 15px) 18px, calc(100% - 10px) 18px; background-size: 5px 5px; background-repeat: no-repeat; }
+.filter-checks { display: flex; flex-wrap: wrap; gap: 4px 12px; margin-top: 10px; font-size: 12px; }
+.filter-checks label { display: inline-flex; align-items: center; gap: 6px; min-height: 32px; cursor: pointer; }
+.filter-checks input { width: 17px; height: 17px; margin: 0; accent-color: var(--ink); }
+.browser-list { border: 2px solid var(--line); border-radius: 9px; overflow: hidden; }
+.browser-list-heading { display: flex; justify-content: space-between; gap: 10px; padding: 11px 14px; border-bottom: 2px solid var(--line); font-size: 16px; flex-shrink: 0; }
+#result-count { white-space: nowrap; font-size: 11px; align-self: center; border: 1px solid #a5a59b; border-radius: 20px; background: white; padding: 2px 7px; }
+.story-group h2 { margin: 0; padding: 11px 14px 5px; font-size: 10px; text-transform: uppercase; letter-spacing: .09em; font-weight: 400; color: #666660; }
+.story-link { display: block; padding: 14px 13px 14px 11px; border-left: 3px solid transparent; text-decoration: none; border-bottom: 1px solid #c6c6c1; line-height: 1.35; }
+.story-link:hover { background: #e8e8e3; }
+.story-link.is-active { background: var(--tone); border-left-color: var(--ink); }
+.story-link:focus-visible { outline-offset: -4px; }
+.story-link:hover .story-link-title { text-decoration: underline; text-underline-offset: .15em; }
+.story-link-title { display: block; font-size: 16px; margin: 5px 0; font-weight: 600; }
+.story-link-meta { font-size: 10px; display: flex; gap: 6px; align-items: center; text-transform: uppercase; letter-spacing: .06em; }
+.story-read-indicator { margin-left: auto; font-size: 9px; border: 1px solid #74746c; border-radius: 3px; padding: 0 3px; }
+.story-link-date { display: block; font-size: 11px; color: #62625c; }
+#browser-empty { font-size: 14px; padding: 16px; }
+.browser-options { flex-shrink: 0; font-size: 11px; padding-top: 14px; }
+.browser-options summary { cursor: pointer; }
+#storage-status { margin: 9px 0; color: #5c5c57; font-size: 11px; }
+#reset-read { padding: 5px 8px; font-size: 11px; }
+.publisher-credit { font-size: 10px; color: #5c5c57; }
+#reader-content { min-width: 0; background: white; }
+.story-hero { position: relative; background: var(--tone); min-height: 425px; }
+.hero-inner { max-width: 840px; margin: auto; padding: 90px 58px 52px; display: grid; grid-template-columns: 1fr 1fr; align-items: center; gap: 10px; }
+.hero-quote { align-self: start; padding-top: 15px; }
+.hero-quote .eyebrow { font-size: 9px; letter-spacing: .08em; }
+.briefing-quote { margin: 13px 0 0; font-size: clamp(19px, 1.65vw, 25px); line-height: 1.45; letter-spacing: -.025em; }
+.editorial-art { width: 100%; height: 285px; object-fit: contain; mix-blend-mode: multiply; }
+.story-original { position: absolute; right: 23px; top: 20px; z-index: 2; display: inline-flex; gap: 14px; align-items: center; background: white; border: 2px solid var(--line); border-radius: 10px; padding: 6px 10px; text-decoration: none; font-size: 13px; font-weight: 600; }
+.story-original > span:last-child { background: var(--ink); border-radius: 50%; color: white; width: 25px; height: 25px; display: grid; place-items: center; font-size: 20px; line-height: 1; }
+.story-body { max-width: 720px; margin: 0 auto; padding: 0 54px 70px; }
+.story-signature { display: flex; gap: 12px; align-items: end; margin-top: -22px; position: relative; margin-bottom: 50px; font-size: 10px; font-weight: 600; }
+.story-signature .reader-mark { width: 70px; height: 70px; }
+.story-signature > span { padding-bottom: 7px; }
+.story-topic { margin: 0 0 12px; }
+.story-title { margin: 0; font-size: clamp(27px, 2.5vw, 38px); line-height: 1.17; letter-spacing: -.045em; font-weight: 700; overflow-wrap: anywhere; }
+.story-metadata { margin: 19px 0 0; font-size: 12px; }
+.produced-date { margin: 5px 0 34px; color: #686862; font-size: 10px; }
+.story-summary p, .story-context p { font-size: 18px; line-height: 1.75; margin: 0 0 24px; white-space: pre-line; overflow-wrap: anywhere; }
+.story-context { margin-top: 35px; }
+.story-context h2, .story-sources h2 { font-size: 13px; margin-bottom: 13px; }
+.story-sources { border-top: 1px solid #d2d2cd; padding-top: 19px; margin-top: 35px; }
+.story-sources ul { list-style: none; margin: 0; padding: 0; }
+.story-sources li { margin: 0 0 15px; font-size: 13px; }
+.source-date { display: block; color: #686862; font-size: 10px; margin-top: 4px; }
+.evidence-note { font-size: 11px; color: #686862; }
+.story-reading { display: flex; align-items: center; gap: 12px; margin-top: 30px; font-size: 12px; }
+.read-toggle { min-height: 40px; background: var(--paper); }
+.read-label { color: #62625c; }
+.reader-story:focus { outline: none; }
+#reader-empty { padding: 100px 50px; max-width: 700px; margin: auto; }
+#reader-empty h1 { font-size: 32px; }
+#clear-filters { background: var(--ink); color: white; }
+.no-script { font-size: 14px; padding: 1rem; }
+.mobile-header, #close-browser, #collapse-browser { display: none; }
+body:not(.reader-ready) { display: grid; grid-template-columns: var(--sidebar) minmax(0,1fr); }
+.reader-ready #story-browser { position: fixed; inset: 0 auto 0 0; z-index: 20; }
+.reader-ready .browser-list { flex: 1; min-height: 100px; display: flex; flex-direction: column; }
+.reader-ready .story-list { overflow: auto; overscroll-behavior: contain; scrollbar-width: thin; }
+.reader-ready #reader-content { position: fixed; inset: 0 0 0 var(--sidebar); overflow-y: auto; }
+.reader-ready #collapse-browser { display: block; position: fixed; bottom: 20px; left: calc(var(--sidebar) - 14px); z-index: 30; border-radius: 0 20px 20px 0; background: var(--ink); color: white; border: 0; padding: 1px 9px 3px; font-size: 25px; }
+.browser-collapsed { --sidebar: 0px; }
+.browser-collapsed #story-browser { display: none; }
+.browser-collapsed #collapse-browser { left: 0; }
+@media (min-width: 1600px) { :root { --sidebar: 400px; } .browser-collapsed { --sidebar: 0px; } }
+@media (min-width: 761px) and (max-width: 1100px) { :root { --sidebar: 320px; } .browser-collapsed { --sidebar: 0px; } .hero-inner { padding: 85px 34px 45px; } .story-body { padding-left: 34px; padding-right: 34px; } .editorial-art { height: 240px; } }
+@media (max-width: 760px) {
+  body:not(.reader-ready) { display: block; }
+  body:not(.reader-ready) #story-browser { width: 100%; }
+  .reader-ready .mobile-header { position: sticky; top: 0; z-index: 40; display: flex; height: 74px; padding: 12px 16px; align-items: center; gap: 9px; background: var(--paper); border-bottom: 2px solid var(--line); }
+  .mobile-header .reader-mark { width: 36px; height: 42px; }
+  .mobile-brand { display: flex; flex-direction: column; gap: 3px; line-height: 1.15; }
+  .mobile-brand strong { font-size: 14px; letter-spacing: -.03em; }
+  .mobile-brand time { font-size: 10px; }
+  #browse-stories { margin-left: auto; white-space: nowrap; font-size: 12px; border: 2px solid var(--line); border-radius: 8px; min-height: 42px; padding: 7px 10px; font-weight: 600; }
+  .reader-ready #reader-content { position: static; overflow: visible; }
+  .reader-ready #story-browser { top: 74px; width: min(92vw, 410px); padding: 21px 20px 15px; display: none; box-shadow: 12px 0 30px #0002; }
+  .reader-ready.browser-open #story-browser { display: flex; }
+  .browser-open { overflow: hidden; }
+  #close-browser { display: block; position: absolute; top: -4px; right: -5px; border: none; font-size: 28px; line-height: 1; padding: 4px 7px; min-width: 44px; min-height: 44px; }
+  .browser-intro .reader-brand { font-size: 25px; padding-right: 32px; }
+  .browser-intro .reader-mark { width: 44px; height: 44px; }
+  .edition-refresh { margin-top: 15px; }
+  .filter-row select { font-size: 16px; }
+  .reader-controls { margin: 16px 0; }
+  .browser-backdrop { display: block; position: fixed; inset: 74px 0 0; z-index: 10; border: none; border-radius: 0; background: #0005; }
+  .reader-ready #collapse-browser { display: none; }
+  .hero-inner { padding: 86px 27px 38px; gap: 7px; grid-template-columns: 1.1fr 1fr; }
+  .story-hero { min-height: 320px; }
+  .briefing-quote { font-size: 17px; line-height: 1.4; }
+  .hero-quote .eyebrow { font-size: 8px; letter-spacing: .03em; }
+  .editorial-art { height: 220px; }
+  .story-original { right: 17px; top: 17px; font-size: 12px; }
+  .story-body { padding: 0 27px 50px; }
+  .story-signature { margin-bottom: 34px; }
+  .story-signature .reader-mark { width: 58px; height: 58px; }
+  .story-title { font-size: 28px; }
+  .story-summary p, .story-context p { font-size: 17px; line-height: 1.7; }
+  #reader-empty { padding: 70px 27px; }
+}
+@media (max-width: 360px) {
+  .filter-row { grid-template-columns: 1fr; }
+  .hero-inner { padding-left: 22px; padding-right: 22px; grid-template-columns: 1fr; }
+  .hero-quote { padding-top: 0; }
+  .editorial-art { height: 170px; max-width: 200px; justify-self: end; margin-top: -8px; }
+  .mobile-header { gap: 5px; }
+  .story-body { padding-left: 22px; padding-right: 22px; }
+}
+@media (prefers-reduced-motion: no-preference) { .story-link { transition: background-color .12s; } }
+</style></head><body>
+<a class="skip-link" href="archive/be9429be-c47c-4e05-99ab-dd34192cfec3.html#reader-content">Skip to story</a>
+<header class="mobile-header"><svg class="reader-mark" viewBox="0 0 52 52" aria-hidden="true"><path fill="currentColor" d="M7 5h24l14 14v28H7z"/><path fill="none" stroke="white" stroke-width="3" stroke-linejoin="round" d="M31 5v14h14M16 35V22l12 13V22M16 41h20"/></svg><span class="mobile-brand"><strong>Daily News</strong><time datetime="2026-12-29T02:00:20.702419+00:00">29 December 2026</time></span><button id="browse-stories" type="button" aria-controls="story-browser" aria-expanded="false">Browse stories</button></header>
+<aside id="story-browser" aria-label="Story browser">
+  <div class="browser-intro"><a class="reader-brand" href="index.html" aria-label="Daily News, latest edition"><svg class="reader-mark" viewBox="0 0 52 52" aria-hidden="true"><path fill="currentColor" d="M7 5h24l14 14v28H7z"/><path fill="none" stroke="white" stroke-width="3" stroke-linejoin="round" d="M31 5v14h14M16 35V22l12 13V22M16 41h20"/></svg><strong>Daily News</strong></a><button id="close-browser" type="button" aria-label="Close story browser">×</button>
+  <div class="edition-refresh"><span class="eyebrow">Tuesday’s briefing</span><time class="edition-date" datetime="2026-12-29T02:00:20.702419+00:00"><span class="refresh-date">29 December 2026</span><span class="refresh-time">As of 3:00 pm NZDT</span></time><span class="edition-status">Published edition</span><details class="edition-calendar"><summary><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 2v6m10-6v6M3 11h18"/></svg>Browse editions<span class="calendar-summary-note">Past 7 days</span></summary>
+<div class="calendar-heading"><strong>23 Dec – 29 Dec</strong><span>2026</span></div>
+<div class="calendar-days" role="group" aria-label="Publication dates"><button class="calendar-day is-empty" type="button" disabled aria-label="No editions for Wednesday, 23 December 2026"><span>Wed</span><strong>23</strong><span class="calendar-marks" aria-hidden="true">&nbsp;</span></button><button class="calendar-day is-empty" type="button" disabled aria-label="No editions for Thursday, 24 December 2026"><span>Thu</span><strong>24</strong><span class="calendar-marks" aria-hidden="true">&nbsp;</span></button><button class="calendar-day is-empty" type="button" disabled aria-label="No editions for Friday, 25 December 2026"><span>Fri</span><strong>25</strong><span class="calendar-marks" aria-hidden="true">&nbsp;</span></button><button class="calendar-day is-empty" type="button" disabled aria-label="No editions for Saturday, 26 December 2026"><span>Sat</span><strong>26</strong><span class="calendar-marks" aria-hidden="true">&nbsp;</span></button><button class="calendar-day is-empty" type="button" disabled aria-label="No editions for Sunday, 27 December 2026"><span>Sun</span><strong>27</strong><span class="calendar-marks" aria-hidden="true">&nbsp;</span></button><button class="calendar-day is-empty" type="button" disabled aria-label="No editions for Monday, 28 December 2026"><span>Mon</span><strong>28</strong><span class="calendar-marks" aria-hidden="true">&nbsp;</span></button><a class="calendar-day" href="archive/be9429be-c47c-4e05-99ab-dd34192cfec3.html#edition-day-2026-12-29" aria-controls="edition-day-2026-12-29" aria-label="Tuesday, 29 December 2026, 1 edition" aria-current="true"><span>Tue</span><strong>29</strong><span class="calendar-marks" aria-hidden="true">·</span></a></div>
+<div class="calendar-panels"><section class="edition-panel" id="edition-day-2026-12-29" aria-label="Tuesday, 29 December 2026"><p>Tuesday, 29 December</p><nav aria-label="Editions for Tuesday, 29 December 2026"><a href="archive/be9429be-c47c-4e05-99ab-dd34192cfec3.html" aria-current="page">3:00 pm NZDT</a></nav></section></div><div class="calendar-footer"><a class="calendar-latest" href="index.html">Latest edition <span aria-hidden="true">↗</span></a></div></details></div></div>
+  <div class="reader-controls" hidden><label class="search-label" for="story-search">Search stories</label><div class="search-field"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="6.5"/><path d="m15 15 6 6"/></svg><input id="story-search" type="search" placeholder="Find something to read…" autocomplete="off"></div>
+    <div class="filter-row"><label>Topic<select id="topic-filter"><option value="">All topics</option><option>AI</option><option>Technology</option><option>Science</option><option>Politics</option><option>Conflict</option><option>Economy</option><option>Business</option><option>Environment</option><option>Geography</option></select></label><label>Geography<select id="geography-filter"><option value="">All places</option><option>Bangladesh</option><option>Canada</option><option>Global</option><option>NZ</option><option>Singapore</option><option>United States</option></select></label></div>
+    <div class="filter-checks"><label><input id="unread-filter" type="checkbox"> Unread only</label><label><input id="history-filter" type="checkbox"> Include past 7 days</label></div>
+  </div>
+  <div class="browser-list"><div class="browser-list-heading"><strong>Browse stories</strong><span id="result-count" role="status"></span></div><nav class="story-list" aria-label="Stories"><div class="story-group"><h2>Featured</h2><a class="story-link tone-sage" href="archive/be9429be-c47c-4e05-99ab-dd34192cfec3.html#story-341d7ae4b3c6f3859272" data-story-id="story-341d7ae4b3c6f3859272"><span class="story-link-meta">Politics · Conflict · Geography · Economy<span class="story-read-indicator" hidden>Read</span></span><span class="story-link-title">American Airlines pauses Cuba flights until at least Jan. 2, following post-attack ban by FAA</span><span class="story-link-date">29 Dec 2026</span></a><a class="story-link tone-lilac" href="archive/be9429be-c47c-4e05-99ab-dd34192cfec3.html#story-b35aefc1440d03d57048" data-story-id="story-b35aefc1440d03d57048"><span class="story-link-meta">Technology · Politics · Economy<span class="story-read-indicator" hidden>Read</span></span><span class="story-link-title">Singapore becomes first country to charge Megaspeed in Nvidia chip scandal</span><span class="story-link-date">29 Dec 2026</span></a><a class="story-link tone-lilac" href="archive/be9429be-c47c-4e05-99ab-dd34192cfec3.html#story-b98baf3fb7f9e97306ad" data-story-id="story-b98baf3fb7f9e97306ad"><span class="story-link-meta">Politics · Technology · Economy<span class="story-read-indicator" hidden>Read</span></span><span class="story-link-title">Trump says he will not sign bill that puts tight limits on AI chip exports</span><span class="story-link-date">29 Dec 2026</span></a><a class="story-link tone-lilac" href="archive/be9429be-c47c-4e05-99ab-dd34192cfec3.html#story-ffec4f87c9c7387a7db9" data-story-id="story-ffec4f87c9c7387a7db9"><span class="story-link-meta">Science · Technology<span class="story-read-indicator" hidden>Read</span></span><span class="story-link-title">Big scientific publisher down for five days due to cybersecurity incident</span><span class="story-link-date">29 Dec 2026</span></a><a class="story-link tone-lilac" href="archive/be9429be-c47c-4e05-99ab-dd34192cfec3.html#story-08ffabeaabfef3fa327c" data-story-id="story-08ffabeaabfef3fa327c"><span class="story-link-meta">Technology · Environment<span class="story-read-indicator" hidden>Read</span></span><span class="story-link-title">Energy storage had a big 2026. Its future looks even brighter.</span><span class="story-link-date">29 Dec 2026</span></a><a class="story-link tone-lilac" href="archive/be9429be-c47c-4e05-99ab-dd34192cfec3.html#story-a062acb9b04112bb88d7" data-story-id="story-a062acb9b04112bb88d7"><span class="story-link-meta">Technology · AI<span class="story-read-indicator" hidden>Read</span></span><span class="story-link-title">Can a word-guessing game keep AI under control?</span><span class="story-link-date">29 Dec 2026</span></a></div><div class="story-group"><h2>More to explore</h2><a class="story-link tone-peach" href="archive/be9429be-c47c-4e05-99ab-dd34192cfec3.html#story-00dc4efbf23e83dfcc05" data-story-id="story-00dc4efbf23e83dfcc05"><span class="story-link-meta">Politics · Conflict<span class="story-read-indicator" hidden>Read</span></span><span class="story-link-title">Serbia&#x27;s student-led movement declares victory in presidential election</span><span class="story-link-date">29 Dec 2026</span></a><a class="story-link tone-sage" href="archive/be9429be-c47c-4e05-99ab-dd34192cfec3.html#story-4a686483441d8b446512" data-story-id="story-4a686483441d8b446512"><span class="story-link-meta">Politics · Geography<span class="story-read-indicator" hidden>Read</span></span><span class="story-link-title">Hasina&#x27;s foiled homecoming tests India&#x27;s gamble on Bangladesh</span><span class="story-link-date">29 Dec 2026</span></a><a class="story-link tone-peach" href="archive/be9429be-c47c-4e05-99ab-dd34192cfec3.html#story-91114ca02af70dc39fed" data-story-id="story-91114ca02af70dc39fed"><span class="story-link-meta">Economy · Politics<span class="story-read-indicator" hidden>Read</span></span><span class="story-link-title">Trump could hike tariffs on Canadian vehicles and auto parts to 50% on Jan. 1</span><span class="story-link-date">29 Dec 2026</span></a><a class="story-link tone-lilac" href="archive/be9429be-c47c-4e05-99ab-dd34192cfec3.html#story-bbb7fd0b7901d4a8f270" data-story-id="story-bbb7fd0b7901d4a8f270"><span class="story-link-meta">Technology · Business<span class="story-read-indicator" hidden>Read</span></span><span class="story-link-title">The 20 top cybersecurity, government, legal, and regulatory startups from Disrupt Startup Battlefield</span><span class="story-link-date">29 Dec 2026</span></a><a class="story-link tone-peach" href="archive/be9429be-c47c-4e05-99ab-dd34192cfec3.html#story-330b0a76acc215117ef2" data-story-id="story-330b0a76acc215117ef2"><span class="story-link-meta">Politics<span class="story-read-indicator" hidden>Read</span></span><span class="story-link-title">NZ &#x27;concerned&#x27; by strikes, warns against travel to Cuba</span><span class="story-link-date">29 Dec 2026</span></a><a class="story-link tone-sage" href="archive/be9429be-c47c-4e05-99ab-dd34192cfec3.html#story-de47c962905070db70a0" data-story-id="story-de47c962905070db70a0"><span class="story-link-meta">Science<span class="story-read-indicator" hidden>Read</span></span><span class="story-link-title">Why zombie-ant corpses linger longer</span><span class="story-link-date">29 Dec 2026</span></a><a class="story-link tone-peach" href="archive/be9429be-c47c-4e05-99ab-dd34192cfec3.html#story-283fa39a53ed1268dae3" data-story-id="story-283fa39a53ed1268dae3"><span class="story-link-meta">Economy<span class="story-read-indicator" hidden>Read</span></span><span class="story-link-title">Costs a concern in aftermath of deaths, company says</span><span class="story-link-date">29 Dec 2026</span></a></div></nav><p id="browser-empty" hidden>No stories match. Try another topic or clear the search.</p></div>
+  <details class="browser-options"><summary>Reading preferences</summary><p id="storage-status" role="status">Read state stays in this browser. Opening a source does not mark a story read.</p><button id="reset-read" type="button" hidden>Reset read state</button><p class="publisher-credit">AJC Analytics Limited</p></details>
+</aside>
+<button class="browser-backdrop" id="browser-backdrop" type="button" aria-label="Close story browser" tabindex="-1" hidden></button>
+<button id="collapse-browser" type="button" aria-label="Collapse story browser" aria-controls="story-browser" aria-expanded="true" hidden><span aria-hidden="true">«</span></button>
+<main id="reader-content" tabindex="-1"><noscript><p class="no-script">Choose a title to jump to its story. All summaries are readable below. Filters and read marks need JavaScript.</p></noscript>
+<article class="article reader-story tone-sage" id="story-341d7ae4b3c6f3859272" tabindex="-1" data-read-key="1d5094a01e07735c:initial" data-topics="[&quot;Politics&quot;, &quot;Conflict&quot;, &quot;Geography&quot;, &quot;Economy&quot;]" data-geography="[&quot;Global&quot;]" data-historic="false"><div class="story-hero"><a class="story-original" href="https://www.bbc.co.uk/news/videos/cm3vvp4225w6o" target="_blank" rel="noopener noreferrer" aria-label="Read original reporting from BBC World News"><span>Original</span> <span aria-hidden="true">↗</span></a><div class="hero-inner"><div class="hero-quote"><span class="eyebrow">From this briefing</span><blockquote class="briefing-quote">The FAA closed Cuban airspace to commercial flights following a US precision strike on a military facility in Havana, prompting American Airlines to pause operations until Jan.</blockquote></div><img class="editorial-art" src="assets/editorial-curiosity.png" alt="Original editorial illustration about curiosity" width="480" height="480" loading="lazy"></div></div><div class="story-body"><div class="story-signature"><svg class="reader-mark" viewBox="0 0 52 52" aria-hidden="true"><path fill="currentColor" d="M7 5h24l14 14v28H7z"/><path fill="none" stroke="white" stroke-width="3" stroke-linejoin="round" d="M31 5v14h14M16 35V22l12 13V22M16 41h20"/></svg><span>Daily News</span></div><p class="eyebrow story-topic">Politics · Conflict · Geography · Economy</p><h1 class="story-title">American Airlines pauses Cuba flights until at least Jan. 2, following post-attack ban by FAA</h1><p class="story-metadata">Global · Major · New</p><p class="produced-date">Briefing produced 29 Dec 2026, 3:00 PM NZDT</p><section class="story-summary" aria-label="Summary"><p>The FAA closed Cuban airspace to commercial flights following a US precision strike on a military facility in Havana, prompting American Airlines to pause operations until Jan. 2 and cancel 24 flights. Other carriers, including Southwest and Delta, also suspended or rerouted services due to safety risks associated with the ongoing military activity.</p></section><section class="story-sources"><h2>Original reporting</h2><ul><li><a href="https://www.bbc.co.uk/news/videos/cm3vvp4225w6o" target="_blank" rel="noopener noreferrer">BBC World News <span aria-hidden="true">↗</span></a><span class="source-date">Published 29 Dec 2026, 3:47 AM NZDT</span></li><li><a href="https://www.bbc.co.uk/news/videos/ckr553070prvo" target="_blank" rel="noopener noreferrer">BBC World News <span aria-hidden="true">↗</span></a><span class="source-date">Published 29 Dec 2026, 3:19 AM NZDT</span></li><li><a href="https://www.bbc.co.uk/news/videos/c6evvem420gro" target="_blank" rel="noopener noreferrer">BBC World News <span aria-hidden="true">↗</span></a><span class="source-date">Published 29 Dec 2026, 1:07 AM NZDT</span></li><li><a href="https://www.bbc.co.uk/news/videos/cm0llzyw4p6wo" target="_blank" rel="noopener noreferrer">BBC World News <span aria-hidden="true">↗</span></a><span class="source-date">Published 28 Dec 2026, 10:35 PM NZDT</span></li><li><a href="https://www.bbc.co.uk/news/articles/ckz66p2x3lzeo" target="_blank" rel="noopener noreferrer">BBC World News <span aria-hidden="true">↗</span></a><span class="source-date">Published 29 Dec 2026, 9:28 AM NZDT</span></li><li><a href="https://www.cnbc.com/2026/12/28/cuba-flights-halted-after-us-attack.html" target="_blank" rel="noopener noreferrer">CNBC Finance <span aria-hidden="true">↗</span></a><span class="source-date">Published 29 Dec 2026, 2:13 PM NZDT</span></li></ul></section><div class="story-reading"><button class="read-toggle" type="button" hidden>Mark read</button><span class="read-label" aria-live="polite"></span></div></div></article><article class="article reader-story tone-lilac" id="story-b35aefc1440d03d57048" tabindex="-1" data-read-key="1ed564fc86d76e5c:initial" data-topics="[&quot;Technology&quot;, &quot;Politics&quot;, &quot;Economy&quot;]" data-geography="[&quot;Singapore&quot;, &quot;Global&quot;]" data-historic="false"><div class="story-hero"><a class="story-original" href="https://techcrunch.com/2026/12/28/megaspeed-now-faces-criminal-charges-in-singapore" target="_blank" rel="noopener noreferrer" aria-label="Read original reporting from TechCrunch"><span>Original</span> <span aria-hidden="true">↗</span></a><div class="hero-inner"><div class="hero-quote"><span class="eyebrow">From this briefing</span><blockquote class="briefing-quote">Singapore prosecutors have brought criminal charges against Megaspeed, marking the first country to do so in the Nvidia chip scandal.</blockquote></div><img class="editorial-art" src="assets/editorial-technology.png" alt="Original editorial illustration about technology" width="480" height="480" loading="lazy"></div></div><div class="story-body"><div class="story-signature"><svg class="reader-mark" viewBox="0 0 52 52" aria-hidden="true"><path fill="currentColor" d="M7 5h24l14 14v28H7z"/><path fill="none" stroke="white" stroke-width="3" stroke-linejoin="round" d="M31 5v14h14M16 35V22l12 13V22M16 41h20"/></svg><span>Daily News</span></div><p class="eyebrow story-topic">Technology · Politics · Economy</p><h1 class="story-title">Singapore becomes first country to charge Megaspeed in Nvidia chip scandal</h1><p class="story-metadata">Singapore · Global · Major · New</p><p class="produced-date">Briefing produced 29 Dec 2026, 3:00 PM NZDT</p><section class="story-summary" aria-label="Summary"><p>Singapore prosecutors have brought criminal charges against Megaspeed, marking the first country to do so in the Nvidia chip scandal. The charges allege a 2024 conspiracy with Aperia International to illegally transfer 576 servers containing Nvidia chips worth approximately $162m to another firm called Superphi.</p></section><section class="story-context"><h2>Why it matters</h2><p>This action distinguishes Singapore&#x27;s approach from the ongoing US investigation, which focuses on export control violations rather than the movement of criminal proceeds. The case involves multiple actors, including Megaspeed, Aperia International, and Superphi, highlighting the complexity of transnational investigations into alleged chip diversion.</p></section><section class="story-sources"><h2>Original reporting</h2><ul><li><a href="https://techcrunch.com/2026/12/28/megaspeed-now-faces-criminal-charges-in-singapore" target="_blank" rel="noopener noreferrer">TechCrunch <span aria-hidden="true">↗</span></a><span class="source-date">Published 29 Dec 2026, 10:24 AM NZDT</span></li><li><a href="https://www.bbc.co.uk/news/articles/c6wyy9080x2mo" target="_blank" rel="noopener noreferrer">BBC World News <span aria-hidden="true">↗</span></a><span class="source-date">Published 28 Dec 2026, 4:37 PM NZDT</span></li></ul></section><div class="story-reading"><button class="read-toggle" type="button" hidden>Mark read</button><span class="read-label" aria-live="polite"></span></div></div></article><article class="article reader-story tone-lilac" id="story-b98baf3fb7f9e97306ad" tabindex="-1" data-read-key="7aabfe868700e706:initial" data-topics="[&quot;Politics&quot;, &quot;Technology&quot;, &quot;Economy&quot;]" data-geography="[&quot;Global&quot;, &quot;United States&quot;]" data-historic="false"><div class="story-hero"><a class="story-original" href="https://www.bbc.co.uk/news/articles/cr4ggw79p2qvo" target="_blank" rel="noopener noreferrer" aria-label="Read original reporting from BBC World News"><span>Original</span> <span aria-hidden="true">↗</span></a><div class="hero-inner"><div class="hero-quote"><span class="eyebrow">From this briefing</span><blockquote class="briefing-quote">US President Donald Trump announced he will not sign the Export Controls Modernization Act, allowing it to move forward without his signature despite previously stating he would.</blockquote></div><img class="editorial-art" src="assets/editorial-technology.png" alt="Original editorial illustration about technology" width="480" height="480" loading="lazy"></div></div><div class="story-body"><div class="story-signature"><svg class="reader-mark" viewBox="0 0 52 52" aria-hidden="true"><path fill="currentColor" d="M7 5h24l14 14v28H7z"/><path fill="none" stroke="white" stroke-width="3" stroke-linejoin="round" d="M31 5v14h14M16 35V22l12 13V22M16 41h20"/></svg><span>Daily News</span></div><p class="eyebrow story-topic">Politics · Technology · Economy</p><h1 class="story-title">Trump says he will not sign bill that puts tight limits on AI chip exports</h1><p class="story-metadata">Global · United States · Major · New</p><p class="produced-date">Briefing produced 29 Dec 2026, 3:00 PM NZDT</p><section class="story-summary" aria-label="Summary"><p>US President Donald Trump announced he will not sign the Export Controls Modernization Act, allowing it to move forward without his signature despite previously stating he would. The legislation, passed unanimously by Congress, aims to restrict AI chip exports to China and other adversaries while asking allies to match restrictions.</p></section><section class="story-sources"><h2>Original reporting</h2><ul><li><a href="https://www.bbc.co.uk/news/articles/cr4ggw79p2qvo" target="_blank" rel="noopener noreferrer">BBC World News <span aria-hidden="true">↗</span></a><span class="source-date">Published 28 Dec 2026, 9:29 PM NZDT</span></li></ul></section><div class="story-reading"><button class="read-toggle" type="button" hidden>Mark read</button><span class="read-label" aria-live="polite"></span></div></div></article><article class="article reader-story tone-lilac" id="story-ffec4f87c9c7387a7db9" tabindex="-1" data-read-key="8dbf575af4ace76d:initial" data-topics="[&quot;Science&quot;, &quot;Technology&quot;]" data-geography="[&quot;Global&quot;]" data-historic="false"><div class="story-hero"><a class="story-original" href="https://arstechnica.com/science/2026/12/big-scientific-publisher-down-for-five-days-due-to-cybersecurity-incident" target="_blank" rel="noopener noreferrer" aria-label="Read original reporting from Ars Technica"><span>Original</span> <span aria-hidden="true">↗</span></a><div class="hero-inner"><div class="hero-quote"><span class="eyebrow">From this briefing</span><blockquote class="briefing-quote">Major scientific publisher Springer-Nature has been inaccessible for five days since December 24 due to a cybersecurity incident, affecting roughly 500 journals and submission systems.</blockquote></div><img class="editorial-art" src="assets/editorial-technology.png" alt="Original editorial illustration about technology" width="480" height="480" loading="lazy"></div></div><div class="story-body"><div class="story-signature"><svg class="reader-mark" viewBox="0 0 52 52" aria-hidden="true"><path fill="currentColor" d="M7 5h24l14 14v28H7z"/><path fill="none" stroke="white" stroke-width="3" stroke-linejoin="round" d="M31 5v14h14M16 35V22l12 13V22M16 41h20"/></svg><span>Daily News</span></div><p class="eyebrow story-topic">Science · Technology</p><h1 class="story-title">Big scientific publisher down for five days due to cybersecurity incident</h1><p class="story-metadata">Global · Notable · New</p><p class="produced-date">Briefing produced 29 Dec 2026, 3:00 PM NZDT</p><section class="story-summary" aria-label="Summary"><p>Major scientific publisher Springer-Nature has been inaccessible for five days since December 24 due to a cybersecurity incident, affecting roughly 500 journals and submission systems. Internal teams are working with external specialists to determine the scope while proactively suspending some systems for security reasons.</p></section><section class="story-context"><h2>Why it matters</h2><p>The outage disrupts peer review and paper submission pipelines, creating significant delays in the publishing process with no restoration timeline indicated.</p></section><section class="story-sources"><h2>Original reporting</h2><ul><li><a href="https://arstechnica.com/science/2026/12/big-scientific-publisher-down-for-five-days-due-to-cybersecurity-incident" target="_blank" rel="noopener noreferrer">Ars Technica <span aria-hidden="true">↗</span></a><span class="source-date">Published 29 Dec 2026, 4:13 AM NZDT</span></li></ul></section><div class="story-reading"><button class="read-toggle" type="button" hidden>Mark read</button><span class="read-label" aria-live="polite"></span></div></div></article><article class="article reader-story tone-lilac" id="story-08ffabeaabfef3fa327c" tabindex="-1" data-read-key="994577774de7951a:initial" data-topics="[&quot;Technology&quot;, &quot;Environment&quot;]" data-geography="[&quot;Global&quot;]" data-historic="false"><div class="story-hero"><a class="story-original" href="https://techcrunch.com/2026/12/28/energy-storage-had-a-big-2026-its-future-looks-even-brighter" target="_blank" rel="noopener noreferrer" aria-label="Read original reporting from TechCrunch"><span>Original</span> <span aria-hidden="true">↗</span></a><div class="hero-inner"><div class="hero-quote"><span class="eyebrow">From this briefing</span><blockquote class="briefing-quote">Global energy storage capacity is projected to reach nearly 500 gigawatt-hours in 2026, with lithium-ion batteries accounting for over 90% of installations.</blockquote></div><img class="editorial-art" src="assets/editorial-technology.png" alt="Original editorial illustration about technology" width="480" height="480" loading="lazy"></div></div><div class="story-body"><div class="story-signature"><svg class="reader-mark" viewBox="0 0 52 52" aria-hidden="true"><path fill="currentColor" d="M7 5h24l14 14v28H7z"/><path fill="none" stroke="white" stroke-width="3" stroke-linejoin="round" d="M31 5v14h14M16 35V22l12 13V22M16 41h20"/></svg><span>Daily News</span></div><p class="eyebrow story-topic">Technology · Environment</p><h1 class="story-title">Energy storage had a big 2026. Its future looks even brighter.</h1><p class="story-metadata">Global · Notable · New</p><p class="produced-date">Briefing produced 29 Dec 2026, 3:00 PM NZDT</p><section class="story-summary" aria-label="Summary"><p>Global energy storage capacity is projected to reach nearly 500 gigawatt-hours in 2026, with lithium-ion batteries accounting for over 90% of installations. While sodium-ion and iron-air technologies are emerging as contenders for longer-duration storage, they remain preliminary developments expected to expand the market later this decade.</p></section><section class="story-context"><h2>Why it matters</h2><p>The potential adoption of long-duration storage technologies could open new regions to renewable energy if they become cost-competitive, though current projections indicate lithium-ion will continue to dominate in 2027.</p></section><section class="story-sources"><h2>Original reporting</h2><ul><li><a href="https://techcrunch.com/2026/12/28/energy-storage-had-a-big-2026-its-future-looks-even-brighter" target="_blank" rel="noopener noreferrer">TechCrunch <span aria-hidden="true">↗</span></a><span class="source-date">Published 29 Dec 2026, 3:04 AM NZDT</span></li></ul></section><div class="story-reading"><button class="read-toggle" type="button" hidden>Mark read</button><span class="read-label" aria-live="polite"></span></div></div></article><article class="article reader-story tone-lilac" id="story-a062acb9b04112bb88d7" tabindex="-1" data-read-key="a12134ec30402a00:initial" data-topics="[&quot;Technology&quot;, &quot;AI&quot;]" data-geography="[&quot;Global&quot;]" data-historic="false"><div class="story-hero"><a class="story-original" href="https://techcrunch.com/2026/12/28/openai-thinks-perplexity-could-help-put-a-speed-limit-on-ai-researchers-see-some-blind-spots" target="_blank" rel="noopener noreferrer" aria-label="Read original reporting from TechCrunch"><span>Original</span> <span aria-hidden="true">↗</span></a><div class="hero-inner"><div class="hero-quote"><span class="eyebrow">From this briefing</span><blockquote class="briefing-quote">OpenAI&#x27;s o1 and GPT-4o models achieved identical perplexity scores despite differing reasoning capabilities, challenging the measure&#x27;s reliability as a sole indicator of AI advancement.</blockquote></div><img class="editorial-art" src="assets/editorial-technology.png" alt="Original editorial illustration about technology" width="480" height="480" loading="lazy"></div></div><div class="story-body"><div class="story-signature"><svg class="reader-mark" viewBox="0 0 52 52" aria-hidden="true"><path fill="currentColor" d="M7 5h24l14 14v28H7z"/><path fill="none" stroke="white" stroke-width="3" stroke-linejoin="round" d="M31 5v14h14M16 35V22l12 13V22M16 41h20"/></svg><span>Daily News</span></div><p class="eyebrow story-topic">Technology · AI</p><h1 class="story-title">Can a word-guessing game keep AI under control?</h1><p class="story-metadata">Global · Notable · New</p><p class="produced-date">Briefing produced 29 Dec 2026, 3:00 PM NZDT</p><section class="story-summary" aria-label="Summary"><p>OpenAI&#x27;s o1 and GPT-4o models achieved identical perplexity scores despite differing reasoning capabilities, challenging the measure&#x27;s reliability as a sole indicator of AI advancement. Researchers note that internal metrics like log-perplexity may not accurately predict specific breakthroughs or translate across different companies&#x27; training methods.</p></section><section class="story-sources"><h2>Original reporting</h2><ul><li><a href="https://techcrunch.com/2026/12/28/openai-thinks-perplexity-could-help-put-a-speed-limit-on-ai-researchers-see-some-blind-spots" target="_blank" rel="noopener noreferrer">TechCrunch <span aria-hidden="true">↗</span></a><span class="source-date">Published 29 Dec 2026, 10:27 AM NZDT</span></li></ul></section><div class="story-reading"><button class="read-toggle" type="button" hidden>Mark read</button><span class="read-label" aria-live="polite"></span></div></div></article><article class="article reader-story tone-peach" id="story-00dc4efbf23e83dfcc05" tabindex="-1" data-read-key="68ac466a2e446cc7:initial" data-topics="[&quot;Politics&quot;, &quot;Conflict&quot;]" data-geography="[&quot;Global&quot;]" data-historic="false"><div class="story-hero"><a class="story-original" href="https://www.bbc.co.uk/news/articles/cw2447qzr0vro" target="_blank" rel="noopener noreferrer" aria-label="Read original reporting from BBC World News"><span>Original</span> <span aria-hidden="true">↗</span></a><div class="hero-inner"><div class="hero-quote"><span class="eyebrow">From this briefing</span><blockquote class="briefing-quote">Preliminary results show Radomir Saičić, a candidate backed by the student-led Student List, won more than 80% of the vote in Serbia&#x27;s presidential election.</blockquote></div><img class="editorial-art" src="assets/editorial-world.png" alt="Original editorial illustration about world" width="480" height="480" loading="lazy"></div></div><div class="story-body"><div class="story-signature"><svg class="reader-mark" viewBox="0 0 52 52" aria-hidden="true"><path fill="currentColor" d="M7 5h24l14 14v28H7z"/><path fill="none" stroke="white" stroke-width="3" stroke-linejoin="round" d="M31 5v14h14M16 35V22l12 13V22M16 41h20"/></svg><span>Daily News</span></div><p class="eyebrow story-topic">Politics · Conflict</p><h1 class="story-title">Serbia&#x27;s student-led movement declares victory in presidential election</h1><p class="story-metadata">Global · Notable · New</p><p class="produced-date">Briefing produced 29 Dec 2026, 3:00 PM NZDT</p><section class="story-summary" aria-label="Summary"><p>Preliminary results show Radomir Saičić, a candidate backed by the student-led Student List, won more than 80% of the vote in Serbia&#x27;s presidential election. The Student List claimed an 86.6% share, while pollster CRTA reported 83.7%, replacing ousted leader Aleksandar Vučić with a turnout of 33.2%.</p></section><section class="story-context"><h2>Why it matters</h2><p>Saičić faces the challenge of ensuring a transparent investigation into the deadly Barič explosives factory blast and addressing accountability for the Novi Sad railway station collapse, which sparked the movement that toppled Vučić&#x27;s long-standing rule.</p></section><section class="story-sources"><h2>Original reporting</h2><ul><li><a href="https://www.bbc.co.uk/news/articles/cw2447qzr0vro" target="_blank" rel="noopener noreferrer">BBC World News <span aria-hidden="true">↗</span></a><span class="source-date">Published 28 Dec 2026, 4:10 PM NZDT</span></li></ul></section><div class="story-reading"><button class="read-toggle" type="button" hidden>Mark read</button><span class="read-label" aria-live="polite"></span></div></div></article><article class="article reader-story tone-sage" id="story-4a686483441d8b446512" tabindex="-1" data-read-key="91b9e6b0ef3acbd9:initial" data-topics="[&quot;Politics&quot;, &quot;Geography&quot;]" data-geography="[&quot;Global&quot;, &quot;Bangladesh&quot;]" data-historic="false"><div class="story-hero"><a class="story-original" href="https://www.bbc.co.uk/news/articles/c68jj8vmkvpko" target="_blank" rel="noopener noreferrer" aria-label="Read original reporting from BBC World News"><span>Original</span> <span aria-hidden="true">↗</span></a><div class="hero-inner"><div class="hero-quote"><span class="eyebrow">From this briefing</span><blockquote class="briefing-quote">Ousted Bangladesh Prime Minister Sheikh Hasina attempted to cross the India-Bangladesh border on Monday but failed, returning to the Indian side after her bid was blocked by Dhaka.</blockquote></div><img class="editorial-art" src="assets/editorial-curiosity.png" alt="Original editorial illustration about curiosity" width="480" height="480" loading="lazy"></div></div><div class="story-body"><div class="story-signature"><svg class="reader-mark" viewBox="0 0 52 52" aria-hidden="true"><path fill="currentColor" d="M7 5h24l14 14v28H7z"/><path fill="none" stroke="white" stroke-width="3" stroke-linejoin="round" d="M31 5v14h14M16 35V22l12 13V22M16 41h20"/></svg><span>Daily News</span></div><p class="eyebrow story-topic">Politics · Geography</p><h1 class="story-title">Hasina&#x27;s foiled homecoming tests India&#x27;s gamble on Bangladesh</h1><p class="story-metadata">Global · Bangladesh · Notable · New</p><p class="produced-date">Briefing produced 29 Dec 2026, 3:00 PM NZDT</p><section class="story-summary" aria-label="Summary"><p>Ousted Bangladesh Prime Minister Sheikh Hasina attempted to cross the India-Bangladesh border on Monday but failed, returning to the Indian side after her bid was blocked by Dhaka. She framed the event as a denial of her right to return home, while claims that Indian agencies scripted the drama remain unsubstantiated.</p></section><section class="story-sources"><h2>Original reporting</h2><ul><li><a href="https://www.bbc.co.uk/news/articles/c68jj8vmkvpko" target="_blank" rel="noopener noreferrer">BBC World News <span aria-hidden="true">↗</span></a><span class="source-date">Published 29 Dec 2026, 1:02 PM NZDT</span></li></ul></section><div class="story-reading"><button class="read-toggle" type="button" hidden>Mark read</button><span class="read-label" aria-live="polite"></span></div></div></article><article class="article reader-story tone-peach" id="story-91114ca02af70dc39fed" tabindex="-1" data-read-key="16d3b2e3b30f3658:initial" data-topics="[&quot;Economy&quot;, &quot;Politics&quot;]" data-geography="[&quot;Global&quot;, &quot;Canada&quot;, &quot;United States&quot;]" data-historic="false"><div class="story-hero"><a class="story-original" href="https://www.cnbc.com/2026/12/28/trump-canada-auto-tariffs-jan-1.html" target="_blank" rel="noopener noreferrer" aria-label="Read original reporting from CNBC Finance"><span>Original</span> <span aria-hidden="true">↗</span></a><div class="hero-inner"><div class="hero-quote"><span class="eyebrow">From this briefing</span><blockquote class="briefing-quote">President Trump announced a Jan.</blockquote></div><img class="editorial-art" src="assets/editorial-world.png" alt="Original editorial illustration about world" width="480" height="480" loading="lazy"></div></div><div class="story-body"><div class="story-signature"><svg class="reader-mark" viewBox="0 0 52 52" aria-hidden="true"><path fill="currentColor" d="M7 5h24l14 14v28H7z"/><path fill="none" stroke="white" stroke-width="3" stroke-linejoin="round" d="M31 5v14h14M16 35V22l12 13V22M16 41h20"/></svg><span>Daily News</span></div><p class="eyebrow story-topic">Economy · Politics</p><h1 class="story-title">Trump could hike tariffs on Canadian vehicles and auto parts to 50% on Jan. 1</h1><p class="story-metadata">Global · Canada · United States · Notable · New</p><p class="produced-date">Briefing produced 29 Dec 2026, 3:00 PM NZDT</p><section class="story-summary" aria-label="Summary"><p>President Trump announced a Jan. 1 deadline to potentially double tariffs on Canadian vehicles and auto parts from 25% to 50%, though implementation remains unconfirmed as trade talks lack substantial updates. U.S. Ambassador Pete Hoekstra warned the threat is serious but noted the increase could be delayed pending progress, while automakers like Honda and Toyota monitor the situation amid existing levies.</p></section><section class="story-sources"><h2>Original reporting</h2><ul><li><a href="https://www.cnbc.com/2026/12/28/trump-canada-auto-tariffs-jan-1.html" target="_blank" rel="noopener noreferrer">CNBC Finance <span aria-hidden="true">↗</span></a><span class="source-date">Published 29 Dec 2026, 2:00 AM NZDT</span></li></ul></section><div class="story-reading"><button class="read-toggle" type="button" hidden>Mark read</button><span class="read-label" aria-live="polite"></span></div></div></article><article class="article reader-story tone-lilac" id="story-bbb7fd0b7901d4a8f270" tabindex="-1" data-read-key="36b4608b6d101f79:initial" data-topics="[&quot;Technology&quot;, &quot;Business&quot;]" data-geography="[&quot;Global&quot;]" data-historic="false"><div class="story-hero"><a class="story-original" href="https://techcrunch.com/2026/12/28/the-20-top-cybersecurity-government-legal-and-regulatory-startups-from-disrupt-startup-battlefield" target="_blank" rel="noopener noreferrer" aria-label="Read original reporting from TechCrunch"><span>Original</span> <span aria-hidden="true">↗</span></a><div class="hero-inner"><div class="hero-quote"><span class="eyebrow">From this briefing</span><blockquote class="briefing-quote">TechCrunch announced the top 20 startups selected from a pool of 200 finalists for its Disrupt Startup Battlefield pitch contest, which awards $100,000 to the winner.</blockquote></div><img class="editorial-art" src="assets/editorial-technology.png" alt="Original editorial illustration about technology" width="480" height="480" loading="lazy"></div></div><div class="story-body"><div class="story-signature"><svg class="reader-mark" viewBox="0 0 52 52" aria-hidden="true"><path fill="currentColor" d="M7 5h24l14 14v28H7z"/><path fill="none" stroke="white" stroke-width="3" stroke-linejoin="round" d="M31 5v14h14M16 35V22l12 13V22M16 41h20"/></svg><span>Daily News</span></div><p class="eyebrow story-topic">Technology · Business</p><h1 class="story-title">The 20 top cybersecurity, government, legal, and regulatory startups from Disrupt Startup Battlefield</h1><p class="story-metadata">Global · Notable · New</p><p class="produced-date">Briefing produced 29 Dec 2026, 3:00 PM NZDT</p><section class="story-summary" aria-label="Summary"><p>TechCrunch announced the top 20 startups selected from a pool of 200 finalists for its Disrupt Startup Battlefield pitch contest, which awards $100,000 to the winner. The selected companies develop AI tools for cybersecurity, legal compliance, fraud detection, and autonomous vehicle validation.</p></section><section class="story-sources"><h2>Original reporting</h2><ul><li><a href="https://techcrunch.com/2026/12/28/the-20-top-cybersecurity-government-legal-and-regulatory-startups-from-disrupt-startup-battlefield" target="_blank" rel="noopener noreferrer">TechCrunch <span aria-hidden="true">↗</span></a><span class="source-date">Published 29 Dec 2026, 4:00 AM NZDT</span></li></ul></section><div class="story-reading"><button class="read-toggle" type="button" hidden>Mark read</button><span class="read-label" aria-live="polite"></span></div></div></article><article class="article reader-story tone-peach" id="story-330b0a76acc215117ef2" tabindex="-1" data-read-key="6c70938b3f771d98:initial" data-topics="[&quot;Politics&quot;]" data-geography="[&quot;NZ&quot;]" data-historic="false"><div class="story-hero"><a class="story-original" href="https://www.rnz.co.nz/news/political/3379277/nz-concerned-by-strikes-warns-against-travel-to-cuba" target="_blank" rel="noopener noreferrer" aria-label="Read original reporting from RNZ Politics"><span>Original</span> <span aria-hidden="true">↗</span></a><div class="hero-inner"><div class="hero-quote"><span class="eyebrow">From this briefing</span><blockquote class="briefing-quote">New Zealand expressed concern over developments in Cuba and the risk of further escalation.</blockquote></div><img class="editorial-art" src="assets/editorial-world.png" alt="Original editorial illustration about world" width="480" height="480" loading="lazy"></div></div><div class="story-body"><div class="story-signature"><svg class="reader-mark" viewBox="0 0 52 52" aria-hidden="true"><path fill="currentColor" d="M7 5h24l14 14v28H7z"/><path fill="none" stroke="white" stroke-width="3" stroke-linejoin="round" d="M31 5v14h14M16 35V22l12 13V22M16 41h20"/></svg><span>Daily News</span></div><p class="eyebrow story-topic">Politics</p><h1 class="story-title">NZ &#x27;concerned&#x27; by strikes, warns against travel to Cuba</h1><p class="story-metadata">NZ · Notable · New</p><p class="produced-date">Briefing produced 29 Dec 2026, 3:00 PM NZDT</p><section class="story-summary" aria-label="Summary"><p>New Zealand expressed concern over developments in Cuba and the risk of further escalation.</p></section><section class="story-sources"><h2>Original reporting</h2><ul><li><a href="https://www.rnz.co.nz/news/political/3379277/nz-concerned-by-strikes-warns-against-travel-to-cuba" target="_blank" rel="noopener noreferrer">RNZ Politics <span aria-hidden="true">↗</span></a><span class="source-date">Published 29 Dec 2026, 12:59 PM NZDT</span></li></ul><p class="evidence-note">Includes RSS-summary evidence.</p></section><div class="story-reading"><button class="read-toggle" type="button" hidden>Mark read</button><span class="read-label" aria-live="polite"></span></div></div></article><article class="article reader-story tone-sage" id="story-de47c962905070db70a0" tabindex="-1" data-read-key="a0526014d2909c4d:initial" data-topics="[&quot;Science&quot;]" data-geography="[&quot;Global&quot;]" data-historic="false"><div class="story-hero"><a class="story-original" href="https://arstechnica.com/science/2026/12/why-zombie-ant-corpses-linger-longer" target="_blank" rel="noopener noreferrer" aria-label="Read original reporting from Ars Technica"><span>Original</span> <span aria-hidden="true">↗</span></a><div class="hero-inner"><div class="hero-quote"><span class="eyebrow">From this briefing</span><blockquote class="briefing-quote">A study in Borneo found that corpses of ants infected with Cordyceps fungi remained intact for a median of 413 days, significantly longer than the 240-day median for other infected arthropods.</blockquote></div><img class="editorial-art" src="assets/editorial-curiosity.png" alt="Original editorial illustration about curiosity" width="480" height="480" loading="lazy"></div></div><div class="story-body"><div class="story-signature"><svg class="reader-mark" viewBox="0 0 52 52" aria-hidden="true"><path fill="currentColor" d="M7 5h24l14 14v28H7z"/><path fill="none" stroke="white" stroke-width="3" stroke-linejoin="round" d="M31 5v14h14M16 35V22l12 13V22M16 41h20"/></svg><span>Daily News</span></div><p class="eyebrow story-topic">Science</p><h1 class="story-title">Why zombie-ant corpses linger longer</h1><p class="story-metadata">Global · Notable · New</p><p class="produced-date">Briefing produced 29 Dec 2026, 3:00 PM NZDT</p><section class="story-summary" aria-label="Summary"><p>A study in Borneo found that corpses of ants infected with Cordyceps fungi remained intact for a median of 413 days, significantly longer than the 240-day median for other infected arthropods. Researchers tracked these remains over ten months, noting higher persistence at greater heights and within clustered &#x27;graveyard&#x27; formations.</p></section><section class="story-context"><h2>Why it matters</h2><p>The extended persistence of infected cadavers suggests that high visibility of corpses may indicate environmental conditions favoring fungal survival rather than a high rate of active infection, which has implications for understanding disease transmission dynamics.</p></section><section class="story-sources"><h2>Original reporting</h2><ul><li><a href="https://arstechnica.com/science/2026/12/why-zombie-ant-corpses-linger-longer" target="_blank" rel="noopener noreferrer">Ars Technica <span aria-hidden="true">↗</span></a><span class="source-date">Published 29 Dec 2026, 6:05 AM NZDT</span></li></ul></section><div class="story-reading"><button class="read-toggle" type="button" hidden>Mark read</button><span class="read-label" aria-live="polite"></span></div></div></article><article class="article reader-story tone-peach" id="story-283fa39a53ed1268dae3" tabindex="-1" data-read-key="2e21e3e88280ab7f:initial" data-topics="[&quot;Economy&quot;]" data-geography="[&quot;NZ&quot;]" data-historic="false"><div class="story-hero"><a class="story-original" href="https://www.rnz.co.nz/news/business/3381639/costs-a-concern-in-aftermath-of-deaths-company-says" target="_blank" rel="noopener noreferrer" aria-label="Read original reporting from RNZ Business"><span>Original</span> <span aria-hidden="true">↗</span></a><div class="hero-inner"><div class="hero-quote"><span class="eyebrow">From this briefing</span><blockquote class="briefing-quote">A company highlighted that managing funeral costs is a concern for families struggling with the cost of living.</blockquote></div><img class="editorial-art" src="assets/editorial-world.png" alt="Original editorial illustration about world" width="480" height="480" loading="lazy"></div></div><div class="story-body"><div class="story-signature"><svg class="reader-mark" viewBox="0 0 52 52" aria-hidden="true"><path fill="currentColor" d="M7 5h24l14 14v28H7z"/><path fill="none" stroke="white" stroke-width="3" stroke-linejoin="round" d="M31 5v14h14M16 35V22l12 13V22M16 41h20"/></svg><span>Daily News</span></div><p class="eyebrow story-topic">Economy</p><h1 class="story-title">Costs a concern in aftermath of deaths, company says</h1><p class="story-metadata">NZ · Useful · New</p><p class="produced-date">Briefing produced 29 Dec 2026, 3:00 PM NZDT</p><section class="story-summary" aria-label="Summary"><p>A company highlighted that managing funeral costs is a concern for families struggling with the cost of living.</p></section><section class="story-sources"><h2>Original reporting</h2><ul><li><a href="https://www.rnz.co.nz/news/business/3381639/costs-a-concern-in-aftermath-of-deaths-company-says" target="_blank" rel="noopener noreferrer">RNZ Business <span aria-hidden="true">↗</span></a><span class="source-date">Published 29 Dec 2026, 12:44 PM NZDT</span></li></ul><p class="evidence-note">Includes RSS-summary evidence.</p></section><div class="story-reading"><button class="read-toggle" type="button" hidden>Mark read</button><span class="read-label" aria-live="polite"></span></div></div></article>
+
+<section id="reader-empty" hidden><span class="eyebrow">Nothing here yet</span><h1>No stories match these filters.</h1><p>Try a different topic or clear your search.</p><button id="clear-filters" type="button">Clear filters</button></section>
+</main><script>/* Navigation changes the selected story; only an explicit action changes read state. */
+(() => {
+  "use strict";
+  const storageKey = "daily-news-library-read-v1";
+  const browser = document.getElementById("story-browser");
+  const browseButton = document.getElementById("browse-stories");
+  const collapseButton = document.getElementById("collapse-browser");
+  const backdrop = document.getElementById("browser-backdrop");
+  const mobile = window.matchMedia("(max-width: 760px)");
+  const controls = Object.fromEntries(["story-search", "topic-filter", "geography-filter", "unread-filter", "history-filter"].map(id => [id, document.getElementById(id)]));
+  const search = controls["story-search"], topic = controls["topic-filter"], geography = controls["geography-filter"];
+  const unread = controls["unread-filter"], history = controls["history-filter"];
+  const status = document.getElementById("storage-status");
+  const editionDays = [...document.querySelectorAll("a.calendar-day")];
+  const editionPanels = [...document.querySelectorAll(".edition-panel")];
+  function selectEditionDay(day) {
+    editionDays.forEach(link => {
+      if (link === day) link.setAttribute("aria-current", "true");
+      else link.removeAttribute("aria-current");
+    });
+    editionPanels.forEach(panel => { panel.hidden = "#" + panel.id !== day.hash; });
+  }
+  const selectedDay = editionDays.find(day => day.hash === location.hash) || editionDays.find(day => day.hasAttribute("aria-current"));
+  if (selectedDay) selectEditionDay(selectedDay);
+  editionDays.forEach(day => day.addEventListener("click", event => {
+    if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    event.preventDefault();
+    selectEditionDay(day);
+  }));
+  const stories = [...document.querySelectorAll(".reader-story")].map(article => ({
+    article,
+    id: article.id,
+    key: article.dataset.readKey,
+    topics: JSON.parse(article.dataset.topics),
+    geography: JSON.parse(article.dataset.geography),
+    historic: article.dataset.historic === "true",
+    text: article.querySelector(".story-body").textContent.toLocaleLowerCase(),
+    link: document.querySelector(`.story-link[data-story-id="${article.id}"]`),
+    button: article.querySelector(".read-toggle"),
+    matches: true,
+  }));
+  let read = new Set(), storageAvailable = true, active = null;
+  let drawerOpen = false, collapsed = false;
+  try {
+    const value = JSON.parse(localStorage.getItem(storageKey) || "[]");
+    if (Array.isArray(value)) read = new Set(value.filter(key => typeof key === "string"));
+  } catch (_) { storageAvailable = false; }
+
+  function showStorageStatus() {
+    status.textContent = storageAvailable
+      ? "Read state stays in this browser. Opening a source does not mark a story read."
+      : "Browser storage is unavailable. Read state lasts for this page only; reading and filters still work.";
+  }
+  function persist() {
+    try { localStorage.setItem(storageKey, JSON.stringify([...read])); }
+    catch (_) { storageAvailable = false; }
+    showStorageStatus();
+  }
+  function setDrawer(open, restoreFocus = true) {
+    drawerOpen = mobile.matches && open;
+    document.body.classList.toggle("browser-open", drawerOpen);
+    browseButton.setAttribute("aria-expanded", String(drawerOpen));
+    backdrop.hidden = !drawerOpen;
+    const unavailable = mobile.matches ? !drawerOpen : collapsed;
+    browser.inert = unavailable;
+    browser.setAttribute("aria-hidden", String(unavailable));
+    document.getElementById("reader-content").inert = drawerOpen;
+    if (drawerOpen) {
+      browser.setAttribute("role", "dialog");
+      browser.setAttribute("aria-modal", "true");
+      search.focus();
+    } else {
+      browser.removeAttribute("role");
+      browser.removeAttribute("aria-modal");
+    }
+    if (!drawerOpen && restoreFocus && mobile.matches) browseButton.focus();
+  }
+  function choose(story, {push = false, replace = false, focus = false} = {}) {
+    const changed = active !== (story || null);
+    active = story || null;
+    stories.forEach(item => {
+      const selected = item === active;
+      item.article.hidden = !selected;
+      item.link.classList.toggle("is-active", selected);
+      if (selected) item.link.setAttribute("aria-current", "true");
+      else item.link.removeAttribute("aria-current");
+    });
+    document.getElementById("reader-empty").hidden = Boolean(active);
+    const hash = active ? "#" + active.id : "";
+    if ((push || replace) && location.hash !== hash) {
+      // Include the current pathname because archive pages have a root-relative base.
+      window.history[push ? "pushState" : "replaceState"](null, "", location.pathname + location.search + hash);
+    }
+    if (changed) document.getElementById("reader-content").scrollTop = 0;
+    if (active && focus) {
+      active.article.focus({preventScroll: true});
+      document.getElementById("reader-content").scrollTop = 0;
+      if (mobile.matches) window.scrollTo({top: 0, behavior: "instant"});
+    }
+  }
+  function update({focus = false, syncUrl = true} = {}) {
+    const query = search.value.trim().toLocaleLowerCase();
+    stories.forEach(item => {
+      const isRead = read.has(item.key);
+      item.matches = (!query || item.text.includes(query)) &&
+        (!topic.value || item.topics.includes(topic.value)) &&
+        (!geography.value || item.geography.includes(geography.value)) &&
+        (!unread.checked || !isRead) && (!item.historic || history.checked);
+      item.link.hidden = !item.matches;
+      item.article.classList.toggle("is-read", isRead);
+      item.link.classList.toggle("is-read", isRead);
+      item.button.textContent = isRead ? "Mark unread" : "Mark read";
+      item.button.setAttribute("aria-pressed", String(isRead));
+      item.article.querySelector(".read-label").textContent = isRead ? "Read" : "Unread";
+      item.link.querySelector(".story-read-indicator").hidden = !isRead;
+    });
+    document.querySelectorAll(".story-group").forEach(group => {
+      group.hidden = ![...group.querySelectorAll(".story-link")].some(link => !link.hidden);
+    });
+    const matches = stories.filter(item => item.matches);
+    document.getElementById("result-count").textContent = `${matches.length} ${matches.length === 1 ? "story" : "stories"}`;
+    document.getElementById("browser-empty").hidden = matches.length > 0;
+    choose(active?.matches ? active : matches[0], {focus, replace: syncUrl});
+  }
+  function clearFilters() {
+    search.value = topic.value = geography.value = "";
+    unread.checked = history.checked = false;
+  }
+  function fromLocation() {
+    const selected = location.hash
+      ? stories.find(item => "#" + item.id === location.hash)
+      : stories.find(item => !item.historic);
+    if (!selected) return;
+    if (!selected.matches) {
+      clearFilters();
+      history.checked = selected.historic;
+      update({syncUrl: false});
+    }
+    choose(selected, {focus: true});
+  }
+  stories.forEach(item => {
+    item.button.hidden = false;
+    item.button.addEventListener("click", () => {
+      if (read.has(item.key)) read.delete(item.key); else read.add(item.key);
+      persist();
+      update({focus: !item.matches || unread.checked});
+      if (!active) document.getElementById("clear-filters").focus();
+    });
+    item.link.addEventListener("click", event => {
+      if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+      event.preventDefault();
+      setDrawer(false, false);
+      choose(item, {push: true, focus: true});
+    });
+  });
+  search.addEventListener("input", () => update());
+  [topic, geography, unread, history].forEach(control => control.addEventListener("change", () => update()));
+  browseButton.addEventListener("click", () => setDrawer(!drawerOpen));
+  document.getElementById("close-browser").addEventListener("click", () => setDrawer(false));
+  backdrop.addEventListener("click", () => setDrawer(false));
+  collapseButton.addEventListener("click", () => {
+    collapsed = !collapsed;
+    document.body.classList.toggle("browser-collapsed", collapsed);
+    collapseButton.setAttribute("aria-label", collapsed ? "Expand story browser" : "Collapse story browser");
+    collapseButton.setAttribute("aria-expanded", String(!collapsed));
+    collapseButton.firstElementChild.textContent = collapsed ? "»" : "«";
+    setDrawer(false, false);
+  });
+  document.addEventListener("keydown", event => {
+    if (!drawerOpen) return;
+    if (event.key === "Escape") { event.preventDefault(); setDrawer(false); }
+    if (event.key !== "Tab") return;
+    const focusable = [...browser.querySelectorAll("a[href],button,input,select,summary")].filter(el => el.getClientRects().length && !el.disabled);
+    const first = focusable[0], last = focusable.at(-1);
+    if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last.focus(); }
+    else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first.focus(); }
+  });
+  mobile.addEventListener("change", () => setDrawer(false, false));
+  window.addEventListener("popstate", fromLocation);
+  window.addEventListener("hashchange", fromLocation);
+  window.addEventListener("storage", event => {
+    if (event.key !== storageKey && event.key !== null) return;
+    try {
+      const value = JSON.parse(event.newValue || "[]");
+      if (Array.isArray(value)) read = new Set(value.filter(key => typeof key === "string"));
+      update();
+    } catch (_) { /* Keep valid in-memory marks if another tab stores malformed data. */ }
+  });
+  document.getElementById("clear-filters").addEventListener("click", () => { clearFilters(); update({focus: true}); });
+  const reset = document.getElementById("reset-read");
+  reset.hidden = false;
+  reset.addEventListener("click", () => { read.clear(); persist(); update(); });
+  document.querySelector(".reader-controls").hidden = false;
+  collapseButton.hidden = false;
+  document.body.classList.add("reader-ready");
+  showStorageStatus();
+  update({syncUrl: false});
+  fromLocation();
+  setDrawer(false, false);
+})();
+</script></body></html>
