@@ -29,3 +29,7 @@ config.env.*
 
 # Sub Management
 sub_information.json
+
+# openfactory's drafts, builds and reviews. Only its settings are published.
+.openfactory/*
+!.openfactory/config.toml
