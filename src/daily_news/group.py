@@ -171,7 +171,9 @@ def _words(item: dict) -> Counter:
 # ========================================================================
 
 
-def build_events(batch_id: str, reports: dict[int, dict], comparisons: dict[Pair, dict]) -> list[dict]:
+def build_events(
+    batch_id: str, reports: dict[int, dict], comparisons: dict[Pair, dict], published_ids: set[str]
+) -> list[dict]:
     """Reports are one event only when they match each other, and match exactly the same others.
 
     So in a chain, where A matches B and B matches C but A does not match C, all three stay separate.
@@ -187,7 +189,7 @@ def build_events(batch_id: str, reports: dict[int, dict], comparisons: dict[Pair
     for number in sorted(reports):
         groups.setdefault(frozenset(matches[number]), []).append(number)
     claims = Counter(key for matched in groups for key in matched if isinstance(key, str))
-    result = []
+    result, used_ids = [], set(published_ids)
     for number, (matched, members) in enumerate(groups.items(), start=1):
         previous = sorted(key for key in matched if isinstance(key, str))
         related = matched.union(*(undecided[member] for member in members)) - set(members)
@@ -202,12 +204,15 @@ def build_events(batch_id: str, reports: dict[int, dict], comparisons: dict[Pair
             for member in members
         ]
         novelties = {row["novelty"] for row in rows}
+        # A published event keeps its ID, unless reports that do not match each other both match it.
+        if len(previous) == 1 and claims[previous[0]] == 1:
+            event_id = previous[0]
+        else:
+            event_id = _new_id([batch_id, first["source"], first["position"]], used_ids)
+            used_ids.add(event_id)
         event = {
             "number": number,
-            # A published event keeps its ID, unless reports that do not match each other both match it.
-            "event_id": previous[0]
-            if len(previous) == 1 and claims[previous[0]] == 1
-            else sha256([batch_id, first["source"], first["position"]])[:16],
+            "event_id": event_id,
             "novelty": next(name for name in ("unknown", "update", "repeat", "new") if name in novelties),
             "changes": list(dict.fromkeys(comparison["change"] for _, comparison in within if comparison["change"])),
             "previous_event_ids": previous,
@@ -221,6 +226,15 @@ def build_events(batch_id: str, reports: dict[int, dict], comparisons: dict[Pair
         }
         result.append({**event, **_decide_without_model(event, within)})
     return result
+
+
+def _new_id(origin: list, used_ids: set[str]) -> str:
+    """The same for the same origin, unless that ID is used, such as by an event published from the same batch."""
+    event_id, attempt = sha256(origin)[:16], 1
+    while event_id in used_ids:
+        attempt += 1
+        event_id = sha256([*origin, attempt])[:16]
+    return event_id
 
 
 def _novelty(comparisons: list[dict]) -> str:
@@ -368,7 +382,8 @@ def group(dsn: str, connection: psycopg.Connection, schema: str, grouping_id: st
         try:
             if not events.read_events(connection, grouping_id):
                 comparisons = compare(connection, grouping_id, sender("compare_reports"), reports, run["history"])
-                found = build_events(analysis["batch_id"], reports, comparisons)
+                published_ids = {event["event_id"] for event in run["history"]}
+                found = build_events(analysis["batch_id"], reports, comparisons, published_ids)
                 events.save_events(connection, grouping_id, found)
             score(connection, grouping_id, sender("score_events"), reports)
         except ModelError as error:

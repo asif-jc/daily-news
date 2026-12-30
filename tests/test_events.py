@@ -347,6 +347,39 @@ class EventTests(PipelineCase):
         self.assertEqual([event["previous_event_ids"] for event in events], [["bridge"], ["bridge"]])
         self.assertEqual(len({"bridge", *(event["event_id"] for event in events)}), 3)
 
+    def test_an_event_published_from_the_same_batch_does_not_share_its_id(self):
+        reports = [
+            ("Bridge opens", "The bridge in Synthville opened on Monday."),
+            ("Bridge closes", "The bridge in Synthville closed on Monday."),
+        ]
+        analysis_id = self.analyse(self.collect_reports(*reports))
+        self.model.compare = lambda pair: same()
+        (event,) = self.open(self.run_grouping(analysis_id))["events"]
+        published_id = event["event_id"]
+        first = self.summaries(analysis_id)[event["members"][0]["number"]]
+        published = {
+            **JANUARY, "event_id": published_id, "title": "Bridge", "summary": "The Synthville bridge is ready.",
+        }
+
+        def match_history(*summaries):
+            return lambda pair: (
+                same(novelty="update", change="It is ready.")
+                if "published_event" in pair and pair["report"]["summary"] in summaries
+                else different()
+            )
+
+        (second,) = {text for _, text in reports} - {first}
+        self.model.compare = match_history(second)
+        new, continued = self.open(self.run_grouping(analysis_id, published))["events"]
+        self.assertEqual((new["previous_event_ids"], continued["previous_event_ids"]), ([], [published_id]))
+        self.assertEqual(continued["event_id"], published_id)
+        self.assertNotEqual(new["event_id"], published_id)
+
+        self.model.compare = match_history(first, second)
+        events = self.open(self.run_grouping(analysis_id, published))["events"]
+        self.assertEqual([event["previous_event_ids"] for event in events], [[published_id]] * 2)
+        self.assertEqual(len({published_id, *(event["event_id"] for event in events)}), 3)
+
     def test_changed_settings_do_not_resume_a_grouping_and_a_bad_file_starts_none(self):
         analysis_id = self.analyse(self.collect_reports(("Vote", "The council approved its budget.")))
         self.model.interruptions = {"events": [KeyboardInterrupt()]}

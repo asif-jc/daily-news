@@ -54,7 +54,7 @@ A request holds twelve comparisons. When the model cannot answer it, also not th
 | `repeat` | It has nothing new. An event is a repeat when all its reports are |
 | `unknown` | The model gave no usable comparison with a published event, so it cannot be called new |
 
-`previous_event_ids` holds the published events it matches. An event that continues one of them keeps its `event_id`. When separate events match the same published event, or one event matches several, each gets an ID of its own.
+`previous_event_ids` holds the published events it matches. An event that continues one of them keeps its `event_id`. When separate events match the same published event, or one event matches several, each gets an ID of its own. A new ID is never one that the history has.
 
 Each event has one `outcome`, with a `reason`:
 
