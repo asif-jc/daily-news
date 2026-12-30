@@ -3,6 +3,7 @@
 import asyncio
 import contextlib
 import io
+import hashlib
 import json
 import os
 import smtplib
@@ -567,6 +568,30 @@ class DeliveryDrills(MorningCase):
     def check_freshness(self):
         with contextlib.redirect_stdout(io.StringIO()):
             return freshness.main(["--site-url", SITE])
+
+    def test_the_production_flow_records_deployment_before_readback_and_owner_delivery(self):
+        commit = "a" * 40
+
+        def push_release(_checkout, directory, edition_id, _diagnostics):
+            self.assertEqual(directory.name, edition_id)
+            files = release_files(self, edition_id)
+            deploy(self, files)
+            return commit, {name: hashlib.sha256(text.encode()).hexdigest() for name, text in files.items()}
+
+        with (
+            mock.patch.dict(os.environ, {"NEWS_DEPLOY_PAGES": "1", "NEWS_PUBLISH_CHECKOUT": "publisher"}),
+            mock.patch.object(publish, "deploy_release", side_effect=push_release) as pushed,
+        ):
+            found = self.run_morning()
+            self.assertEqual(
+                [row["stage"] for row in found["morning"]["attempts"]],
+                [*CHECKPOINTS, "export", "deployment", "publication"],
+            )
+            self.assertEqual(found["publication"]["deployment"]["commit"], commit)
+            self.assertIsNotNone(found["publication"]["verified_at"])
+            self.assertEqual(len(self.gmail.taken), 1)
+            self.assertEqual(self.run_morning(), found)
+            pushed.assert_called_once()
 
     def test_each_failure_shows_its_stage_and_checkpoint_until_a_verified_delivery_clears_the_alert(self):
         # The source is down, twice.

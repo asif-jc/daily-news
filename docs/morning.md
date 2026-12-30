@@ -14,7 +14,7 @@ Install `.[orchestration]` in the private runtime folder, and create a work pool
 |---|---|
 | `.local/collector.toml` | [The sources](collector.md) |
 | `.local/evidence.toml` | [The approved publishers](evidence.md) |
-| `.local/history.json` | [The published stories](events.md#run-and-resume). Nothing refreshes it, so write it again before each run |
+| `.local/history.json` | [The published stories](events.md#run-and-resume). Export the verified legacy history before cutover. The production flow adds verified replacement editions. |
 
 ```sh
 news-schedule
@@ -30,18 +30,26 @@ A run belongs to the last 03:00 before the time it was scheduled for. Collection
 
 Only one run works at a time, and Prefect lets the next one wait. A run that starts after the next 03:00 is refused, so that a worker that comes back does not first publish old news.
 
-A stage that fails is tried twice more, five minutes apart. The run exports the release but deploys nothing. When Pages does not serve the release in time, the run stops at `publication`. Deploy it, and run the deployment again.
+A stage that fails is tried twice more, five minutes apart. The production flow exports, pushes the checked reader to the existing publisher branch, and verifies what Pages serves. If deployment or readback stops, a manual run resumes that stage under the same edition. Staging leaves the push step disabled.
 
 A model stage refuses to resume after its settings, prompts or rules have changed. Then restore them, or finish that morning by hand with `run`.
+
+## Cutover and rollback
+
+1. In an isolated runtime, rehearse the intended collection, model, publisher and owner-only delivery. Verify the exact release and keep the current public commit so it can be restored.
+2. Set `NEWS_DEPLOY_PAGES=1` and `NEWS_PUBLISH_CHECKOUT` in the private production worker. Use the trusted repository checkout and the existing Pages URL. Pause the legacy Daily News schedule before attempting the first live push.
+3. With the Prefect schedule still paused, run `prefect deployment run morning-edition/morning`. Read the exported manifest and the served files, then check the delivery state and the day's timeline.
+4. Once the first live release is verified, use `prefect deployment schedule resume morning-edition/morning` and list the schedules to confirm one active 03:00 Pacific/Auckland schedule.
+5. If cutover fails, pause the replacement deployment. Use the normal reviewed Git flow to restore the previous reader files, then verify that Pages serves them before resuming the legacy publisher.
 
 ## Alerts
 
 | Alert | Comes from | When |
 |---|---|---|
 | An email to the owner | The run | A stage stopped the edition. Later failures of that stage on the same morning send no other email |
-| One GitHub issue | `Check the morning edition`, each hour | From 07:00 the site does not serve a complete edition of that morning. The issue closes once it does |
+| One GitHub issue | The existing `Check news freshness` workflow, each hour | From 07:00 the site does not serve a complete edition of that morning. The issue closes once it does |
 
-The second one uses only the public site, so it also finds a run that never started. The manifest has to hold the 03:00 of that morning as its `cutoff_at`, whenever the writing finished. An edition that is public before 07:00 already counts. The front page and the archived page have to match the manifest. It is skipped until the repository variable `NEWS_MORNING_SITE_URL` holds the address of the site. GitHub can start a scheduled check late.
+The second one uses only the public site, so it also finds a run that never started. The manifest has to hold the 03:00 of that morning as its `cutoff_at`, whenever the writing finished. An edition that is public before 07:00 already counts. The front page and the archived page have to match the manifest. The existing workflow reads the format of the live manifest. Leave the optional separate morning freshness workflow disabled when the existing workflow monitors the replacement site. GitHub can start a scheduled check late.
 
 A dead worker, or a database that cannot be reached, sends no email. The issue is the only alert then.
 

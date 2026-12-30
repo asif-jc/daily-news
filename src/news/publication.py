@@ -61,9 +61,38 @@ def artifact_path(path):
     return False
 
 
+def validate_replacement_manifest(manifest):
+    required = {"schema_version", "edition_id", "cutoff_at", "generated_at", "stories", "files"}
+    if set(manifest) != required:
+        raise ValueError("Unexpected fields in replacement release manifest")
+    try:
+        edition_id = manifest["edition_id"]
+        if str(UUID(edition_id)) != edition_id:
+            raise ValueError
+        cutoff = datetime.fromisoformat(manifest["cutoff_at"])
+        generated = datetime.fromisoformat(manifest["generated_at"])
+        if cutoff.tzinfo is None or generated.tzinfo is None or generated < cutoff:
+            raise ValueError
+    except (TypeError, ValueError, AttributeError):
+        raise ValueError("Invalid replacement edition identity or timestamps") from None
+    files = manifest["files"]
+    if (
+        type(manifest["stories"]) is not int
+        or manifest["stories"] < 1
+        or not isinstance(files, dict)
+        or not {"index.html", f"archive/{edition_id}.html"} <= files.keys()
+        or any(not artifact_path(path) or not isinstance(digest, str) or not re.fullmatch(r"[a-f0-9]{64}", digest)
+               for path, digest in files.items())
+    ):
+        raise ValueError("Unexpected replacement release artifact or digest")
+    return manifest
+
+
 def validate_manifest(manifest, run_id=None):
     if not isinstance(manifest, dict) or manifest.get("schema_version") != 1:
         raise ValueError("Unsupported public release manifest")
+    if run_id is None and "edition_id" in manifest:
+        return validate_replacement_manifest(manifest)
     if set(manifest) != {
         "schema_version",
         "run_id",

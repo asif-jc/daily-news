@@ -3,7 +3,8 @@
 from collections.abc import Sequence
 from datetime import datetime
 from html import escape
-from urllib.parse import quote
+from ipaddress import ip_address
+from urllib.parse import quote, urlsplit
 from zoneinfo import ZoneInfo
 
 HOME_ZONE = ZoneInfo("Pacific/Auckland")
@@ -27,6 +28,24 @@ def section_heading(section: dict) -> str | None:
     return section["question"] or HEADINGS[section["name"]]
 
 
+def citation_link(url: str) -> str:
+    """Keep evidence links on public HTTP destinations when rendering them."""
+    address = urlsplit(url)
+    host = (address.hostname or "").rstrip(".").lower()
+    if (address.scheme not in {"http", "https"} or not host or address.username is not None
+            or address.password is not None or address.port not in (None, 80, 443) or "\\" in url):
+        raise ValueError("A citation has an unsafe address")
+    try:
+        ip = ip_address(host)
+    except ValueError:
+        if "." not in host or host.endswith((".local", ".localhost", ".internal", ".ts.net")):
+            raise ValueError("A citation has a private hostname") from None
+    else:
+        if not ip.is_global:
+            raise ValueError("A citation has a private address")
+    return url
+
+
 def render_html(snapshot: dict, base_url: str, earlier: Sequence[dict] = ()) -> str:
     """The whole edition. `base_url` leads to the top of the site, from a page of the site or from an email."""
     date = edition_date(snapshot)
@@ -39,7 +58,7 @@ def render_html(snapshot: dict, base_url: str, earlier: Sequence[dict] = ()) -> 
         for section in story["sections"]:
             if heading := section_heading(section):
                 parts.append(f"<h3>{escape(heading)}</h3>")
-            links = ", ".join(f'<a href="{escape(url)}">{escape(names[url])}</a>' for url in section["citations"])
+            links = ", ".join(f'<a href="{escape(citation_link(url))}">{escape(names[url])}</a>' for url in section["citations"])
             parts += [f"<p>{escape(section['text'])}</p>", f"<p><small>Sources: {links}</small></p>"]
         stories.append("\n".join([f'<article id="{anchor}">', *parts, "</article>"]))
     articles, navigation = "\n".join(stories), ""

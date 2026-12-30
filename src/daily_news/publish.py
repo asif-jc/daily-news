@@ -19,9 +19,11 @@ from urllib.parse import urlsplit
 import psycopg
 from psycopg.types.json import Jsonb
 
-from news.publication import PRIVATE_TEXT
+from news.automation import save_attempt
+from news.publication import PRIVATE_TEXT, verify_release_directory
 
 from . import batches
+from .pages import deploy_release
 from .download import MAX_ATTEMPTS, MAX_DOWNLOAD_SECONDS, request_once
 from .render import edition_date, edition_path, render_html, render_text
 from .sender import send_message
@@ -84,6 +86,33 @@ def export(connection: psycopg.Connection, edition_id: str) -> None:
         " ON CONFLICT (edition_id) DO UPDATE SET files = excluded.files",
         (edition_id, Jsonb(digests)),
     )
+
+
+def deployment_record(edition_id: str) -> Path:
+    return RELEASE_FOLDER.parent / "deployments" / f"{edition_id}.json"
+
+
+def deploy(connection: psycopg.Connection, edition_id: str) -> None:
+    """Push the tracked reader export, then record what Pages must serve."""
+    checkout = os.environ.get("NEWS_PUBLISH_CHECKOUT")
+    if os.environ.get("NEWS_DEPLOY_PAGES") != "1" or not checkout:
+        raise ValueError("Enable Pages deployment and provide a trusted publisher checkout")
+    release = get_release(connection, edition_id)
+    if release["verified_at"]:
+        return
+    source = RELEASE_FOLDER / edition_id
+    candidate = verify_release_directory(source)
+    edition = read_edition(connection, edition_id)
+    cutoff = batches.read_batch(connection, edition["batch_id"])["window"]["end"]
+    if candidate.get("cutoff_at") != cutoff or candidate["generated_at"] != edition["committed_at"]:
+        raise ValueError("The export timestamps do not match the retained edition")
+    if any(release["files"].get(path) != digest for path, digest in candidate["files"].items()):
+        raise ValueError("The export files do not match the retained edition")
+
+    record = deployment_record(edition_id)
+    commit, files = deploy_release(Path(checkout), source, edition_id, record.parent / edition_id)
+    save_attempt(record, {"commit": commit, "edition_id": edition_id, "cutoff_at": cutoff})
+    connection.execute("UPDATE releases SET files = %s WHERE edition_id = %s", (Jsonb(files), edition_id))
 
 
 def verify(connection: psycopg.Connection, edition_id: str) -> None:
@@ -225,8 +254,10 @@ def read_status(connection: psycopg.Connection, edition_id: str) -> dict:
         " ORDER BY attempt_id",
         (edition_id,),
     ).fetchall()
+    record = deployment_record(edition_id)
     return {
         "edition_id": edition_id,
+        **({"deployment": json.loads(record.read_text())} if record.is_file() else {}),
         "public_edition_id": next(iter(published_editions(connection)), None),
         "release": str(RELEASE_FOLDER / edition_id),
         "public_url": release["public_url"],
@@ -240,6 +271,7 @@ def read_status(connection: psycopg.Connection, edition_id: str) -> dict:
 
 COMMANDS = {
     "export": (export, "write the web release of an approved edition to a private folder"),
+    "deploy": (deploy, "push the reviewed release to the configured Pages publisher"),
     "verify": (verify, "check that Pages serves exactly this release, and record it as public"),
     "send": (send, "email a verified edition to the owner"),
     "resume": (resume, "finish an interrupted publication: verify, and then send unless it may have been sent"),
