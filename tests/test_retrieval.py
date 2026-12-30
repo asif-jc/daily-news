@@ -305,7 +305,7 @@ class RetrievalTests(unittest.TestCase):
 
     def test_odd_rows_and_addresses_do_not_stop_the_others(self):
         long_url = SITE + "/" + "".join(f"{number:x}" for number in range(3000))
-        numbered = [(SITE + "/story.php?1", ""), (SITE + "/story.php?2", "")]
+        similar = [(f"{SITE}/story.php?{query}", "") for query in ("1", "2", "t=caf%E9", "t=caf%E8")]
         loop, digits = SITE + "/loop", SITE + "/digits"
         # More digits than Python agrees to read. In an RSS feed they would already stop the collector.
         reference = "#" + "9" * 5000 + ";"
@@ -315,11 +315,11 @@ class RetrievalTests(unittest.TestCase):
             digits: [(404, b"", {})],
         }
         batch_id = self.collect(
-            alpha=[(long_url, ""), *numbered, (loop, "&lt;![odd[ text"), (SITE + "/bad", "")],
+            alpha=[(long_url, ""), *similar, (loop, "&lt;![odd[ text"), (SITE + "/bad", "")],
             beta=atom_feed(digits, "&amp;" + reference),
         )
         parts = {part["citation_url"]: part for part in self.show(self.retrieve(batch_id))["parts"]}
-        for url in (long_url, *(url for url, _ in numbered)):
+        for url in (long_url, *(url for url, _ in similar)):
             self.assertEqual((parts[url]["outcome"], parts[url]["shared"]), ("article", False))
         self.assertEqual((parts[loop]["reason"], parts[SITE + "/bad"]["reason"]), ("too many redirects", "ValueError"))
         self.assertEqual(parts[loop]["text"], "<![odd[ text")

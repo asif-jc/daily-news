@@ -61,13 +61,15 @@ def load_policy(path: Path) -> dict:
 def canonical_url(url: str) -> str:
     """The identity of a page. Only what never selects another page is left out."""
     parts = urlsplit(url)
+    # Bytes that are not UTF-8 stay as they are. As one replacement character, different pages would become the same.
     query = [
         (name, value)
-        for name, value in parse_qsl(parts.query, keep_blank_values=True)
+        for name, value in parse_qsl(parts.query, keep_blank_values=True, errors="surrogateescape")
         if not TRACKING_PARAMETER.fullmatch(name)
     ]
     query.sort(key=lambda parameter: parameter[0])
-    return urlunsplit((parts.scheme, parts.netloc.lower(), parts.path.rstrip("/"), urlencode(query), ""))
+    encoded_query = urlencode(query, errors="surrogateescape")
+    return urlunsplit((parts.scheme, parts.netloc.lower(), parts.path.rstrip("/"), encoded_query, ""))
 
 
 def fetch_pages(connection: psycopg.Connection, run: dict, invocation: int, urls: dict[str, str]) -> None:
