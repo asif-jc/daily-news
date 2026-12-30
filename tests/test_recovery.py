@@ -541,6 +541,22 @@ class DeliveryDrills(MorningCase):
         self.assertEqual(self.run_morning()["morning"], found["morning"])
         self.assertEqual(len(self.gmail.taken), 3)
 
+    def test_a_model_that_is_down_during_the_analysis_stops_the_edition_there_until_it_is_back(self):
+        self.model.drafts = {"Mockhaven": [requests.ConnectionError()] * 9}  # Three requests for each of three attempts.
+        found = self.run_morning(ValueError)["morning"]
+        failed = [attempt for attempt in found["attempts"] if attempt["stage"] == "analysis"]
+        self.assertEqual((found["failed_stage"], len(failed)), ("analysis", 3))
+        self.assertEqual(len({attempt["run_id"] for attempt in failed}), 3)
+        for attempt in failed:
+            self.assertIn("draft_record: transport", attempt["error"])
+        self.assertEqual(self.alerts(), [f"Daily News stopped at analysis, {self.due.date()}"])
+
+        # The model is back, and only the deployment is missing.
+        found = self.run_morning(ValueError)["morning"]
+        self.assertEqual((found["failed_stage"], found["last_checkpoint"]["stage"]), ("publication", "writing"))
+        self.deploy_the_export()
+        self.assertIsNotNone(self.run_morning()["morning"]["delivered_at"])
+
     def test_a_missed_morning_is_found_without_the_worker_or_its_database(self):
         self.run_morning(ValueError)
         self.deploy_the_export()

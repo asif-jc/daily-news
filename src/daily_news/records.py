@@ -42,6 +42,17 @@ def finished_numbers(connection: psycopg.Connection, analysis_id: str) -> set[in
     return {row["number"] for row in rows}
 
 
+def failure_reason(connection: psycopg.Connection, analysis_id: str) -> str | None:
+    """Why the first item failed, when the model failed and no item is ready. Then the analysis is of no use."""
+    failure = connection.execute(
+        "SELECT reason FROM records WHERE analysis_id = %(id)s AND outcome IN ('failed', 'queue_timeout')"
+        " AND NOT EXISTS (SELECT FROM records WHERE analysis_id = %(id)s AND outcome = 'ready')"
+        " ORDER BY number LIMIT 1",
+        {"id": analysis_id},
+    ).fetchone()
+    return failure and failure["reason"]
+
+
 def approved_record(connection: psycopg.Connection, run: dict, part_id: str) -> dict | None:
     """A ready record of this item, from the same version of the evidence, model settings, prompts and rules."""
     return connection.execute(

@@ -26,7 +26,7 @@ prefect deployment run morning-edition/morning
 
 ## One edition for each morning
 
-A run belongs to the last 03:00 before the time it was scheduled for. Collection takes that 03:00 as the end of its window, however late the run starts. Another run of the same morning goes on with the same edition: it leaves finished stages alone and resumes the one that stopped. Only when no source at all could be read does it collect again.
+A run belongs to the last 03:00 before the time it was scheduled for. Collection takes that 03:00 as the end of its window, however late the run starts. Another run of the same morning goes on with the same edition: it leaves finished stages alone and resumes the one that stopped. Only when no source at all could be read does it collect again, and only when the model failed and no article record is ready does it start a new analysis.
 
 Only one run works at a time, and Prefect lets the next one wait. A run that starts after the next 03:00 is refused, so that a worker that comes back does not first publish old news.
 

@@ -23,7 +23,7 @@ from prefect.flows import EntrypointType
 from prefect.runtime import flow_run
 from prefect.schedules import Cron
 
-from . import analyse, batches, collect, group, publish, retrieve, timeline, write
+from . import analyse, batches, collect, group, publish, records, retrieve, timeline, write
 from .freshness import START_HOUR, latest
 from .render import HOME_ZONE
 from .sender import send_message
@@ -53,11 +53,12 @@ class StageMessages(io.StringIO):
 
     def __init__(self, save_run_id: Callable[[str], None]):
         super().__init__()
-        self.save_run_id = save_run_id
+        self.save_run_id, self.run_id = save_run_id, None
 
     def write(self, text: str) -> int:
         if found := re.fullmatch(r"\w+ ([0-9a-f-]{36})", text):
-            self.save_run_id(found[1])
+            self.run_id = found[1]
+            self.save_run_id(self.run_id)
         return super().write(text)
 
 
@@ -87,6 +88,8 @@ def attempt_stage(
         options += ["--window-end", scheduled_at.isoformat()]
         if last_id and batches.get_run(connection, last_id)["status"] == "failed":
             last_id = None  # No source could be read, and that batch is frozen.
+    if stage == "analysis" and last_id and records.failure_reason(connection, last_id):
+        last_id = None  # Its failed records are kept, so resuming it would not ask the model again.
     if last_id and command == "run":
         command, input_id, options = "resume", last_id, []
     attempt_id = connection.execute(
@@ -110,6 +113,8 @@ def attempt_stage(
             code = component.main(["--schema", schema, command, *filter(None, [input_id]), *options])
         if code:
             raise ValueError(f"code {code}, {messages.getvalue().strip().splitlines()[-1]}")
+        if stage == "analysis" and (reason := records.failure_reason(connection, messages.run_id)):
+            raise ValueError(f"No article record is ready. {reason}")
     except Exception as problem:
         finish(f"{type(problem).__name__}: {problem}")
         raise
