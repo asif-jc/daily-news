@@ -44,6 +44,41 @@ STAGES = {
 
 
 # ========================================================================
+# CONNECTION
+# ========================================================================
+
+
+class MorningDatabase:
+    """The connection that the run keeps for all its stages, and that holds its lock. One that was cut is replaced."""
+
+    def __init__(self, schema: str):
+        self.schema = schema
+        self.connection = self._open()
+
+    def _open(self) -> psycopg.Connection:
+        connection = batches.connect(os.environ["NEWS_DATABASE_URL"], self.schema)
+        try:
+            # One edition at a time, also for a run that was started outside the deployment.
+            batches.lock_run(connection, str(uuid.uuid5(uuid.NAMESPACE_OID, f"{self.schema} morning")))
+        except Exception:
+            connection.close()
+            raise
+        return connection
+
+    def connect(self) -> psycopg.Connection:
+        """Ask for it before each use: a cut only shows when the connection is used."""
+        try:
+            self.connection.execute("SELECT 1")
+        except psycopg.OperationalError:
+            self.close()
+            self.connection = self._open()
+        return self.connection
+
+    def close(self) -> None:
+        self.connection.close()
+
+
+# ========================================================================
 # ONE STAGE
 # ========================================================================
 
@@ -63,11 +98,9 @@ class StageMessages(io.StringIO):
 
 
 @task(task_run_name="{stage}", retries=2, retry_delay_seconds=300, cache_policy=NO_CACHE)
-def run_stage(
-    connection: psycopg.Connection, schema: str, scheduled_at: datetime, stage: str, input_id: str | None
-) -> str:
+def run_stage(database: MorningDatabase, scheduled_at: datetime, stage: str, input_id: str | None) -> str:
     """Finish the stage, going on from what an earlier attempt of this morning saved. Returns what the next one reads."""
-    last = connection.execute(
+    last = database.connect().execute(
         "SELECT run_id::text, finished_at IS NOT NULL AND error IS NULL AS is_done FROM morning_attempts"
         " WHERE morning = %s AND stage = %s AND run_id IS NOT NULL ORDER BY attempt_id DESC LIMIT 1",
         (scheduled_at.date(), stage),
@@ -75,15 +108,15 @@ def run_stage(
     if last and last["is_done"]:
         run_id = last["run_id"]
     else:
-        run_id = attempt_stage(connection, schema, scheduled_at, stage, input_id, last and last["run_id"])
-    return str(batches.get_run(connection, run_id)["batch_id"]) if stage == "collection" else run_id
+        run_id = attempt_stage(database, scheduled_at, stage, input_id, last and last["run_id"])
+    return str(batches.get_run(database.connect(), run_id)["batch_id"]) if stage == "collection" else run_id
 
 
 def attempt_stage(
-    connection: psycopg.Connection, schema: str, scheduled_at: datetime, stage: str,
-    input_id: str | None, last_id: str | None,
+    database: MorningDatabase, scheduled_at: datetime, stage: str, input_id: str | None, last_id: str | None
 ) -> str:
     component, command, *options = STAGES[stage]
+    connection = database.connect()
     if stage == "collection":
         options += ["--window-end", scheduled_at.isoformat()]
         if last_id and batches.get_run(connection, last_id)["status"] == "failed":
@@ -99,10 +132,12 @@ def attempt_stage(
     ).fetchone()["attempt_id"]
 
     def save_run_id(run_id: str) -> None:
-        connection.execute("UPDATE morning_attempts SET run_id = %s WHERE attempt_id = %s", (run_id, attempt_id))
+        database.connect().execute(
+            "UPDATE morning_attempts SET run_id = %s WHERE attempt_id = %s", (run_id, attempt_id)
+        )
 
     def finish(error: str | None) -> str:
-        return connection.execute(
+        return database.connect().execute(
             "UPDATE morning_attempts SET finished_at = now(), error = %s WHERE attempt_id = %s RETURNING run_id::text",
             (error, attempt_id),
         ).fetchone()["run_id"]
@@ -110,10 +145,10 @@ def attempt_stage(
     messages = StageMessages(save_run_id)
     try:
         with contextlib.redirect_stderr(messages):
-            code = component.main(["--schema", schema, command, *filter(None, [input_id]), *options])
+            code = component.main(["--schema", database.schema, command, *filter(None, [input_id]), *options])
         if code:
             raise ValueError(f"code {code}, {messages.getvalue().strip().splitlines()[-1]}")
-        if stage == "analysis" and (reason := records.failure_reason(connection, messages.run_id)):
+        if stage == "analysis" and (reason := records.failure_reason(database.connect(), messages.run_id)):
             raise ValueError(f"No article record is ready. {reason}")
     except Exception as problem:
         finish(f"{type(problem).__name__}: {problem}")
@@ -133,23 +168,21 @@ def publish_morning(database_schema: str = batches.DEFAULT_SCHEMA) -> None:
     scheduled_at = latest(START_HOUR, flow_run.scheduled_start_time)
     if scheduled_at < latest(START_HOUR, datetime.now(timezone.utc)):
         raise ValueError(f"The morning of {scheduled_at.date()} is over, and a later edition is due")
-    with batches.connect(os.environ["NEWS_DATABASE_URL"], database_schema) as connection:
+    with contextlib.closing(MorningDatabase(database_schema)) as database:
         for component in timeline.COMPONENTS:
-            batches.create_tables(connection, database_schema, component)
-        # One edition at a time, also for a run that was started outside the deployment.
-        batches.lock_run(connection, str(uuid.uuid5(uuid.NAMESPACE_OID, f"{database_schema} morning")))
+            batches.create_tables(database.connection, database_schema, component)
         input_id = None
         for stage in STAGES:
             try:
-                input_id = run_stage(connection, database_schema, scheduled_at, stage, input_id)
+                input_id = run_stage(database, scheduled_at, stage, input_id)
             except Exception:
-                alert(connection, scheduled_at.date())
+                alert(database, scheduled_at.date())
                 raise
 
 
-def alert(connection: psycopg.Connection, morning: date) -> None:
+def alert(database: MorningDatabase, morning: date) -> None:
     """Email the owner when a stage stops the edition. Its later failures of that morning are recorded, not sent."""
-    report = timeline.read_morning(connection, morning)["morning"]
+    report = timeline.read_morning(database.connect(), morning)["morning"]
     failures = [attempt for attempt in report["attempts"] if attempt["stage"] == report["failed_stage"]]
     if any(attempt["alerted_at"] for attempt in failures):
         return
@@ -164,7 +197,7 @@ def alert(connection: psycopg.Connection, morning: date) -> None:
     )
     outcome, _ = send_message(message, address, app_password)
     if outcome == "accepted":
-        connection.execute(
+        database.connect().execute(
             "UPDATE morning_attempts SET alerted_at = now()"
             " WHERE attempt_id = (SELECT max(attempt_id) FROM morning_attempts WHERE morning = %s)",
             (morning,),

@@ -557,6 +557,44 @@ class DeliveryDrills(MorningCase):
         self.deploy_the_export()
         self.assertIsNotNone(self.run_morning()["morning"]["delivered_at"])
 
+    def test_a_connection_that_is_cut_during_a_stage_is_replaced_and_locked_again(self):
+        refused = []
+
+        def cut_after(main):
+            def work(arguments):
+                try:
+                    return main(arguments)
+                finally:
+                    # The stage has closed its own connections, so the workflow is the one that still holds a lock.
+                    cut = self.rows(
+                        "SELECT pg_terminate_backend(pid, 5000) AS ended FROM pg_locks JOIN pg_database"
+                        " ON oid = database WHERE locktype = 'advisory' AND datname = current_database()"
+                    )
+                    self.assertTrue(any(row["ended"] for row in cut))
+
+            return work
+
+        def compete(question, prompt):
+            with self.assertRaisesRegex(ValueError, "Another process"):
+                morning.publish_morning(self.operator.schema)
+            refused.append(1)
+            return first_words(question)
+
+        self.model.write = compete
+        with (
+            mock.patch.object(analyse, "main", cut_after(analyse.main)),
+            mock.patch.object(publish, "main", cut_after(publish.main)),
+        ):
+            attempts = self.run_morning(ValueError)["morning"]["attempts"]
+        self.assertEqual(refused, [1])
+        self.assertEqual(
+            [attempt["stage"] for attempt in attempts], [*CHECKPOINTS, "export", *["publication"] * 3]
+        )
+        self.assertEqual([attempt["error"] for attempt in attempts[:-3]], [None] * 6)
+        for attempt in attempts[-3:]:
+            self.assertIn("Pages does not serve", attempt["error"])
+        self.assertEqual(self.alerts(), [f"Daily News stopped at publication, {self.due.date()}"])
+
     def test_a_missed_morning_is_found_without_the_worker_or_its_database(self):
         self.run_morning(ValueError)
         self.deploy_the_export()
