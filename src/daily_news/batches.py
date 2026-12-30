@@ -35,12 +35,13 @@ def connect(dsn: str, schema: str = DEFAULT_SCHEMA) -> psycopg.Connection:
     return connection
 
 
-def create_tables(connection: psycopg.Connection, schema: str) -> None:
+def create_tables(connection: psycopg.Connection, schema: str, component: str = "batches") -> None:
+    """Run a component's SQL file once. It creates a table with the same name."""
     with connection.transaction():
         connection.execute("SELECT pg_advisory_xact_lock(hashtextextended(%s, 0))", ("create " + schema,))
         connection.execute(sql.SQL("CREATE SCHEMA IF NOT EXISTS {}").format(sql.Identifier(schema)))
-        if not connection.execute("SELECT to_regclass('batches') AS found").fetchone()["found"]:
-            connection.execute(Path(__file__).with_name("batches.sql").read_text(encoding="utf-8"))
+        if not connection.execute("SELECT to_regclass(%s) AS found", (component,)).fetchone()["found"]:
+            connection.execute(Path(__file__).with_name(component + ".sql").read_text(encoding="utf-8"))
 
 
 # ========================================================================
@@ -197,8 +198,8 @@ def read_batch(connection: psycopg.Connection, batch_id: str) -> dict:
         "batch_id": str(batch["batch_id"]),
         "run_id": str(batch["run_id"]),
         "status": batch["status"],
-        "committed_at": _utc(batch["committed_at"]),
-        "window": {"start": _utc(batch["window_start"]), "end": _utc(batch["window_end"])},
+        "committed_at": utc(batch["committed_at"]),
+        "window": {"start": utc(batch["window_start"]), "end": utc(batch["window_end"])},
         "config": batch["config"],
         "sources": _source_health(connection, batch, observations),
         "observations": [{**row.pop("record"), **row} for row in observations],
@@ -213,7 +214,7 @@ def read_invocations(connection: psycopg.Connection, run_id: str) -> list[dict]:
     return [
         {
             "number": row["number"],
-            "started_at": _utc(row["started_at"]),
+            "started_at": utc(row["started_at"]),
             "elapsed_seconds": row["finished_at"] and (row["finished_at"] - row["started_at"]).total_seconds(),
         }
         for row in rows
@@ -226,7 +227,7 @@ def _source_health(connection: psycopg.Connection, batch: dict, observations: li
         attempts.setdefault(row["source_id"], []).append(
             {
                 "invocation": row["invocation"],
-                "started_at": _utc(row["started_at"]),
+                "started_at": utc(row["started_at"]),
                 "outcome": row["outcome"] or "interrupted",
                 "network_ms": row["network_ms"],
             }
@@ -242,7 +243,7 @@ def _source_health(connection: psycopg.Connection, batch: dict, observations: li
     return [
         {
             **row,
-            "finished_at": _utc(row["finished_at"]),
+            "finished_at": utc(row["finished_at"]),
             "saved": sum(saved.get(row["source_id"], {}).values()),
             "eligibility": saved.get(row["source_id"], {}),
             "attempts": attempts[row["source_id"]],
@@ -251,5 +252,5 @@ def _source_health(connection: psycopg.Connection, batch: dict, observations: li
     ]
 
 
-def _utc(moment: datetime) -> str:
+def utc(moment: datetime) -> str:
     return moment.astimezone(timezone.utc).isoformat()

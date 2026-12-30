@@ -4,10 +4,7 @@ Usage: news-collect run --config FILE | news-collect resume RUN_ID | news-collec
 """
 
 import argparse
-import hashlib
 import json
-import math
-import os
 import sys
 import time
 from datetime import datetime, timedelta, timezone
@@ -15,15 +12,13 @@ from pathlib import Path
 from urllib.parse import urlsplit
 
 import psycopg
-from dotenv import load_dotenv
 
 from . import batches
 from .config import load_config
-from .download import Download, download
+from .download import MAX_ATTEMPTS, Download, download
 from .routes import ROUTES
+from .shared import milliseconds_since, run_command, sha256, storable, write_report
 
-MAX_ATTEMPTS = 3
-MAX_RETRY_WAIT_SECONDS = 30
 # These list newest first. The others are rankings or figures, where position says nothing about time.
 NEWEST_FIRST_ROUTES = ("rss", "github_releases", "snowflake_releases")
 # One shared row can be a pinned one. Two show that this listing follows on from the last.
@@ -45,7 +40,7 @@ def collect_source(connection: psycopg.Connection, run: dict, invocation: int, s
                 listing.append(_observe(row, run, source["id"]))
         except Exception as problem:  # A source can send anything, and must not stop the others.
             error = f"{type(problem).__name__}: {problem}"
-    parse_ms = _milliseconds_since(started)
+    parse_ms = milliseconds_since(started)
     observations = listing[: source["limit"]]
     _mark_changes(connection, run, source["id"], observations)
     if not error and observations and all(row["eligibility"] == "invalid" for row in observations):
@@ -60,7 +55,7 @@ def collect_source(connection: psycopg.Connection, run: dict, invocation: int, s
         "source_id": source["id"],
         "invocation": invocation,
         "status": status,
-        "error": error and _storable(error),
+        "error": error and storable(error),
         "listed": len(listing),
         "coverage": coverage,
         "coverage_reason": coverage_reason,
@@ -74,23 +69,22 @@ def _download_with_retries(connection: psycopg.Connection, run_id: str, invocati
         attempt_id = batches.start_attempt(connection, run_id, invocation, source["id"])
         started = time.monotonic()
         response = download(source["url"], source["headers"])
-        batches.finish_attempt(connection, attempt_id, response.error or "ok", _milliseconds_since(started))
+        batches.finish_attempt(connection, attempt_id, response.error or "ok", milliseconds_since(started))
         if not response.temporary or number == MAX_ATTEMPTS:
             return response
-        wait_seconds = 2 ** (number - 1) if response.retry_after_seconds is None else response.retry_after_seconds
-        time.sleep(min(wait_seconds, MAX_RETRY_WAIT_SECONDS))
+        time.sleep(response.wait_seconds(number))
 
 
 def _observe(row: dict, run: dict, source_id: str) -> dict:
     """Give a row its identity and eligibility. No row is dropped or merged."""
-    record = {name: _storable(value) for name, value in row.items()}
+    record = {name: storable(value) for name, value in row.items()}
     key = record.pop("key")
     record["invalid_reason"] = record["invalid_reason"] or _fault(record)
     content = [record[name] for name in ("title", "url", "text", "published_at", "details")]
     return {
-        "observation_id": _sha256([source_id, key]),
+        "observation_id": sha256([source_id, key]),
         "eligibility": _eligibility(record, run["window_start"], run["window_end"]),
-        "content_sha256": _sha256(content),
+        "content_sha256": sha256(content),
         "record": record,
     }
 
@@ -160,25 +154,6 @@ def _coverage(
     shared = len(current & earlier)
     reason = f"{shared} of {len(current)} rows were also in the last batch"
     return ("complete" if shared >= min(MIN_OVERLAP, len(current), len(earlier)) else "gap"), reason
-
-
-def _storable(value):
-    """PostgreSQL stores neither NUL, nor half of a surrogate pair, nor a number that is not finite."""
-    if isinstance(value, dict):
-        return {_storable(name): _storable(item) for name, item in value.items()}
-    if isinstance(value, list):
-        return [_storable(item) for item in value]
-    if isinstance(value, float) and not math.isfinite(value):
-        return None
-    return value.replace("\0", "").encode("utf-8", "replace").decode() if isinstance(value, str) else value
-
-
-def _sha256(value) -> str:
-    return hashlib.sha256(json.dumps(value, sort_keys=True).encode()).hexdigest()
-
-
-def _milliseconds_since(started: float) -> int:
-    return round((time.monotonic() - started) * 1000)
 
 
 # ========================================================================
@@ -263,11 +238,8 @@ def _parser() -> argparse.ArgumentParser:
 
 def main(argv: list[str] | None = None) -> int:
     arguments = _parser().parse_args(argv)
-    load_dotenv(arguments.env_file)
-    try:
-        dsn = os.environ.get("NEWS_DATABASE_URL")
-        if not dsn:
-            raise ValueError("Set NEWS_DATABASE_URL in an ignored environment file")
+
+    def work(dsn: str) -> int:
         if arguments.command == "show":
             print(json.dumps(batches.open_batch(dsn, arguments.batch_id, arguments.schema), indent=2))
             return 0
@@ -281,14 +253,8 @@ def main(argv: list[str] | None = None) -> int:
                 run_id = arguments.run_id
             print(f"Run {run_id}", file=sys.stderr, flush=True)
             report = collect(connection, run_id)
-        REPORT_FOLDER.mkdir(parents=True, exist_ok=True)
-        path = REPORT_FOLDER / f"{report['run_id']}.json"
-        path.write_text(json.dumps(report, indent=2), encoding="utf-8")
-        print(json.dumps({**{name: report[name] for name in ("run_id", "batch_id", "status")}, "report": str(path)}))
+        path = write_report(REPORT_FOLDER, report["run_id"], report)
+        print(json.dumps({**{name: report[name] for name in ("run_id", "batch_id", "status")}, "report": path}))
         return 1 if report["status"] == "failed" else 0
-    except (ValueError, OSError) as error:
-        print(f"Collection stopped: {error}", file=sys.stderr)
-    except psycopg.Error as error:
-        # The driver's message can name the private database host.
-        print(f"Collection stopped: database error {type(error).__name__}", file=sys.stderr)
-    return 2
+
+    return run_command("Collection", arguments.env_file, work)
