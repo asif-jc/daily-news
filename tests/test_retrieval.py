@@ -407,9 +407,11 @@ class ArticleTests(unittest.TestCase):
 
     def test_the_declared_character_set_is_used(self):
         russian, quoted = "Синтетический совет собрался. " * 10, "The council\u2019s \u201cplan\u201d is ready. " * 10
-        old_meta = b'<meta charset="iso-8859-1">'
+        japanese, old_meta = "架空の議会が集まりました。" * 20, b'<meta charset="iso-8859-1">'
         for content_type, encoding, start, text in (
             ("text/html; charset=windows-1251", "windows-1251", b"", russian),
+            ("text/html; charset=cp-1251", "windows-1251", old_meta, russian),
+            ("text/html; charset=x-sjis", "shift-jis", old_meta, japanese),
             ('text/html; Charset="UTF-8"', "utf-8", old_meta, russian),
             ("text/html; charset=ISO-8859-1", "windows-1252", b"", quoted),
             ("text/html; charset=latin1", "windows-1252", b"", quoted),

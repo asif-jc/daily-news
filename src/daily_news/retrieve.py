@@ -18,7 +18,7 @@ from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
 
 import psycopg
 from bs4 import BeautifulSoup, Tag
-from bs4.dammit import EncodingDetector
+from bs4.dammit import EncodingDetector, UnicodeDammit
 
 from . import batches, evidence
 from .config import LOOPBACK_HOSTS
@@ -216,8 +216,10 @@ def _encoding(response: Download) -> str | None:
 
 
 def _can_decode(body: bytes, charset: str | None) -> bool:
+    # The parser knows more names than Python, such as x-sjis and cp-1251.
+    codec = UnicodeDammit("").find_codec(charset) if charset else None
     try:
-        return charset is not None and body.decode(charset) is not None
+        return codec is not None and body.decode(codec) is not None
     except (LookupError, ValueError):
         return False
 
