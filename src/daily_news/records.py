@@ -120,13 +120,10 @@ def read_records(connection: psycopg.Connection, analysis_id: str) -> dict:
 
 
 def read_activity(connection: psycopg.Connection, analysis_id: str) -> dict[str, list[dict]]:
-    """What the analysis did, kept apart: its starts, waits for a turn, requests to the model and reviews."""
+    """What the analysis did, kept apart: its starts and its reviews."""
     queries = {
         "invocations": "SELECT number, extract(epoch FROM finished_at - started_at)::float AS elapsed_seconds"
         " FROM analysis_invocations WHERE analysis_id = %s ORDER BY number",
-        "calls": "SELECT task, coalesce(outcome, 'interrupted') AS outcome, waited_ms FROM model_queue WHERE run_id = %s",
-        "attempts": "SELECT task, coalesce(outcome, 'interrupted') AS outcome, elapsed_ms FROM model_attempts"
-        " WHERE run_id = %s",
         "reviews": "SELECT approved FROM analysis_reviews WHERE analysis_id = %s",
     }
     return {name: connection.execute(query, (analysis_id,)).fetchall() for name, query in queries.items()}

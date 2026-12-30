@@ -2,7 +2,7 @@
 
 [Back to the project](../README.md) · [The evidence](evidence.md)
 
-The model client is the shared way for the replacement pipeline's stages to use a model. It sends one request to an OpenAI-compatible server, checks the form of the answer, and keeps a private record of every attempt. Each stage owns its prompt, its validation and any repair.
+The model client is the shared way for the replacement pipeline's stages to use a model. It sends one request to an OpenAI-compatible server, checks the form of the answer, and keeps a private record of every attempt. Each stage owns its prompt and its validation.
 
 ## Configure
 
@@ -35,6 +35,8 @@ answer = complete_json(
 | `failed_validation` | The caller's validation refused the object, or it is nested too deeply to check | No |
 
 A call makes at most three attempts. Calls take turns across every process that uses the same database, and a call keeps its turn while it waits to try again. So validation must not call the model itself.
+
+`ask` takes the prompt and the request instead of `messages`, and makes a second call with what was wrong when an answer is `truncated`, `invalid_json`, `not_an_object` or `failed_validation`. The stages use it.
 
 With the default limits, one call can keep its turn for 16 minutes: three attempts of 300 seconds and two waits of 30. The 20 minutes a call waits for its turn outlast one such call, but not several in a row. Raise `NEWS_LLM_QUEUE_TIMEOUT_SECONDS` with `NEWS_LLM_TIMEOUT_SECONDS`, or when many calls wait together.
 

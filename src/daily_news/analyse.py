@@ -10,24 +10,20 @@ import re
 import sys
 from collections import Counter
 from collections.abc import Callable
-from functools import partial
 from pathlib import Path
 
 import psycopg
 
 from . import batches, records
 from .evidence import open_evidence
-from .model import ModelError, complete_json, request_settings
-from .shared import run_command, sha256, storable, write_report
+from .model import MAX_TRIES, ModelError, ask, call_totals, prompt_version, request_settings
+from .shared import run_command, write_report
 
 TOPICS = (
     "AI", "Technology", "Science", "Politics", "Conflict", "Economy", "Business", "Environment", "Geography",
 )
 MAX_SUMMARY_WORDS = 90
 MAX_PASSAGE_CHARACTERS = 900
-# One draft and one revision. An answer that cannot be used is also asked for twice.
-MAX_TRIES = 2
-UNUSABLE_ANSWERS = ("truncated", "invalid_json", "not_an_object", "failed_validation")
 # A review approves a draft only when it confirms each of these.
 REVIEW_CHECKS = ("supported", "attribution", "reporting_period", "units", "certainty")
 REPORT_FOLDER = Path(".local/analysis")
@@ -69,10 +65,6 @@ RULES_VERSION = 2
 PROMPTS = {"draft_record": DRAFT_PROMPT, "review_record": REVIEW_PROMPT}
 
 
-def prompt_version(task: str) -> str:
-    return sha256(PROMPTS[task])[:12]
-
-
 def current_config() -> dict:
     """All that decides a record besides the evidence. A run freezes it, and a record is reused only where it is equal.
 
@@ -81,7 +73,7 @@ def current_config() -> dict:
     return {
         "rules_version": RULES_VERSION,
         "model_settings": request_settings(),
-        "prompt_versions": {task: prompt_version(task) for task in PROMPTS},
+        "prompt_versions": {task: prompt_version(prompt) for task, prompt in PROMPTS.items()},
     }
 
 
@@ -208,25 +200,6 @@ def _check_list(answer: dict, name: str, most: int, allowed: list[str] | tuple[s
         raise ValueError(f"{name} must be a list of 1 to {most} different texts{choice}")
 
 
-def _ask(dsn: str, schema: str, analysis_id: str, part_id: str, task: str, check: Callable, request: dict) -> dict:
-    """The model's answer. One that cannot be used is asked for once more, with what was wrong with it."""
-    for attempt in range(1, MAX_TRIES + 1):
-        messages = [
-            {"role": "system", "content": PROMPTS[task]},
-            {"role": "user", "content": json.dumps(request, ensure_ascii=False)},
-        ]
-        try:
-            answer = complete_json(
-                dsn, task, messages, lambda answer: check(storable(answer), request["item"]),
-                run_id=analysis_id, item_id=part_id, prompt_version=prompt_version(task), schema=schema,
-            )
-            return storable(answer)
-        except ModelError as error:
-            if error.outcome not in UNUSABLE_ANSWERS or attempt == MAX_TRIES:
-                raise
-            request = {**request, "problem": f"Your previous answer: {error.outcome}. {error.detail or ''}"}
-
-
 def draft_and_review(
     dsn: str, connection: psycopg.Connection, schema: str, analysis_id: str, part: dict, observation: dict
 ) -> dict:
@@ -238,14 +211,20 @@ def draft_and_review(
         "basis": part["outcome"],
         "passages": split_passages(part["text"]),
     }
-    ask = partial(_ask, dsn, schema, analysis_id, part["part_id"])
+
+    def answer(task: str, check: Callable, request: dict) -> dict:
+        return ask(
+            dsn, task, PROMPTS[task], {"item": item, **request}, lambda answer: check(answer, item),
+            run_id=analysis_id, item_id=part["part_id"], schema=schema,
+        )
+
     feedback = {}
     for _ in range(MAX_TRIES):
-        draft = ask("draft_record", check_draft, {"item": item, **feedback})
+        draft = answer("draft_record", check_draft, feedback)
         if draft.get("inadequate"):
             return {"outcome": "unavailable", "reason": draft["inadequate"]}
         draft = {name: draft[name] for name in ("summary", "topics", "geography", "passages")}
-        review = ask("review_record", check_review, {"item": item, "draft": draft})
+        review = answer("review_record", check_review, {"draft": draft})
         approved = _is_approved(review)
         records.save_review(connection, analysis_id, part["number"], draft, review, approved)
         if approved:
@@ -292,7 +271,7 @@ def analyse(dsn: str, connection: psycopg.Connection, schema: str, analysis_id: 
 def build_report(connection: psycopg.Connection, analysis_id: str) -> dict:
     result = records.read_records(connection, analysis_id)
     activity = records.read_activity(connection, analysis_id)
-    rows, calls, attempts = result["records"], activity["calls"], activity["attempts"]
+    rows = result["records"]
     return {
         **{name: result[name] for name in ("analysis_id", "batch_id", "evidence_id", "evidence_version", "config")},
         "invocations": activity["invocations"],
@@ -302,18 +281,7 @@ def build_report(connection: psycopg.Connection, analysis_id: str) -> dict:
             "reasons": Counter(row["reason"] for row in rows if row["reason"]),
             "reused": sum(row["reused_from"] is not None for row in rows),
             "reviews": Counter("approved" if review["approved"] else "rejected" for review in activity["reviews"]),
-            "queue": {
-                "outcomes": Counter(call["outcome"] for call in calls),
-                "waited_ms": sum(call["waited_ms"] or 0 for call in calls),
-            },
-            "model": {
-                task: {
-                    "calls": sum(call["task"] == task for call in calls),
-                    "attempts": Counter(attempt["outcome"] for attempt in attempts if attempt["task"] == task),
-                    "elapsed_ms": sum(attempt["elapsed_ms"] or 0 for attempt in attempts if attempt["task"] == task),
-                }
-                for task in PROMPTS
-            },
+            **call_totals(connection, analysis_id, PROMPTS),
         },
     }
 

@@ -1,25 +1,30 @@
 """Ask the configured OpenAI-compatible model for one JSON object, and keep a private record of every attempt.
 
-The caller owns its prompt, its validation and any repair. Only transport problems are tried again here.
+The caller owns its prompt and its validation. `complete_json` only tries transport problems again. `ask` also asks once
+more when an answer cannot be used.
 """
 
 import json
 import os
 import time
 import uuid
-from collections.abc import Callable
+from collections import Counter
+from collections.abc import Callable, Iterable
 
 import psycopg
 
 from .batches import DEFAULT_SCHEMA, connect, create_tables
 from .download import MAX_ATTEMPTS, Download, request_once
-from .shared import milliseconds_since, storable
+from .shared import milliseconds_since, sha256, storable
 
 CONNECT_TIMEOUT_SECONDS = 5
 DEFAULT_TIMEOUT_SECONDS = 300
 # One call can keep its turn for 16 minutes: three attempts of 300 seconds and two waits of 30.
 DEFAULT_QUEUE_TIMEOUT_SECONDS = 1200
 MAX_OUTPUT_TOKENS = 6000
+# How often `ask` asks for an answer that can be used.
+MAX_TRIES = 2
+UNUSABLE_ANSWERS = ("truncated", "invalid_json", "not_an_object", "failed_validation")
 # How `download` names the ways a request can run out of time.
 TIMEOUT_ERRORS = ("ConnectTimeout", "ReadTimeout", "ReadTimeoutError", "response too slow")
 
@@ -52,6 +57,39 @@ def request_settings() -> dict:
             else {"chat_template_kwargs": {"enable_thinking": False}}
         ),
     }
+
+
+def prompt_version(prompt: str) -> str:
+    return sha256(prompt)[:12]
+
+
+def ask(
+    dsn: str,
+    task: str,
+    prompt: str,
+    request: dict,
+    validate: Callable[[dict], object],
+    *,
+    run_id: str,
+    item_id: str,
+    schema: str = DEFAULT_SCHEMA,
+) -> dict:
+    """The model's answer, ready to be stored. One that cannot be used is asked for once more, with what was wrong."""
+    for attempt in range(1, MAX_TRIES + 1):
+        messages = [
+            {"role": "system", "content": prompt},
+            {"role": "user", "content": json.dumps(request, ensure_ascii=False)},
+        ]
+        try:
+            answer = complete_json(
+                dsn, task, messages, lambda answer: validate(storable(answer)),
+                run_id=run_id, item_id=item_id, prompt_version=prompt_version(prompt), schema=schema,
+            )
+            return storable(answer)
+        except ModelError as error:
+            if error.outcome not in UNUSABLE_ANSWERS or attempt == MAX_TRIES:
+                raise
+            request = {**request, "problem": f"Your previous answer: {error.outcome}. {error.detail or ''}"}
 
 
 def complete_json(
@@ -160,3 +198,29 @@ def _read_answer(response: Download, validate: Callable[[dict], object]) -> tupl
     except RecursionError:
         return None, {**seen, "outcome": "failed_validation", "detail": "the object is nested too deeply"}
     return answer, {**seen, "outcome": "ok"}
+
+
+def call_totals(connection: psycopg.Connection, run_id: str, tasks: Iterable[str]) -> dict:
+    """What a run's private report says about its waits for a turn and its requests."""
+    calls = connection.execute(
+        "SELECT task, coalesce(outcome, 'interrupted') AS outcome, waited_ms FROM model_queue WHERE run_id = %s",
+        (run_id,),
+    ).fetchall()
+    attempts = connection.execute(
+        "SELECT task, coalesce(outcome, 'interrupted') AS outcome, elapsed_ms FROM model_attempts WHERE run_id = %s",
+        (run_id,),
+    ).fetchall()
+    return {
+        "queue": {
+            "outcomes": Counter(call["outcome"] for call in calls),
+            "waited_ms": sum(call["waited_ms"] or 0 for call in calls),
+        },
+        "model": {
+            task: {
+                "calls": sum(call["task"] == task for call in calls),
+                "attempts": Counter(attempt["outcome"] for attempt in attempts if attempt["task"] == task),
+                "elapsed_ms": sum(attempt["elapsed_ms"] or 0 for attempt in attempts if attempt["task"] == task),
+            }
+            for task in tasks
+        },
+    }
