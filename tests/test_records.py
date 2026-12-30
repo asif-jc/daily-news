@@ -4,6 +4,7 @@ import contextlib
 import io
 import json
 import os
+import re
 import socket
 import unittest
 from collections import Counter
@@ -196,19 +197,22 @@ class RecordTests(unittest.TestCase):
             "Truncated": [cut, cut],
             "Unreachable": [requests.ConnectionError()] * 3,
             "Mistaken": [draft("Another item", id="another"), draft("Another item", id="another")],
-            "Uncited": [draft("Uncited", passages=["p2"]), draft("Repaired citation")],
-            "Rejected": [draft("First invention"), draft("Second invention")],
-            "Unreviewed": [draft("Never reviewed")],
+            "Uncited": [draft("The citation is repaired.", passages=["p2"]), draft("The citation is repaired.")],
+            "Rejected": [draft("The first is rejected."), draft("The second is too.")],
+            "Unreviewed": [draft("Unreviewed.")],
         }
         self.model.reviews = {
-            "Rejected": [review("the first is invented", supported=False), review("the second too", supported=False)],
+            "Rejected": [review("the first is unclear", supported=False), review("the second too", supported=False)],
             "Unreviewed": [{"supported": True}, {**review(), "units": "yes"}],
         }
-        names = ("Malformed", "Truncated", "Unreachable", "Mistaken", "Uncited", "Rejected", "Unreviewed", "Plain")
-        summary, rows = self.run_analysis(self.retrieve(self.collect(*names)))
+        texts = (
+            "Malformed.", "Truncated.", "Unreachable.", "Mistaken.", "Uncited at first. The citation is repaired.",
+            "Rejected twice. The first is rejected. The second is too.", "Unreviewed.", "Plain.",
+        )
+        summary, rows = self.run_analysis(self.retrieve(self.collect(*texts)))
         # A record that is not ready has no text of its own, so the evidence tells which item it is.
         parts = open_evidence(DSN, summary["evidence_id"], self.operator.schema)["parts"]
-        names_by_number = {part["number"]: part["text"] for part in parts}
+        names_by_number = {part["number"]: re.match(r"\w+", part["text"])[0] for part in parts}
         records = {names_by_number[row["number"]]: row for row in rows}
 
         def no_answer(task, outcome):
@@ -221,17 +225,17 @@ class RecordTests(unittest.TestCase):
                 "Truncated": no_answer("draft_record", "truncated"),
                 "Unreachable": no_answer("draft_record", "transport"),
                 "Mistaken": no_answer("draft_record", "failed_validation"),
-                "Uncited": ("ready", None, "Repaired citation"),
+                "Uncited": ("ready", None, "The citation is repaired."),
                 "Rejected": ("needs_review", "the second too", None),
                 "Unreviewed": no_answer("review_record", "failed_validation"),
-                "Plain": ("ready", None, "Plain"),
+                "Plain": ("ready", None, "Plain."),
             },
         )
         self.assertIn("passages must be", self.model.questions("draft", "Uncited")[1]["problem"])
         self.assertEqual(
             [(row["draft"]["summary"], row["approved"]) for row in self.reviews(summary["analysis_id"])
              if row["number"] == records["Rejected"]["number"]],
-            [("First invention", False), ("Second invention", False)],
+            [("The first is rejected.", False), ("The second is too.", False)],
         )
         totals = self.totals(summary)
         self.assertEqual(totals["reviews"], {"approved": 2, "rejected": 2})
@@ -244,40 +248,77 @@ class RecordTests(unittest.TestCase):
 
     def test_an_answer_that_is_empty_once_cleaned_is_asked_for_again(self):
         self.model.drafts = {
-            "No reason": [{"inadequate": "\0"}, draft("Repaired reason")],
-            "No summary": [draft("\0"), draft("Repaired summary")],
+            "No reason": [{"inadequate": "\0"}, draft("The reason is repaired.")],
+            "No summary": [draft("\0"), draft("The summary is repaired.")],
         }
-        summary, rows = self.run_analysis(self.retrieve(self.collect("No reason", "No summary")))
+        texts = ("No reason at first. The reason is repaired.", "No summary at first. The summary is repaired.")
+        summary, rows = self.run_analysis(self.retrieve(self.collect(*texts)))
         self.assertEqual(
             sorted((row["outcome"], row["summary"]) for row in rows),
-            [("ready", "Repaired reason"), ("ready", "Repaired summary")],
+            [("ready", "The reason is repaired."), ("ready", "The summary is repaired.")],
         )
         attempts = self.totals(summary)["model"]["draft_record"]["attempts"]
         self.assertEqual(attempts, {"failed_validation": 2, "ok": 2})
 
     def test_an_answer_nested_too_deeply_is_asked_for_again_and_does_not_stop_the_others(self):
+        brackets = "[" * 1500 + "]" * 1500
+        try:
+            json.loads(brackets)
+            outcome, problem = "failed_validation", "nested too deeply"
+        except RecursionError:  # Python 3.11 already refuses it as JSON.
+            outcome, problem = "invalid_json", "invalid_json"
+
         def nested(name):
             # Written by hand, because the encoder has a limit of its own.
-            item_id = next(part["part_id"] for part in parts if part["text"] == name)[:12]
+            item_id = next(part["part_id"] for part in parts if part["text"].startswith(name))[:12]
             answer = json.dumps({"id": item_id, **draft(name)})[:-1]
-            return completion(f'{answer}, "extra": {"[" * 1500}{"]" * 1500}}}')
+            return completion(f'{answer}, "extra": {brackets}}}')
 
-        evidence_id = self.retrieve(self.collect("Deep once", "Deep twice", "Plain"))
+        evidence_id = self.retrieve(self.collect("Deep once. It is repaired.", "Deep twice.", "Plain."))
         parts = open_evidence(DSN, evidence_id, self.operator.schema)["parts"]
         self.model.drafts = {
-            "Deep once": [nested("Deep once"), draft("Repaired")],
+            "Deep once": [nested("Deep once"), draft("Deep once. It is repaired.")],
             "Deep twice": [nested("Deep twice"), nested("Deep twice")],
         }
         summary, rows = self.run_analysis(evidence_id)
         self.assertCountEqual(
-            [(row["outcome"], row["summary"]) for row in rows], [("ready", "Repaired"), ("failed", None), ("ready", "Plain")]
+            [(row["outcome"], row["summary"]) for row in rows],
+            [("ready", "Deep once. It is repaired."), ("failed", None), ("ready", "Plain.")],
         )
-        self.assertIn("nested too deeply", self.model.questions("draft", "Deep once")[1]["problem"])
+        self.assertIn(problem, self.model.questions("draft", "Deep once")[1]["problem"])
         attempts = self.totals(summary)["model"]["draft_record"]["attempts"]
-        self.assertEqual(attempts, {"failed_validation": 3, "ok": 2})
+        self.assertEqual(attempts, {outcome: 3, "ok": 2})
+
+    def test_an_approving_review_does_not_let_an_invented_name_or_role_into_a_fallback(self):
+        invented = "Transport Minister Alex Synthname said the bridge would open."
+        figures = "Synthname said prices rose 2.4 percent in the 12 months to February 2026. The figure is preliminary."
+        self.model.drafts = {
+            "bridge": [draft(invented), draft("Synthname said the bridge would open.")],
+            "tunnel": [draft("Alex Synthname said the tunnel would open.")] * 2,
+            "harbour": [draft("Harbour minister Synthname spoke."), {"inadequate": "What was said is missing"}],
+            "prices": [draft(figures.replace(" The", "\n  The"))],
+        }
+        texts = (
+            "Synthname said the bridge would open. The builder has not confirmed it.",
+            "Synthname said the tunnel would open.",
+            "Synthname spoke at the harbour.",
+            f"The office published its report. {figures} More follows in March.",
+        )
+        summary, rows = self.run_analysis(self.retrieve(self.collect(*texts)))  # Every review approves.
+        self.assertCountEqual(
+            [(row["outcome"], row["summary"] and " ".join(row["summary"].split())) for row in rows],
+            [
+                ("ready", "Synthname said the bridge would open."),
+                ("failed", None),
+                ("unavailable", None),
+                ("ready", figures),
+            ],
+        )
+        self.assertIn("copied word for word", self.model.questions("draft", "bridge")[1]["problem"])
+        self.assertEqual(self.totals(summary)["reviews"], {"approved": 2})  # An invention never reaches the review.
 
     def test_a_queue_timeout_has_its_own_outcome_and_the_next_analysis_tries_again(self):
-        evidence_id = self.retrieve(self.collect("Plain"))
+        evidence_id = self.retrieve(self.collect("Plain."))
         with (
             batches.connect(DSN, self.operator.schema) as other_call,
             mock.patch.dict(os.environ, {"NEWS_LLM_QUEUE_TIMEOUT_SECONDS": "0.05"}),
@@ -293,7 +334,7 @@ class RecordTests(unittest.TestCase):
         self.assertEqual((row["outcome"], row["reused_from"]), ("ready", None))
 
     def test_a_resumed_analysis_keeps_its_evidence_and_a_new_one_reads_the_newer_version(self):
-        batch_id = self.collect("Alpha", "Beta", "Gamma")
+        batch_id = self.collect("Alpha.", "Beta.", "Gamma.")
         first_evidence = self.retrieve(batch_id)
         order = [part["text"] for part in open_evidence(DSN, first_evidence, self.operator.schema)["parts"]]
         self.model.reviews = {order[1]: [KeyboardInterrupt()]}
@@ -302,7 +343,7 @@ class RecordTests(unittest.TestCase):
         analysis_id = self.errors.getvalue().split()[1]
         self.command(analyse, "show", analysis_id, exit_code=2)
 
-        self.model.answers[f"{SITE}/{['Alpha', 'Beta', 'Gamma'].index(order[0])}"] = [page(INFLATION)]
+        self.model.answers[f"{SITE}/{['Alpha.', 'Beta.', 'Gamma.'].index(order[0])}"] = [page(INFLATION)]
         second_evidence = self.retrieve(batch_id)
         self.assertNotEqual(first_evidence, second_evidence)
 
@@ -335,7 +376,7 @@ class RecordTests(unittest.TestCase):
         self.assertEqual([row["summary"] for row in again_rows], order)
 
     def test_other_model_settings_prompts_or_rules_do_not_reuse_records_or_resume_a_run(self):
-        evidence_id = self.retrieve(self.collect("Plain"))
+        evidence_id = self.retrieve(self.collect("Plain."))
         self.run_analysis(evidence_id)
         changes = {
             "model": mock.patch.dict(os.environ, {"NEWS_LLM_MODEL": "another"}),
@@ -359,6 +400,99 @@ class PassageTests(unittest.TestCase):
         self.assertGreater(len(passages), 1)
         self.assertEqual(" ".join(passage["text"] for passage in passages), " ".join(sentences))
         self.assertTrue(all(passage["text"].endswith("long.") for passage in passages))
+
+
+class ExtractTests(unittest.TestCase):
+    def accepts(self, summary, *texts, cited=None, basis="fallback"):
+        passages = [{"passage_id": f"p{number}", "text": text} for number, text in enumerate(texts, start=1)]
+        cited = cited or [passage["passage_id"] for passage in passages]
+        item = {"id": "item", "basis": basis, "passages": passages}
+        try:
+            analyse.check_draft({"id": "item", **draft(summary, passages=cited)}, item)
+        except ValueError as error:
+            self.assertIn("basis is fallback", str(error))
+            return False
+        return True
+
+    def test_whole_consecutive_sentences_are_an_extract(self):
+        text = "Rain kept falling. Dr. A. Synthson of the U.S. office (USO) said it rose 2.4%. It's over. Work goes on."
+        for summary in (
+            "Rain kept falling.",
+            "Dr. A. Synthson of the U.S. office\n (USO) said it  rose 2.4%.",
+            "Rain kept falling. Dr. A. Synthson of the U.S. office (USO) said it rose 2.4%.",
+            "It's over. Work goes on.",
+            text,
+        ):
+            with self.subTest(summary):
+                self.assertTrue(self.accepts(summary, text))
+        for summary, text in (
+            ("Rain kept falling.", "Rain kept falling. The minister said the bri..."),
+            ("It opened in 2026.", "It opened in 2026. More follows"),
+        ):
+            with self.subTest(text):
+                self.assertTrue(self.accepts(summary, text))
+
+    def test_an_excerpt_with_a_quotation_can_only_be_used_whole(self):
+        for text in (
+            'Synthson said: "The plan is safe. It will open."',
+            "“The plan is safe. It will open,” Synthson said.",
+            "The town has ‘new rules’ today. It will open.",
+            "The town has 'new rules' today. It will open.",
+            "Synthson said: The plan is safe. It will open.",
+        ):
+            with self.subTest(text):
+                self.assertTrue(self.accepts(text, text))
+                for part in ("It will open.", "The plan is safe.", text.partition(". ")[0] + "."):
+                    self.assertFalse(self.accepts(part, text))
+        for text in (
+            'Synthson said: "The plan is safe. Residents will not be',
+            'Synthson said: "The plan is safe.',
+            "Synthson said: ‘The plan is safe.",
+            "Synthson said: 'The plan is safe.",
+            'The plan is safe." Synthson said: "It will open.',
+            "The plan is safe.” Synthson said: “It will open.",
+            'The plan is safe. " Synthson said: " It will open.',
+        ):
+            with self.subTest(text):
+                self.assertFalse(self.accepts(text, text))
+
+    def test_anything_else_is_no_extract(self):
+        for summary, text in (
+            ("Synthson said the bridge will open", "Synthson said the bridge will open if the builder agrees."),
+            ("the bridge will open.", "Synthson said the bridge will open."),
+            ("Synthson denied it.", "The visitor met Dr. Synthson denied it."),
+            ("Synthson said it will open.", "Minister A. Synthson said it will open."),
+            ("The plan was dropped by the U.S.", "The plan was dropped by the U.S. Senate."),
+            ("It will open.", "Synthson said &quot;the plan is safe. It will open.&quot;"),
+            ("Synthson asked.", "Will it open? Synthson asked."),
+            ("The plan (Synthson called it safe.", "The plan (Synthson called it safe. Others agree) will go on."),
+            ("One bridge rose. Three rose.", "One bridge rose. Two bridges fell. Three rose."),
+            ("Two bridges fell. One bridge rose.", "One bridge rose. Two bridges fell."),
+            ("The minister said the bri", "Rain kept falling. The minister said the bri"),
+            ("The minister said the bri...", "The minister said the bri..."),
+            ("The minister said … it opens.", "The minister said … it opens."),
+            ("The visitor met Dr.", "The visitor met Dr."),
+            ("Prices rose 2.", "Prices rose 2."),
+            ("said the bridge will open.", "said the bridge will open."),
+            ("Bridge opens in June", "Bridge opens in June"),
+            ("rain kept falling.", "Rain kept falling."),
+        ):
+            with self.subTest(summary):
+                self.assertFalse(self.accepts(summary, text))
+
+    def test_every_passage_of_an_extract_is_cited(self):
+        texts = ("Rain kept falling. The visitor met Dr.", "Synthson at the bridge. Work goes on.")
+        both = "The visitor met Dr. Synthson at the bridge."
+        self.assertTrue(self.accepts(both, *texts))
+        self.assertFalse(self.accepts(both, *texts, cited=["p1"]))
+        self.assertFalse(self.accepts("Synthson at the bridge.", *texts))
+        self.assertTrue(self.accepts("Work goes on.", *texts, cited=["p2"]))
+        self.assertFalse(self.accepts("Work goes on.", *texts, cited=["p1"]))
+
+    def test_other_evidence_can_be_summarised_freely(self):
+        for basis in ("article", "direct"):
+            with self.subTest(basis):
+                self.assertTrue(self.accepts("It may open, he said.", "Synthson said it may open.", basis=basis))
 
 
 if __name__ == "__main__":
