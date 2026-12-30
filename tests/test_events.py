@@ -4,6 +4,8 @@ import json
 import os
 import unittest
 from collections import Counter
+from datetime import datetime, timedelta
+from email.utils import format_datetime
 from itertools import combinations
 from pathlib import Path
 from unittest import mock
@@ -18,6 +20,7 @@ from daily_news.evidence import open_evidence
 from daily_news.records import open_records
 from daily_news.routes import CPI_RELEASE_URL
 from tests import test_records
+from tests.collector_fixture import WINDOW_END
 from tests.test_model import URL, completion
 from tests.test_records import PipelineCase, ScriptedModel
 from tests.test_retrieval import SITE, FakeTransport
@@ -117,20 +120,21 @@ class GroupingCase(PipelineCase):
     def open(self, summary):
         return open_events(test_records.DSN, summary["grouping_id"], self.operator.schema)
 
-    def collect_reports(self, *reports):
+    def collect_reports(self, *reports, window_end=WINDOW_END):
         """A batch of (title, text) reports whose pages are gone."""
+        published = format_datetime(datetime.fromisoformat(window_end) - timedelta(hours=8), usegmt=True)
         entries = ""
         for number, (title, text) in enumerate(reports):
             url = f"{SITE}/{number}"
             self.model.answers[url] = [(404, b"", {})]
             entries += (
                 f"<item><guid>{url}</guid><title>{escape(title)}</title><link>{url}</link>"
-                f"<description>{escape(text)}</description><pubDate>Mon, 09 Mar 2026 10:00:00 GMT</pubDate></item>"
+                f"<description>{escape(text)}</description><pubDate>{published}</pubDate></item>"
             )
         body = f'<rss version="2.0"><channel><title>Synthetic</title>{entries}</channel></rss>'.encode()
         self.operator.site.answers["/items.xml"] = (200, body, {})
         self.operator.write_registry('[[sources]]\nid = "items"\nroute = "rss"\nurl = "SITE/items.xml"\n')
-        return self.operator.run()["batch_id"]
+        return self.operator.run(window_end)["batch_id"]
 
     def summaries(self, analysis_id):
         rows = open_records(test_records.DSN, analysis_id, self.operator.schema)["records"]

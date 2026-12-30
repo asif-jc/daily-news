@@ -32,7 +32,7 @@ Set them in the ignored `.env`.
 |---|---|
 | `index.html` | The edition, and links to every edition that was published before |
 | `archive/EDITION_ID.html` | The page of this edition, and of each published one. A story is at `#story-EVENT_ID` |
-| `release.json` | The manifest: `edition_id`, `generated_at`, the number of `stories`, and the SHA-256 of each page |
+| `release.json` | The manifest: `edition_id`, `cutoff_at` (the end of the collection window), `generated_at` (when the writing finished), the number of `stories`, and the SHA-256 of each page |
 
 `export` refuses an edition without stories, and a page with a private address or path.
 

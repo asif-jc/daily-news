@@ -354,6 +354,77 @@ class ReplayTests(RecoveryCase):
         self.assertEqual(self.timeline(edition_id)[0], stages)
 
 
+class FreshnessTests(RecoveryCase):
+    """The check from outside, of releases that were exported, deployed and read back. All times are in UTC."""
+
+    def publish_edition(self, cutoff, finished):
+        report = "Vote", "The council of Mockhaven approved its budget."
+        grouping_id = self.run_grouping(self.analyse(self.collect_reports(report, window_end=cutoff)))["grouping_id"]
+        edition_id = self.command(write, "run", grouping_id)["writing_id"]
+        self.rows(
+            "UPDATE writing_runs SET committed_at = %s WHERE writing_id = %s RETURNING writing_id", finished, edition_id
+        )
+        self.command(publish, "export", edition_id)
+        files = release_files(self, edition_id)
+        deploy(self, files)
+        self.command(publish, "verify", edition_id)
+        return files
+
+    def check(self, now):
+        return freshness.check_edition(SITE, datetime.fromisoformat(now))
+
+    def test_yesterdays_edition_that_was_finished_this_morning_is_not_this_mornings(self):
+        # The edition of 30 December, finished on 31 December at 06:30 in Auckland.
+        self.publish_edition(cutoff="2026-12-29T14:00:00+00:00", finished="2026-12-30T17:30:00+00:00")
+        self.assertTrue(self.check("2026-12-30T17:59:00+00:00")["healthy"])
+        for now in ("2026-12-30T18:00:00+00:00", "2026-12-30T18:30:00+00:00"):
+            missed = self.check(now)
+            self.assertFalse(missed["healthy"])
+            self.assertIn("does not serve the edition of 2026-12-31", missed["problem"])
+
+    def test_each_edition_is_accepted_until_the_next_is_due_across_daylight_saving_changes(self):
+        # In Auckland clocks go back on 5 April 2026, and forward on 27 September.
+        editions = (
+            # The cutoff at 03:00, the deadline at 07:00, and the next deadline.
+            ("2026-04-03T14:00:00+00:00", "2026-04-03T18:00:00+00:00", "2026-04-04T19:00:00+00:00"),
+            ("2026-04-04T15:00:00+00:00", "2026-04-04T19:00:00+00:00", "2026-04-05T19:00:00+00:00"),
+            ("2026-09-25T15:00:00+00:00", "2026-09-25T19:00:00+00:00", "2026-09-26T18:00:00+00:00"),
+            ("2026-09-26T14:00:00+00:00", "2026-09-26T18:00:00+00:00", "2026-09-27T18:00:00+00:00"),
+        )
+        minute = timedelta(minutes=1)
+        for cutoff, deadline, next_deadline in editions:
+            with self.subTest(cutoff):
+                due, next_due = datetime.fromisoformat(deadline), datetime.fromisoformat(next_deadline)
+                files = self.publish_edition(cutoff, finished=(due - timedelta(hours=1)).isoformat())
+                # Before its own deadline it is early, which is no reason for an alert.
+                for now in (due - minute, due, next_due - minute):
+                    self.assertTrue(freshness.check_edition(SITE, now)["healthy"], now)
+                self.assertFalse(freshness.check_edition(SITE, next_due)["healthy"])
+                # The same holds when the writing finished an hour before the next deadline.
+                delayed = {"generated_at": (next_due - timedelta(hours=1)).isoformat()}
+                deploy(self, {"release.json": json.dumps({**json.loads(files["release.json"]), **delayed})})
+                self.assertTrue(freshness.check_edition(SITE, next_due - minute)["healthy"])
+                self.assertFalse(freshness.check_edition(SITE, next_due)["healthy"])
+
+    def test_a_release_without_a_valid_cutoff_is_unhealthy(self):
+        cutoff, now = "2026-12-30T14:00:00+00:00", "2026-12-30T18:30:00+00:00"
+        files = self.publish_edition(cutoff, finished="2026-12-30T16:00:00+00:00")
+        self.assertTrue(self.check(now)["healthy"])
+        manifest = json.loads(files["release.json"])
+        del manifest["cutoff_at"]
+        faults = {
+            "missing": {},
+            "empty": {"cutoff_at": None},
+            "no date": {"cutoff_at": "soon"},
+            "no time zone": {"cutoff_at": "2026-12-31T03:00:00"},
+            "a second late": {"cutoff_at": "2026-12-30T14:00:01+00:00"},
+        }
+        for name, fault in faults.items():
+            with self.subTest(name):
+                deploy(self, {"release.json": json.dumps({**manifest, **fault})})
+                self.assertFalse(self.check(now)["healthy"])
+
+
 class FakeGitHub:
     """The issues of the repository, in place of requests.Session."""
 

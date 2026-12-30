@@ -15,6 +15,7 @@ from daily_news.model import prompt_version
 from daily_news.render import edition_date
 from daily_news.stories import open_edition, public_snapshot
 from tests import test_records
+from tests.collector_fixture import WINDOW_END
 from tests.publishing_fixture import FakeGmail, publish_and_send, read_html, read_text
 from tests.test_events import (
     JANUARY, LABELLED, GroupingCase, GroupingModel, different, judge_consumer_prices, same, scored,
@@ -308,6 +309,8 @@ class StoryTests(GroupingCase):
         # The web page and both forms of the email hold that snapshot, and nothing else of the edition.
         gmail = FakeGmail()
         site, message = publish_and_send(self, edition["writing_id"], gmail)
+        manifest = json.loads(site["release.json"])
+        self.assertEqual((manifest["cutoff_at"], manifest["generated_at"]), (WINDOW_END, edition["committed_at"]))
         html, text = (message.get_body((kind,)).get_content() for kind in ("html", "plain"))
         page_url = f"{SITE}/archive/{edition['writing_id']}.html"
         expected = {

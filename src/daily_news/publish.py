@@ -55,7 +55,8 @@ def export(connection: psycopg.Connection, edition_id: str) -> None:
     published = published_editions(connection)
     if edition_id in published:
         raise ValueError("This edition is already published")
-    snapshot, *earlier = (public_snapshot(read_edition(connection, name)) for name in [edition_id, *published])
+    editions = [read_edition(connection, name) for name in [edition_id, *published]]
+    snapshot, *earlier = map(public_snapshot, editions)
     if not snapshot["stories"]:
         raise ValueError("An edition without stories is not published")
     pages = {
@@ -67,6 +68,7 @@ def export(connection: psycopg.Connection, edition_id: str) -> None:
     manifest = {
         "schema_version": 1,
         "edition_id": edition_id,
+        "cutoff_at": batches.read_batch(connection, editions[0]["batch_id"])["window"]["end"],
         "generated_at": snapshot["generated_at"],
         "stories": len(snapshot["stories"]),
         "files": {path: hashlib.sha256(page.encode()).hexdigest() for path, page in pages.items()},
