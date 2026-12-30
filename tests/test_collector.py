@@ -187,12 +187,17 @@ class CollectorTests(unittest.TestCase):
             self.assertEqual(batch["observations"], [])
 
     def test_one_unusable_row_or_source_does_not_stop_the_others(self):
-        self.answer("/hacker_news.json", {"hits": [{"objectID": "1", "title": "Odd \0 \ud800 text"}, {"objectID": "2", "title": 3}]})
+        odd = {"objectID": "1", "title": "Odd \0 \ud800 text", "points": float("inf"), "num_comments": float("nan")}
+        nested = {"objectID": "3", "title": "Nested", "story_text": ["\0", {"\0key": "\0"}]}
+        self.answer("/hacker_news.json", {"hits": [odd, nested, {"objectID": "2", "title": 3}]})
         self.answer("/hugging_face_papers.json", {"unexpected": "shape"})
         batch = self.operator.show(self.operator.run())
         sources = by_source(batch["sources"])
         self.assertEqual((sources["hacker-news"]["status"], sources["papers"]["status"]), ("partial", "failed"))
-        self.assertEqual(self.rows(batch, "hacker-news")[0]["title"], "Odd  ? text")
+        cleaned_odd, cleaned_nested = self.rows(batch, "hacker-news")
+        self.assertEqual(cleaned_odd["title"], "Odd  ? text")
+        self.assertEqual(cleaned_odd["metrics"], {"points": None, "comments": None})
+        self.assertEqual(cleaned_nested["text"], ["", {"key": ""}])
         self.assertEqual(sources["snowflake"]["status"], "ok")
 
     def test_a_malformed_redirect_or_header_fails_only_its_own_source(self):

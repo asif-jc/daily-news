@@ -6,6 +6,7 @@ Usage: news-collect run --config FILE | news-collect resume RUN_ID | news-collec
 import argparse
 import hashlib
 import json
+import math
 import os
 import sys
 import time
@@ -157,9 +158,13 @@ def _coverage(
 
 
 def _storable(value):
-    """PostgreSQL stores neither NUL nor half of a surrogate pair."""
+    """PostgreSQL stores neither NUL, nor half of a surrogate pair, nor a number that is not finite."""
     if isinstance(value, dict):
-        return {name: _storable(item) for name, item in value.items()}
+        return {_storable(name): _storable(item) for name, item in value.items()}
+    if isinstance(value, list):
+        return [_storable(item) for item in value]
+    if isinstance(value, float) and not math.isfinite(value):
+        return None
     return value.replace("\0", "").encode("utf-8", "replace").decode() if isinstance(value, str) else value
 
 
