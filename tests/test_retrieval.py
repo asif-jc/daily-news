@@ -320,6 +320,30 @@ class RetrievalTests(unittest.TestCase):
         for url in (urls[3], urls[4], elsewhere):
             self.assertEqual((parts[url]["outcome"], parts[url]["text"]), ("article", ARTICLE_TEXT))
 
+    def test_excerpts_that_are_slow_to_read_are_kept_as_sent(self):
+        slow = "&lt;div&gt;&lt;p&gt;x&lt;/p&gt;\n" * 20_000  # Reading one to the end takes seconds.
+        plain = "&lt;p&gt;Read &lt;b&gt;in&lt;/b&gt; time&lt;/p&gt;"
+        many = [f"{SITE}/many/{number}" for number in range(4)]
+        one, beside, elsewhere = SITE + "/one", SITE + "/beside", SITE + "/elsewhere"
+        self.transport.answers = {url: [(404, b"", {})] for url in [*many, one, beside, elsewhere]}
+        batch_id = self.collect(
+            alpha=[(url, slow) for url in many], beta=[(one, slow), (beside, plain)], gamma=[(elsewhere, plain)]
+        )
+        started = time.monotonic()
+        with (
+            mock.patch.object(retrieve, "MAX_EXCERPT_SECONDS", 0.5),
+            mock.patch.object(retrieve, "MAX_SOURCE_SECONDS", 1),
+        ):
+            parts = {part["page_url"]: part for part in self.show(self.retrieve(batch_id))["parts"]}
+        self.assertLess(time.monotonic() - started, 10)  # Without a limit, 17 seconds.
+        self.assertEqual({(part["outcome"], part["reason"]) for part in parts.values()}, {("fallback", "HTTP 404")})
+        sent = {row["url"]: row["text"] for row in open_batch(DSN, batch_id, self.operator.schema)["observations"]}
+        for url in [*many, one]:
+            self.assertIn("<div>", sent[url])
+            self.assertEqual(parts[url]["text"], sent[url].strip())
+        for url in (beside, elsewhere):
+            self.assertEqual(parts[url]["text"], "Read in time")
+
     def test_requests_to_one_host_and_retries_are_bounded(self):
         self.approve("publisher.example", "a.example", "b.example", "c.example")
         items = [(f"{SITE}/{number}", "") for number in range(4)]

@@ -41,6 +41,9 @@ MAX_REQUESTS_PER_HOST = 2
 MAX_PAGE_SECONDS = 60
 # For reading one page once it is downloaded, from its character set to its text.
 MAX_READING_SECONDS = 20
+# For one excerpt, and for all of a source together. One bad feed then leaves the excerpts of the others readable.
+MAX_EXCERPT_SECONDS = 5
+MAX_SOURCE_SECONDS = 30
 # The parser's work for each piece of text grows with the tags open around it. One that is never closed stays open.
 MAX_OPEN_TAGS = 2000
 MIN_ARTICLE_CHARACTERS = 200
@@ -366,9 +369,11 @@ def needs_page(observation: dict, route: str) -> bool:
     return observation["url"] != observation["details"].get("discussion_url")
 
 
-def build_parts(observations: list[dict], routes: dict[str, str], pages: dict[str, dict]) -> list[dict]:
+def build_parts(
+    observations: list[dict], routes: dict[str, str], pages: dict[str, dict], reader: BoundedReader
+) -> list[dict]:
     """One part per observation, in an order that does not depend on how the sources listed them."""
-    parts, seen = [], set()
+    parts, seen, seconds_left = [], set(), dict.fromkeys(routes, MAX_SOURCE_SECONDS)
     order = ("source_id", "observation_id", "content_sha256", "position")
     for observation in sorted(observations, key=lambda row: [row[name] for name in order]):
         route = routes[observation["source_id"]]
@@ -377,14 +382,14 @@ def build_parts(observations: list[dict], routes: dict[str, str], pages: dict[st
             outcome, text = "skipped", None
             reason = observation["invalid_reason"] or "the observation is outside the window"
         elif not needs_page(observation, route):
-            outcome, text = "direct", _direct_record(observation, route)
+            outcome, text = "direct", _direct_record(observation, route, reader, seconds_left)
         else:
             page_url = canonical_url(observation["url"])
             page = pages[page_url]
             if page["text"]:
                 outcome, text, citation_url = "article", page["text"], page["final_url"]
             else:
-                text, reason = _source_text(observation, route) or None, page["error"]
+                text, reason = _source_text(observation, route, reader, seconds_left) or None, page["error"]
                 outcome = "fallback" if text else "unavailable"
         identity = [observation["observation_id"], observation["content_sha256"], outcome, text]
         parts.append(
@@ -407,22 +412,32 @@ def build_parts(observations: list[dict], routes: dict[str, str], pages: dict[st
     return parts
 
 
-def _source_text(observation: dict, route: str) -> str:
-    """What the source itself said, as plain text."""
+def _source_text(observation: dict, route: str, reader: BoundedReader, seconds_left: dict[str, float]) -> str:
+    """What the source itself said, as plain text, or as it was sent when that takes too long to read."""
     text = observation["text"]
     if not isinstance(text, str):  # A source can send anything here.
         return ""
     if route in HTML_ROUTES:
-        try:
-            text = _one_line(BeautifulSoup(text, "html.parser").get_text(" "))
-        except Exception:  # The parser fails in many ways, and one row must not stop the others.
-            pass  # Broken markup is still what the source said.
+        source_id, started = observation["source_id"], time.monotonic()
+        seconds = min(MAX_EXCERPT_SECONDS, seconds_left[source_id])
+        if seconds > 0:
+            with contextlib.suppress(ReadingEnded):
+                text = reader.run(seconds, _plain_text, text)
+            seconds_left[source_id] -= time.monotonic() - started
     return text.strip()
 
 
-def _direct_record(observation: dict, route: str) -> str:
+def _plain_text(markup: str) -> str:
+    try:
+        return _one_line(BeautifulSoup(markup, "html.parser").get_text(" "))
+    except Exception:  # The parser fails in many ways, and one row must not stop the others.
+        return markup  # Broken markup is still what the source said.
+
+
+def _direct_record(observation: dict, route: str, reader: BoundedReader, seconds_left: dict[str, float]) -> str:
     details = [f"{name}: {value}" for name, value in sorted(observation["details"].items()) if value not in (None, "")]
-    return "\n".join(filter(None, [observation["title"], _source_text(observation, route), *details]))
+    text = _source_text(observation, route, reader, seconds_left)
+    return "\n".join(filter(None, [observation["title"], text, *details]))
 
 
 # ========================================================================
@@ -448,7 +463,8 @@ def retrieve(connection: psycopg.Connection, evidence_id: str) -> dict:
         fetch_pages(
             connection, run, invocation, {page_url: url for page_url, url in urls.items() if page_url not in finished}
         )
-        parts = build_parts(batch["observations"], routes, evidence.read_pages(connection, evidence_id))
+        with BoundedReader() as reader:
+            parts = build_parts(batch["observations"], routes, evidence.read_pages(connection, evidence_id), reader)
         evidence.commit_evidence(connection, evidence_id, invocation, parts)
     return build_report(connection, evidence_id)
 
