@@ -43,7 +43,7 @@ def finished_numbers(connection: psycopg.Connection, analysis_id: str) -> set[in
 
 
 def approved_record(connection: psycopg.Connection, run: dict, part_id: str) -> dict | None:
-    """A ready record of this item, from the same version of the evidence, model settings and prompts."""
+    """A ready record of this item, from the same version of the evidence, model settings, prompts and rules."""
     return connection.execute(
         "SELECT outcome, summary, topics, geography, passages, coalesce(reused_from, analysis_id) AS reused_from"
         " FROM records JOIN analysis_runs USING (analysis_id)"

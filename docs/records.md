@@ -14,11 +14,11 @@ news-analyse resume ANALYSIS_ID
 news-analyse show ANALYSIS_ID
 ```
 
-`run` prints the analysis ID before the first request. If it is interrupted, `resume` keeps the finished items and does the others with the same evidence, even when a newer version exists. It refuses when the model settings or prompts have changed. The commands end with code 0, or with 2 when no analysis was finished. Items without a ready record do not change the code, so read the outcomes.
+`run` prints the analysis ID before the first request. If it is interrupted, `resume` keeps the finished items and does the others with the same evidence, even when a newer version exists. It refuses when the model settings, the prompts or the rules in code have changed. The commands end with code 0, or with 2 when no analysis was finished. Items without a ready record do not change the code, so read the outcomes.
 
 Items are done one at a time. The code checks the item ID, the form and the cited passages of each draft, and then the review checks support, attribution, reporting period, units and certainty. A draft that fails any of these is revised once and reviewed again. An answer that cannot be used is asked for once more. So an item takes at most eight calls, besides the model client's own attempts.
 
-A new `run` reuses a ready record only for the same item and version of the evidence, with equal model settings and prompts. Every other outcome is tried again. The address of the model server is not one of these settings.
+A new `run` reuses a ready record only for the same item and version of the evidence, with equal model settings, prompts and rules. The rules are the code that decides what the model gets and which answers are accepted. `RULES_VERSION` in `analyse.py` stands for them, so raise it with every change to that code. Every other outcome is tried again. The address of the model server is not one of these settings.
 
 ## Outcomes
 

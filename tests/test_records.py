@@ -313,13 +313,14 @@ class RecordTests(unittest.TestCase):
         self.assertEqual({row["reused_from"] for row in again_rows}, {analysis_id})
         self.assertEqual([row["summary"] for row in again_rows], order)
 
-    def test_other_model_settings_or_prompts_do_not_reuse_records_or_resume_a_run(self):
+    def test_other_model_settings_prompts_or_rules_do_not_reuse_records_or_resume_a_run(self):
         evidence_id = self.retrieve(self.collect("Plain"))
         self.run_analysis(evidence_id)
         changes = {
             "model": mock.patch.dict(os.environ, {"NEWS_LLM_MODEL": "another"}),
             "reasoning": mock.patch.dict(os.environ, {"NEWS_LLM_REASONING_EFFORT": "low"}),
             "prompt": mock.patch.dict(analyse.PROMPTS, {"draft_record": "Another prompt"}),
+            "rules": mock.patch.object(analyse, "RULES_VERSION", analyse.RULES_VERSION + 1),
         }
         for name, change in changes.items():
             with self.subTest(name):
