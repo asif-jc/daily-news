@@ -1,12 +1,13 @@
 {
   "schema_version": 1,
-  "run_id": "be9429be-c47c-4e05-99ab-dd34192cfec3",
-  "generated_at": "2026-12-29T02:00:20.702419+00:00",
-  "stories": 13,
+  "run_id": "7e3aafda-d350-4c4e-bd8f-b1d75da3e0e4",
+  "generated_at": "2026-12-30T02:00:18.154515+00:00",
+  "stories": 12,
   "files": {
-    "index.html": "c68366bba03aac8daa45bb9ee0fbc4cb3a19f3ed5af0e010900a90c847285feb",
+    "index.html": "d2fcdd7c547e347b32b5460a2c16f3ca204d503334399ff361c17182f9fcaa84",
     "assets/editorial-curiosity.png": "5a1ebb88c27be27c3c66466ffa63c112b137c6d31db5d45720c175df571052af",
     "assets/editorial-world.png": "0580e1a1cc809ffa982fa4d1958b61579c4e6a185e0aaf67b78e3a130ce98cd9",
-    "assets/editorial-technology.png": "d1e3b9c367fa81a65be6f1854321774719cc90dfce4fe7d84b7de7d870f86880"
+    "assets/editorial-technology.png": "d1e3b9c367fa81a65be6f1854321774719cc90dfce4fe7d84b7de7d870f86880",
+    "archive/be9429be-c47c-4e05-99ab-dd34192cfec3.html": "c2b8a784102391676a27136ea5b6dc3a5f7bc903f5cae1e6dea226350780c6db"
   }
 }
