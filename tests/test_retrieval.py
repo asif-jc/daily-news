@@ -443,7 +443,33 @@ class ArticleTests(unittest.TestCase):
                 response = download.Download(body, content_type=content_type)
                 self.assertEqual(retrieve.read_article(response), (text.strip(), None))
         in_article = download.Download(f"<p>{text}".encode() + b"caf\xc3</p>", content_type=utf8)
-        self.assertEqual(retrieve.read_article(in_article), (text + "caf\ufffd", None))
+        self.assertEqual(retrieve.read_article(in_article), (text + "caf\u00c3", None))
+
+    def test_a_repeated_cut_description_does_not_change_the_character_set(self):
+        text = "The council\u2019s plan is ready. " + "It costs nothing at all. " * 10
+        for cut in (b"caf\xc3", b"plan\xe2\x80", b"plan \xf0\x9f\x98"):
+            with self.subTest(cut):
+                metas = b"".join(b'<meta name="%s" content="%s">' % (name, cut) for name in (b"a", b"b", b"c"))
+                body = metas + f"<main><p>{text}</p></main><footer>\u00a9 The council</footer>".encode()
+                response = download.Download(body, content_type="text/html; charset=utf-8")
+                self.assertEqual(retrieve.read_article(response), (text.strip(), None))
+
+    def test_windows_1252_text_in_a_utf_8_page_is_read(self):
+        menu = "<nav>\u00c9conomie, Sant\u00e9, Caf\u00e9, Mus\u00e9e, Th\u00e9\u00e2tre</nav>".encode()
+        for repeats in (1, 10):  # Fewer invalid bytes than valid letters, and more.
+            text = "The council\u2019s \u201cplan\u201d is ready. " * repeats + "It costs nothing at all. " * 10
+            with self.subTest(repeats):
+                body = menu + f"<main><p>{text}</p></main>".encode("windows-1252")
+                response = download.Download(body, content_type="text/html; charset=utf-8")
+                self.assertEqual(retrieve.read_article(response), (text.strip(), None))
+
+    def test_an_invalid_byte_without_a_meaning_is_replaced(self):
+        text = "The council\u2019s plan is ready. " + "It costs nothing at all. " * 10
+        for byte in (b"\x81", b"\x8d", b"\x8f", b"\x90", b"\x9d"):
+            with self.subTest(byte):
+                body = f"<p>{text}".encode() + byte + b"</p>"
+                response = download.Download(body, content_type="text/html; charset=utf-8")
+                self.assertEqual(retrieve.read_article(response), (text + "\ufffd", None))
 
     def test_a_page_that_is_wrongly_declared_as_utf_8_is_still_read(self):
         # The last two characters of the quoted text are valid UTF-8 by chance.
@@ -455,6 +481,29 @@ class ArticleTests(unittest.TestCase):
                     body = f"{meta}<p>{text}</p>".encode(encoding)
                     response = download.Download(body, content_type=content_type)
                     self.assertEqual(retrieve.read_article(response), (text.strip(), None))
+
+    def test_a_few_letters_in_another_character_set_are_not_taken_for_utf_8(self):
+        # In each, some of the bytes are valid UTF-8 by chance.
+        for words, encoding in (
+            ("\u201eSpa\u00df\u201c", "windows-1252"),
+            ("A IRM\u00c3\u201d de S\u00e3o Jos\u00e9", "windows-1252"),
+            ("\u00abГруппа \u00abВ\u00bb", "windows-1251"),
+            ("Вінниця", "windows-1251"),
+            ("місці", "koi8-u"),
+            ("Λύκειο \u00abΒ\u00bb", "windows-1253"),
+            ("短い記事と値", "euc_jp"),
+            ("ﾂｰﾙとﾃｽﾄ", "shift_jis"),
+            ("中国的道路", "gb18030"),
+            ("5천 명이 모였다", "cp949"),
+            ("臺北的道路", "big5"),
+            ("รายงาน", "cp874"),
+        ):
+            with self.subTest(words, encoding=encoding):
+                body = f"<p>{words}</p>".encode(encoding)
+                response = download.Download(body, content_type="text/html; charset=utf-8")
+                with self.assertRaises(UnicodeDecodeError):
+                    body.decode()
+                self.assertEqual(retrieve._mended_utf8(response), body)
 
 
 class DownloadBoundTests(unittest.TestCase):

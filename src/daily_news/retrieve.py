@@ -45,6 +45,13 @@ TEXT_BLOCKS = ("p", "li", "h2", "h3", "h4", "blockquote", "pre", "table")
 BLOCKED_PAGE_PHRASES = ("access denied", "enable javascript", "verify you are human")
 LATIN_1 = ("iso-8859-1", "iso8859-1", "iso_8859-1", "latin-1", "latin1")
 DECLARED_CHARSET = re.compile(r"""charset\s*=\s*["']?([^\s"';,]+)""", re.IGNORECASE)
+# Quotes, dashes, signs and accented letters, as an English page in UTF-8 has them. In another character set their bytes
+# seldom stand alone, except after a capital, as in the Portuguese IRMÃ before a closing quote.
+COMMON_IN_UTF_8 = re.compile("[\u2010-\u2026]|(?<![A-Z\ufffd])[\u00a0-\u00ff](?!\ufffd)")
+# A word in another character set gives this. A character that was cut, or a stray quote, is only one invalid piece.
+SEVERAL_INVALID = re.compile("\ufffd[^\\x00-\\x7f]*\ufffd")
+# By the characters Python decodes invalid bytes to. Five bytes mean nothing in windows-1252 and become U+FFFD.
+AS_WINDOWS_1252 = {0xDC00 + byte: bytes([byte]).decode("windows-1252", errors="replace") for byte in range(0x80, 0x100)}
 TRACKING_PARAMETER = re.compile(r"utm_.*|fbclid|gclid|at_medium|at_campaign", re.IGNORECASE)
 REPORT_FOLDER = Path(".local/evidence")
 
@@ -178,19 +185,27 @@ def read_article(response: Download) -> tuple[str | None, str | None]:
 
 
 def _mended_utf8(response: Download) -> bytes:
-    """The body, with each invalid byte replaced when a page declared as UTF-8 has only a few. For one such byte the
-    parser would read the whole page in another character set."""
+    """The body, with each invalid byte read as windows-1252 when a page declared as UTF-8 has only a few. For one such
+    byte the parser would read the whole page in another character set."""
     _, byte_order_mark = EncodingDetector.strip_byte_order_mark(response.body)
     in_header = DECLARED_CHARSET.search(response.content_type)
     in_meta_tag = EncodingDetector.find_declared_encoding(response.body, is_html=True)
     charset = byte_order_mark or (in_header[1].lower() if in_header else in_meta_tag)
-    if charset not in ("utf-8", "utf8"):
+    if charset not in ("utf-8", "utf8") or not _is_mostly_utf8(response.body):
         return response.body
-    text = response.body.decode("utf-8", errors="replace")
-    invalid = text.count("\ufffd") - response.body.count("\ufffd".encode())
-    letters = sum(not character.isascii() for character in text) - text.count("\ufffd")
-    # When the declaration is wrong, few letters happen to be valid UTF-8, and the parser has to find the character set.
-    return text.encode() if 0 < invalid <= letters else response.body
+    return response.body.decode("utf-8", errors="surrogateescape").translate(AS_WINDOWS_1252).encode()
+
+
+def _is_mostly_utf8(body: bytes) -> bool:
+    """Whether only a few bytes are invalid. When the declaration is wrong, some letters are valid UTF-8 by chance, and
+    the parser has to find the character set."""
+    # A replacement character that the publisher sent is valid.
+    text = body.replace("\ufffd".encode(), b"?").decode("utf-8", errors="replace")
+    invalid = text.count("\ufffd")
+    letters = sum(not character.isascii() for character in text) - invalid
+    if letters >= 3 * invalid:
+        return True
+    return invalid <= max(letters, 10) and bool(COMMON_IN_UTF_8.search(text)) and not SEVERAL_INVALID.search(text)
 
 
 def _inside(elements: list[Tag]) -> set[int]:
