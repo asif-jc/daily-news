@@ -8,6 +8,7 @@ import os
 import socket
 import threading
 import time
+import tracemalloc
 import unittest
 import zlib
 from collections import Counter
@@ -424,6 +425,16 @@ class DownloadBoundTests(unittest.TestCase):
                 with mock.patch.object(download, "MAX_DOWNLOAD_BYTES", len(text) - 1):
                     large = download.request_once(url, {}, time.monotonic() + 10)
                 self.assertEqual(large.error, "response too large")
+
+    def test_a_small_compressed_body_does_not_fill_the_memory(self):
+        body = gzip.compress(bytes(50_000_000))
+        url = self.serve(body, length=len(body), encoding="gzip")
+        tracemalloc.start()
+        self.addCleanup(tracemalloc.stop)
+        with mock.patch.object(download, "MAX_DOWNLOAD_BYTES", 1_000_000):
+            large = download.request_once(url, {}, time.monotonic() + 10)
+        self.assertEqual(large.error, "response too large")
+        self.assertLess(tracemalloc.get_traced_memory()[1], 10_000_000)
 
     def test_a_body_that_is_too_large_or_cut_short_is_not_kept(self):
         with mock.patch.object(download, "MAX_DOWNLOAD_BYTES", 500):
