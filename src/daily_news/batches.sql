@@ -38,10 +38,20 @@ CREATE TABLE batches (
 
 CREATE FUNCTION keep_frozen() RETURNS trigger LANGUAGE plpgsql AS $$
 BEGIN
-    IF TG_OP = 'INSERT' AND NOT EXISTS (SELECT FROM batches WHERE batch_id = NEW.batch_id) THEN
-        RETURN NEW;
+    IF TG_OP = 'INSERT' THEN
+        IF NOT EXISTS (SELECT FROM batches WHERE batch_id = NEW.batch_id) THEN
+            RETURN NEW;
+        END IF;
     END IF;
     RAISE EXCEPTION 'Collected % cannot change', TG_TABLE_NAME;
+END $$;
+-- An attempt is still finished after it is started, so it freezes only when its run's batch is committed.
+CREATE FUNCTION keep_attempts_frozen() RETURNS trigger LANGUAGE plpgsql AS $$
+BEGIN
+    IF EXISTS (SELECT FROM runs JOIN batches USING (batch_id) WHERE run_id IN (OLD.run_id, NEW.run_id)) THEN
+        RAISE EXCEPTION 'Collected % cannot change', TG_TABLE_NAME;
+    END IF;
+    RETURN coalesce(NEW, OLD);
 END $$;
 CREATE TRIGGER frozen BEFORE UPDATE OR DELETE ON runs FOR EACH ROW EXECUTE FUNCTION keep_frozen();
 CREATE TRIGGER frozen BEFORE UPDATE OR DELETE ON batches FOR EACH ROW EXECUTE FUNCTION keep_frozen();
@@ -49,3 +59,10 @@ CREATE TRIGGER frozen BEFORE INSERT OR UPDATE OR DELETE ON source_results
     FOR EACH ROW EXECUTE FUNCTION keep_frozen();
 CREATE TRIGGER frozen BEFORE INSERT OR UPDATE OR DELETE ON observations
     FOR EACH ROW EXECUTE FUNCTION keep_frozen();
+CREATE TRIGGER frozen BEFORE INSERT OR UPDATE OR DELETE ON attempts
+    FOR EACH ROW EXECUTE FUNCTION keep_attempts_frozen();
+CREATE TRIGGER never_emptied BEFORE TRUNCATE ON runs EXECUTE FUNCTION keep_frozen();
+CREATE TRIGGER never_emptied BEFORE TRUNCATE ON batches EXECUTE FUNCTION keep_frozen();
+CREATE TRIGGER never_emptied BEFORE TRUNCATE ON source_results EXECUTE FUNCTION keep_frozen();
+CREATE TRIGGER never_emptied BEFORE TRUNCATE ON observations EXECUTE FUNCTION keep_frozen();
+CREATE TRIGGER never_emptied BEFORE TRUNCATE ON attempts EXECUTE FUNCTION keep_frozen();

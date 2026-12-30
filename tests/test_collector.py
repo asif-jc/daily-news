@@ -146,9 +146,17 @@ class CollectorTests(unittest.TestCase):
                 "UPDATE runs SET config = '{}' WHERE batch_id = %s",
                 "INSERT INTO source_results SELECT batch_id, 'late', 1, 'ok', NULL, 0, 'gap', '', 0"
                 " FROM batches WHERE batch_id = %s",
+                "UPDATE attempts SET outcome = 'late' WHERE run_id = (SELECT run_id FROM runs WHERE batch_id = %s)",
+                "DELETE FROM attempts WHERE run_id = (SELECT run_id FROM runs WHERE batch_id = %s)",
+                "INSERT INTO attempts (run_id, invocation, source_id) SELECT run_id, 1, 'late' FROM runs WHERE batch_id = %s",
+                "TRUNCATE observations",
+                "TRUNCATE batches",
+                "TRUNCATE attempts",
+                "TRUNCATE source_results CASCADE",
+                "TRUNCATE runs CASCADE",
             ):
                 with self.subTest(statement), self.assertRaisesRegex(psycopg.errors.RaiseException, "cannot change"):
-                    connection.execute(statement, (batch_id,))
+                    connection.execute(statement, (batch_id,) * statement.count("%s"))
 
     def test_the_report_accounts_for_empty_partial_and_failed_sources(self):
         self.answer("/world.xml", feed())
