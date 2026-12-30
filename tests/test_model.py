@@ -106,6 +106,7 @@ class ModelClientTests(unittest.TestCase):
             "cut": (completion('{"title": "Synth', "length"), "truncated"),
             "cut but whole": (completion('{"title": "Synthetic"}', "length"), "truncated"),
             "untitled": (completion("{}"), "failed_validation"),
+            "bottomless": (completion("[" * 200_000 + "]" * 200_000), "invalid_json"),
             "refused": ((401, b"", {}), "transport"),
             "moved": ((307, b"", {"Location": "https://elsewhere.example/"}), "transport"),
             "not a completion": ((200, b"<html>", {}), "transport"),

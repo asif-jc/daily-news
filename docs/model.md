@@ -30,9 +30,9 @@ answer = complete_json(
 | `timeout` | No whole response in time | Yes |
 | `transport` | A connection or HTTP problem, or a response that is not a chat completion | Connection problems, HTTP 429 and temporary server errors |
 | `truncated` | The model did not finish normally; `finish_reason` says why | No |
-| `invalid_json` | The text is not JSON | No |
+| `invalid_json` | The text is not JSON, or is nested too deeply to read | No |
 | `not_an_object` | The JSON is a list or a single value | No |
-| `failed_validation` | The caller's validation refused the object | No |
+| `failed_validation` | The caller's validation refused the object, or it is nested too deeply to check | No |
 
 A call makes at most three attempts. Calls take turns across every process that uses the same database, and a call keeps its turn while it waits to try again. So validation must not call the model itself.
 
