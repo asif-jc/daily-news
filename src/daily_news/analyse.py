@@ -159,7 +159,8 @@ def _sentence_ends(words: list[str]) -> set[int]:
 
 
 def _ends_sentence(word: str, following: str | None) -> bool:
-    match = re.search(r"""([^\W_]+|%)["'”’»)\]]*([.!?])["'”’»)\]]*$""", word)
+    # Only from where letters or digits begin. Trying again from each of them would take minutes for one very long word.
+    match = re.search(r"""((?<![^\W_])[^\W_]+|%)["'”’»)\]]*([.!?])["'”’»)\]]*$""", word)
     if not match or match[1] in ABBREVIATIONS:
         return False
     last, mark = match.groups()

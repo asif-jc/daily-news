@@ -6,6 +6,7 @@ import json
 import os
 import re
 import socket
+import time
 import unittest
 from collections import Counter
 from unittest import mock
@@ -510,6 +511,14 @@ class ExtractTests(unittest.TestCase):
         ):
             with self.subTest(summary):
                 self.assertFalse(self.accepts(summary, text))
+
+    def test_a_very_long_word_is_checked_quickly(self):
+        for word in ("x" * 40_000, "7" * 40_000):
+            with self.subTest(word[0]):
+                text = f"Synthson read out {word} today. Work goes on."
+                started = time.monotonic()
+                self.assertTrue(self.accepts("Work goes on.", text))
+                self.assertLess(time.monotonic() - started, 2)  # Trying from every character took 20 seconds.
 
     def test_every_passage_of_an_extract_is_cited(self):
         texts = ("Rain kept falling. The visitor met Dr.", "Synthson at the bridge. Work goes on.")
