@@ -154,12 +154,13 @@ def read_article(response: Download) -> tuple[str | None, str | None]:
         return None, "the response is not a web page"
     try:
         page = _Page(response.body, "html.parser", from_encoding=_encoding(response))
-        for furniture in page.select(PAGE_FURNITURE):
-            furniture.decompose()
-        found = (page.select_one(selector) for selector in ARTICLE_SELECTORS)
+        furniture = _inside(page.select(PAGE_FURNITURE))
+        found = (node for selector in ARTICLE_SELECTORS for node in page.select(selector) if id(node) not in furniture)
         # Taken out of the page, so that a block's parents end at the article.
-        article = next((node for node in found if node), page).extract()
-        text = "\n".join(filter(None, (_one_line(block.get_text(" ")) for block in _outermost_blocks(article))))
+        article = next(found, page).extract()
+        blocks = _outermost_blocks(article)
+        texts = (" ".join(text for text in block.strings if id(text) not in furniture) for block in blocks)
+        text = "\n".join(filter(None, map(_one_line, texts)))
     except Exception as problem:  # A publisher can send anything, and must not stop the others.
         return None, f"the page could not be read: {type(problem).__name__}"
     if not text:
@@ -169,6 +170,16 @@ def read_article(response: Download) -> tuple[str | None, str | None]:
     if len(text) < MIN_ARTICLE_CHARACTERS:
         return None, "the page has too little article text"
     return storable(text), None
+
+
+def _inside(elements: list[Tag]) -> set[int]:
+    """The id() of these elements and all they hold. Removing them one by one would take hours on a long flat page."""
+    inside = set()
+    for element in elements:
+        if id(element) not in inside:
+            inside.add(id(element))
+            inside.update(map(id, element.descendants))
+    return inside
 
 
 def _encoding(response: Download) -> str | None:

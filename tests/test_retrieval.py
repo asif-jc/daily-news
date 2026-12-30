@@ -382,6 +382,18 @@ class ArticleTests(unittest.TestCase):
                 )
                 self.assertLess(time.monotonic() - started, 5)  # Reading it to the end took 20 seconds.
 
+    def test_a_long_flat_page_is_read_in_time(self):
+        response = download.Download(b"<p>x</p><script></script>" * 40_000)
+        started = time.monotonic()
+        self.assertEqual(retrieve.read_article(response), ("\n".join("x" * 40_000), None))
+        self.assertLess(time.monotonic() - started, 8)  # Removing the scripts one by one took 17 seconds.
+
+    def test_page_furniture_is_left_out(self):
+        text = "The synthetic council met. " * 10
+        form = "<form><article><p>Subscribe</p></article><p>Send</p></form>"
+        body = f"{form}<main><nav><ul><li>Menu</li></ul></nav><p>{text}<script>x</script><style>y</style></p>{form}</main>"
+        self.assertEqual(retrieve.read_article(download.Download(body.encode())), (text.strip(), None))
+
     def test_the_declared_character_set_is_used(self):
         russian, quoted = "Синтетический совет собрался. " * 10, "The council\u2019s \u201cplan\u201d is ready. " * 10
         old_meta = b'<meta charset="iso-8859-1">'
