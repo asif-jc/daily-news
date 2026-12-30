@@ -1,0 +1,363 @@
+"""Retrieval, from a batch the collector saved to the evidence a later process reads."""
+
+import contextlib
+import io
+import json
+import os
+import socket
+import threading
+import time
+import unittest
+from collections import Counter
+from pathlib import Path
+from unittest import mock
+
+import psycopg
+import requests
+import urllib3
+
+from daily_news import download, retrieve
+from daily_news.batches import open_batch
+from tests.collector_fixture import RECORDED_BATCH, Operator, disposable_database
+
+ROOT = Path(__file__).parent.parent
+ARTICLE = (ROOT / "tests/fixtures/evidence/article.html").read_bytes()
+ARTICLE_TEXT = (
+    "What happened\n"
+    "A synthetic council met on Monday & agreed to publish its whole plan before the end of the month.\n"
+    "The plan covers three invented towns.\n"
+    "It costs nothing, because none of them exist.\n"
+    "The synthetic mayor said that readers should be able to check every figure for themselves."
+)
+SITE = "https://publisher.example"
+
+
+def setUpModule():
+    global DSN
+    database = disposable_database()
+    DSN = database.__enter__()
+    unittest.addModuleCleanup(database.__exit__, None, None, None)
+    if DSN is None:
+        raise unittest.SkipTest("Set NEWS_TEST_DATABASE_URL, or install PostgreSQL")
+
+
+class FakeTransport:
+    """Answers for every host below .example, in place of the network. `answers` holds one list for each address."""
+
+    def __init__(self):
+        self.answers, self.requested, self.pause_seconds = {}, [], 0
+        self.active, self.most_active, self.lock = Counter(), Counter(), threading.Lock()
+        self.real_lookup = socket.getaddrinfo
+
+    def send(self, adapter, request, **_):
+        host = request.url.split("/")[2]
+        with self.lock:
+            self.requested.append(request.url)
+            self.active[host] += 1
+            self.most_active[host] = max(self.most_active[host], self.active[host])
+            answers = self.answers.get(request.url) or [(200, ARTICLE, {})]
+            answer = answers.pop(0) if len(answers) > 1 else answers[0]
+        time.sleep(self.pause_seconds)
+        with self.lock:
+            self.active[host] -= 1
+        if isinstance(answer, BaseException):
+            raise answer
+        status, body, headers = answer
+        raw = urllib3.HTTPResponse(io.BytesIO(body), headers, status, preload_content=False)
+        return adapter.build_response(request, raw)
+
+    def look_up(self, host, *arguments, **options):
+        if not str(host).endswith(".example"):
+            return self.real_lookup(host, *arguments, **options)
+        address = "10.0.0.1" if host.startswith("internal.") else "1.1.1.1"
+        return [(socket.AF_INET, socket.SOCK_STREAM, 6, "", (address, 0))]
+
+
+def page(text, **headers):
+    return 200, f"<main><p>{text}</p></main>".encode(), headers
+
+
+def moved(url):
+    return 302, b"", {"Location": url}
+
+
+def feed(items):
+    entries = "".join(
+        f"<item><guid>{url}</guid><title>Story</title><link>{url}</link><description>{text}</description>"
+        "<pubDate>Mon, 09 Mar 2026 10:00:00 GMT</pubDate></item>"
+        for url, text in items
+    )
+    return f'<rss version="2.0"><channel><title>Synthetic</title>{entries}</channel></rss>'.encode()
+
+
+class RetrievalTests(unittest.TestCase):
+    def setUp(self):
+        self.operator = Operator(DSN)
+        self.addCleanup(self.operator.close)
+        self.transport = transport = FakeTransport()
+        for patch in (
+            mock.patch.object(requests.adapters.HTTPAdapter, "send", lambda *a, **k: transport.send(*a, **k)),
+            mock.patch.object(socket, "getaddrinfo", transport.look_up),
+            mock.patch.dict(os.environ, {"NEWS_DATABASE_URL": DSN}),
+        ):
+            patch.start()
+            self.addCleanup(patch.stop)
+        self.approve("publisher.example", "stories.example", "docs.example", "github.com")
+
+    def approve(self, *hosts):
+        (self.operator.folder / "evidence.toml").write_text(f"approved_hosts = {json.dumps(hosts)}")
+
+    def collect(self, **sources):
+        """A batch in which each source lists these (URL, text) pairs."""
+        registry = ""
+        for name, items in sources.items():
+            registry += f'[[sources]]\nid = "{name}"\nroute = "rss"\nurl = "SITE/{name}.xml"\n'
+            self.operator.site.answers[f"/{name}.xml"] = (200, feed(items), {})
+        self.operator.write_registry(registry)
+        return self.operator.run()["batch_id"]
+
+    def command(self, *arguments, exit_code=0):
+        self.errors = io.StringIO()
+        with (
+            contextlib.chdir(self.operator.folder),
+            contextlib.redirect_stdout(io.StringIO()) as output,
+            contextlib.redirect_stderr(self.errors),
+        ):
+            code = retrieve.main(["--schema", self.operator.schema, *arguments])
+        self.assertEqual(code, exit_code, self.errors.getvalue())
+        return json.loads(output.getvalue()) if output.getvalue() else None
+
+    def retrieve(self, batch_id):
+        return self.command("run", batch_id, "--config", "evidence.toml")
+
+    def show(self, summary):
+        return self.command("show", summary["evidence_id"])
+
+    def totals(self, summary):
+        return json.loads((self.operator.folder / summary["report"]).read_text())["totals"]
+
+    def test_the_collected_fixture_becomes_attributable_evidence(self):
+        batch_id = self.operator.run()["batch_id"]
+        batch = open_batch(DSN, batch_id, self.operator.schema)
+        self.assertEqual(self.operator.comparable(batch), json.loads(RECORDED_BATCH.read_text()))
+        summary = self.retrieve(batch_id)
+        parts = self.show(summary)["parts"]
+
+        def rows_of(rows, digest):
+            return sorted((row["source_id"], row["position"], row["observation_id"], row[digest]) for row in rows)
+
+        self.assertEqual(rows_of(parts, "observation_sha256"), rows_of(batch["observations"], "content_sha256"))
+        self.assertEqual(
+            sorted(self.transport.requested),
+            [
+                "https://docs.example/release-notes/2026/9_10",
+                "https://docs.example/release-notes/clients-drivers/synthetic-2026",
+                "https://github.com/example/first",
+                "https://github.com/example/second",
+                SITE + "/note",
+                SITE + "/shared",
+                "https://stories.example/3",
+                "https://stories.example/5",
+            ],
+        )
+        markets, world = [part for part in parts if part["page_url"] == SITE + "/shared"]
+        self.assertEqual((markets["source_id"], world["source_id"]), ("markets", "world"))
+        self.assertEqual((markets["shared"], world["shared"]), (False, True))
+        self.assertNotEqual(markets["part_id"], world["part_id"])
+        for part in (markets, world):
+            self.assertEqual((part["outcome"], part["text"]), ("article", ARTICLE_TEXT))
+
+        figures = [part for part in parts if part["source_id"] == "cpi" and part["outcome"] == "direct"]
+        self.assertEqual({part["citation_url"] for part in figures}, {"https://www.bls.gov/news.release/cpi.htm"})
+        self.assertEqual(len({part["part_id"] for part in figures}), 3)
+        self.assertEqual(
+            sorted(line for part in figures for line in part["text"].splitlines() if line.startswith("value")),
+            ["value: 100.900", "value: 101.000", "value: 101.500"],
+        )
+        self.assertEqual(summary["outcomes"], {"article": 9, "direct": 6, "skipped": 5})
+        self.assertFalse({part["part_id"] for part in parts} & {part["observation_id"] for part in parts})
+
+    def test_failures_keep_each_source_excerpt_whatever_the_order(self):
+        answers = {
+            "/gone": (404, b"", {}),
+            "/elsewhere": moved("https://unapproved.example/story"),
+            "/internal": moved("https://internal.publisher.example/story"),
+            "/plain": moved("http://publisher.example/story"),
+            "/followed": moved("https://www.publisher.example/story"),
+            "/empty": (200, b"<html><body><div></div></body></html>", {}),
+            "/blocked": page("Please enable JavaScript to go on. " * 20),
+            "/short": page("Too short."),
+            "/file": (200, b"%PDF", {"Content-Type": "application/pdf"}),
+        }
+        self.transport.answers = {SITE + path: [answer] for path, answer in answers.items()}
+        refused = [
+            "https://unapproved.example/a",
+            "https://notpublisher.example/b",
+            "http://publisher.example/c",
+            "https://127.0.0.1/d",
+        ]
+        alpha = [(url, f"Alpha on {url}") for url in [*(SITE + path for path in answers), *refused]]
+        beta_html = "&lt;p&gt;Beta &lt;b&gt;on&lt;/b&gt; gone&lt;/p&gt;"
+        beta = [(SITE + "/gone?utm_source=beta", beta_html), (SITE + "/short", "")]
+
+        def replay(alpha, beta):
+            self.transport.requested.clear()
+            evidence = self.show(self.retrieve(self.collect(alpha=alpha, beta=beta)))
+            self.assertEqual(
+                sorted(self.transport.requested),
+                sorted([*(SITE + path for path in answers), "https://www.publisher.example/story"]),
+            )
+            self.assertEqual(len(evidence["requests"]), len(self.transport.requested))
+            return [{name: value for name, value in part.items() if name != "position"} for part in evidence["parts"]]
+
+        parts = replay(alpha, beta)
+        # The same row, so the same identity, although the batch lists it elsewhere.
+        self.assertEqual(replay(alpha[::-1], beta[::-1]), parts)
+
+        reasons = {part["page_url"].removeprefix(SITE): part["reason"] for part in parts}
+        self.assertEqual(
+            reasons,
+            {
+                "/gone": "HTTP 404",
+                "/elsewhere": "redirect to an address that is not allowed",
+                "/internal": "redirect to an address that is not allowed",
+                "/plain": "redirect to an address that is not allowed",
+                "/followed": None,
+                "/empty": "the page has no article text",
+                "/blocked": "the page asks for a browser or blocks access",
+                "/short": "the page has too little article text",
+                "/file": "the response is not a web page",
+                **dict.fromkeys(refused, "the address is not approved"),
+            },
+        )
+        followed = next(part for part in parts if part["outcome"] == "article")
+        self.assertEqual(followed["citation_url"], "https://www.publisher.example/story")
+        for part in parts:
+            if part["source_id"] == "alpha" and part is not followed:
+                self.assertEqual((part["outcome"], part["text"]), ("fallback", f"Alpha on {part['citation_url']}"))
+        beta_parts = {part["page_url"]: part for part in parts if part["source_id"] == "beta"}
+        gone, short = beta_parts[SITE + "/gone"], beta_parts[SITE + "/short"]
+        self.assertEqual((gone["outcome"], gone["text"], gone["shared"]), ("fallback", "Beta on gone", True))
+        self.assertEqual(gone["citation_url"], SITE + "/gone?utm_source=beta")
+        self.assertEqual((short["outcome"], short["text"]), ("unavailable", None))
+
+    def test_an_interrupted_run_resumes_and_a_later_version_leaves_it_readable(self):
+        first, second = SITE + "/1", SITE + "/2"
+        batch_id = self.collect(alpha=[(first, "One"), (second, "Two")])
+        batch = open_batch(DSN, batch_id, self.operator.schema)
+        busy = (503, b"", {"Retry-After": "0"})
+        self.transport.answers = {first: [busy, (200, ARTICLE, {})], second: [KeyboardInterrupt(), (200, ARTICLE, {})]}
+        with self.assertRaises(KeyboardInterrupt):
+            self.retrieve(batch_id)
+        evidence_id = self.errors.getvalue().split()[1]
+        self.command("show", evidence_id, exit_code=2)
+
+        summary = self.command("resume", evidence_id)
+        self.assertEqual(self.transport.requested, [first, first, second, second])
+        evidence = self.show(summary)
+        self.assertEqual(
+            [(row["invocation"], row["url"], row["attempt"], row["outcome"]) for row in evidence["requests"]],
+            [(1, first, 1, "HTTP 503"), (1, first, 2, "ok"), (1, second, 1, "interrupted"), (2, second, 1, "ok")],
+        )
+        totals = self.totals(summary)
+        self.assertEqual((totals["requests"], totals["retries"], totals["pages"]), (4, 1, 2))
+        self.assertEqual(totals["request_outcomes"], {"HTTP 503": 1, "interrupted": 1, "ok": 2})
+        self.assertEqual(self.command("resume", evidence_id), summary)
+        self.assertEqual(len(self.transport.requested), 4)
+
+        self.transport.answers = {first: [(404, b"", {})]}
+        later = self.show(self.retrieve(batch_id))
+        self.assertEqual((evidence["version"], later["version"]), (1, 2))
+        self.assertEqual(sorted(part["outcome"] for part in later["parts"]), ["article", "fallback"])
+        self.assertEqual(self.show(summary), evidence)
+
+        def input_identity(result):
+            return result["batch_id"], [(row["observation_id"], row["observation_sha256"]) for row in result["parts"]]
+
+        self.assertEqual(input_identity(later), input_identity(evidence))
+        self.assertEqual(open_batch(DSN, batch_id, self.operator.schema), batch)
+
+    def test_requests_to_one_host_and_retries_are_bounded(self):
+        self.approve("publisher.example", "a.example", "b.example", "c.example")
+        items = [(f"{SITE}/{number}", "") for number in range(4)]
+        for host in "abc":
+            url = f"https://{host}.example/moved"
+            items.append((url, ""))
+            self.transport.answers[url] = [moved(f"{SITE}/{host}")]
+        self.transport.answers[SITE + "/0"] = [(503, b"", {"Retry-After": "0"})]
+        self.transport.answers[SITE + "/1"] = [(503, b"", {"Retry-After": "20"})]
+        self.transport.pause_seconds = 0.1
+        batch_id = self.collect(alpha=items)
+        with mock.patch.object(retrieve, "MAX_PAGE_SECONDS", 10):
+            totals = self.totals(self.retrieve(batch_id))
+        self.assertEqual(self.transport.most_active["publisher.example"], 2)
+        self.assertEqual(self.transport.requested.count(SITE + "/0"), 3)
+        self.assertEqual(self.transport.requested.count(SITE + "/1"), 1)  # The wait would not fit.
+        self.assertEqual((totals["requests"], totals["retries"]), (len(self.transport.requested), 2))
+
+    def test_odd_rows_and_addresses_do_not_stop_the_others(self):
+        long_url = SITE + "/" + "".join(f"{number:x}" for number in range(3000))
+        numbered = [(SITE + "/story.php?1", ""), (SITE + "/story.php?2", "")]
+        loop = SITE + "/loop"
+        self.transport.answers = {loop: [moved(loop)], SITE + "/bad": [moved("https://[bad")]}
+        batch_id = self.collect(alpha=[(long_url, ""), *numbered, (loop, "&lt;![odd[ text"), (SITE + "/bad", "")])
+        parts = {part["citation_url"]: part for part in self.show(self.retrieve(batch_id))["parts"]}
+        for url in (long_url, *(url for url, _ in numbered)):
+            self.assertEqual((parts[url]["outcome"], parts[url]["shared"]), ("article", False))
+        self.assertEqual((parts[loop]["reason"], parts[SITE + "/bad"]["reason"]), ("too many redirects", "ValueError"))
+        self.assertEqual(parts[loop]["text"], "<![odd[ text")
+
+    def test_committed_evidence_refuses_changes(self):
+        self.retrieve(self.collect(alpha=[(SITE + "/1", "One")]))
+        with psycopg.connect(DSN, autocommit=True, options=f"-c search_path={self.operator.schema}") as connection:
+            for table in ("evidence_runs", "evidence_requests", "evidence_pages", "evidence_parts", "evidence"):
+                for statement in (
+                    f"UPDATE {table} SET evidence_id = evidence_id",
+                    f"DELETE FROM {table}",
+                    f"TRUNCATE {table} CASCADE",
+                ):
+                    with self.subTest(statement), self.assertRaisesRegex(psycopg.errors.RaiseException, "cannot change"):
+                        connection.execute(statement)
+
+    def test_an_unknown_batch_or_an_unclear_policy_is_refused(self):
+        batch_id = self.collect(alpha=[(SITE + "/1", "One")])
+        self.command("run", self.operator.schema.ljust(36, "0"), "--config", "evidence.toml", exit_code=2)
+        self.command("run", "00000000-0000-0000-0000-000000000000", "--config", "evidence.toml", exit_code=2)
+        for policy in ("", 'approved_hosts = ["com"]', 'approved_hosts = ["a.example"]\nother = 1'):
+            (self.operator.folder / "evidence.toml").write_text(policy)
+            self.command("run", batch_id, "--config", "evidence.toml", exit_code=2)
+        self.assertEqual(self.transport.requested, [])
+        retrieve.load_policy(ROOT / "deploy/evidence.example.toml")
+
+
+class DownloadBoundTests(unittest.TestCase):
+    def serve(self, *pieces, pause_seconds=0):
+        """One real HTTP answer, sent piece by piece."""
+        listener = socket.create_server(("127.0.0.1", 0))
+        self.addCleanup(listener.close)
+
+        def answer():
+            connection, _ = listener.accept()
+            with connection, contextlib.suppress(OSError):
+                connection.recv(65536)
+                connection.sendall(b"HTTP/1.1 200 OK\r\nContent-Length: 1000\r\n\r\n")
+                for piece in pieces:
+                    connection.sendall(piece)
+                    time.sleep(pause_seconds)
+
+        threading.Thread(target=answer, daemon=True).start()
+        return f"http://127.0.0.1:{listener.getsockname()[1]}/"
+
+    def test_a_trickle_ends_at_the_deadline(self):
+        url = self.serve(*[b"x"] * 100, pause_seconds=0.05)
+        started = time.monotonic()
+        response = download.request_once(url, {}, started + 0.3)
+        self.assertEqual(response.error, "response too slow")
+        self.assertLess(time.monotonic() - started, 2)
+
+    def test_a_body_that_is_too_large_or_cut_short_is_not_kept(self):
+        with mock.patch.object(download, "MAX_DOWNLOAD_BYTES", 500):
+            large = download.request_once(self.serve(b"x" * 1000), {}, time.monotonic() + 10)
+        self.assertEqual((large.error, large.temporary), ("response too large", False))
+        cut_short = download.request_once(self.serve(b"x" * 400), {}, time.monotonic() + 10)
+        self.assertEqual((cut_short.error, cut_short.temporary), ("ProtocolError", True))

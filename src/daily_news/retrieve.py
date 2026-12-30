@@ -1,0 +1,326 @@
+"""Retrieve the evidence behind every observation in a collected batch, or resume a retrieval that was interrupted.
+
+Usage: news-retrieve run BATCH_ID --config FILE | news-retrieve resume EVIDENCE_ID | news-retrieve show EVIDENCE_ID
+"""
+
+import argparse
+import json
+import re
+import sys
+import threading
+import time
+import tomllib
+from collections import Counter
+from concurrent.futures import ThreadPoolExecutor, as_completed
+from pathlib import Path
+from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
+
+import psycopg
+from bs4 import BeautifulSoup, ParserRejectedMarkup
+
+from . import batches, evidence
+from .config import LOOPBACK_HOSTS
+from .download import MAX_ATTEMPTS, MAX_REDIRECTS, Download, refuse_address, request_once
+from .shared import milliseconds_since, run_command, sha256, storable, write_report
+
+# Their listing already holds the full record, and several records can cite one page.
+DIRECT_ROUTES = ("github_releases", "bls_cpi", "hugging_face_papers")
+HTML_ROUTES = ("rss", "hacker_news")
+RETRIEVED = ("eligible", "undated")
+MAX_HOSTS_AT_ONCE = 8
+# A host's own pages are fetched one by one. The second place is for redirects from other hosts.
+MAX_REQUESTS_PER_HOST = 2
+# For one page, with its redirects, retries and waits. A request that is stuck ends by its own timeout.
+MAX_PAGE_SECONDS = 60
+MIN_ARTICLE_CHARACTERS = 200
+ARTICLE_SELECTORS = ("article", ".article-content", ".post-content", ".story-body", "main")
+PAGE_FURNITURE = "script, style, nav, header, footer, aside, form, iframe"
+TEXT_BLOCKS = ("p", "li", "h2", "h3", "h4", "blockquote", "pre", "table")
+BLOCKED_PAGE_PHRASES = ("access denied", "enable javascript", "verify you are human")
+TRACKING_PARAMETER = re.compile(r"utm_.*|fbclid|gclid|at_medium|at_campaign", re.IGNORECASE)
+REPORT_FOLDER = Path(".local/evidence")
+
+
+def load_policy(path: Path) -> dict:
+    policy = tomllib.loads(path.read_text(encoding="utf-8"))
+    hosts = policy.get("approved_hosts")
+    if set(policy) != {"approved_hosts"} or not isinstance(hosts, list) or not hosts:
+        raise ValueError("The retrieval policy needs approved_hosts, a list, and nothing else")
+    for host in hosts:
+        # A bare "com" would approve every host below it.
+        if not isinstance(host, str) or not re.fullmatch(r"localhost|([a-z0-9-]+\.)+[a-z0-9-]+", host):
+            raise ValueError(f"Approved host {host!r} must be a full host name in lowercase")
+    return policy
+
+
+# ========================================================================
+# PUBLISHER PAGES
+# ========================================================================
+
+
+def canonical_url(url: str) -> str:
+    """The identity of a page. Only what never selects another page is left out."""
+    parts = urlsplit(url)
+    query = [
+        (name, value)
+        for name, value in parse_qsl(parts.query, keep_blank_values=True)
+        if not TRACKING_PARAMETER.fullmatch(name)
+    ]
+    query.sort(key=lambda parameter: parameter[0])
+    return urlunsplit((parts.scheme, parts.netloc.lower(), parts.path.rstrip("/"), urlencode(query), ""))
+
+
+def fetch_pages(connection: psycopg.Connection, run: dict, invocation: int, urls: dict[str, str]) -> None:
+    """Fetch and save each page, {canonical URL: address to ask for}. Hosts take turns side by side."""
+    hosts, slots, stopped = {}, {}, threading.Event()
+    for page_url, url in sorted(urls.items()):
+        hosts.setdefault(urlsplit(url).hostname, []).append((page_url, url))
+
+    def fetch_host(pages: list[tuple[str, str]]) -> None:
+        for page_url, url in pages:
+            if stopped.is_set():
+                return
+            response, final_url = _fetch(connection, run, invocation, slots, page_url, url)
+            text, error = (None, response.error) if response.error else read_article(response)
+            evidence.save_page(connection, run["evidence_id"], page_url, final_url, text, error)
+
+    with ThreadPoolExecutor(MAX_HOSTS_AT_ONCE) as pool:
+        try:
+            for finished in as_completed([pool.submit(fetch_host, pages) for pages in hosts.values()]):
+                finished.result()
+        finally:
+            stopped.set()
+
+
+def _fetch(
+    connection: psycopg.Connection, run: dict, invocation: int, slots: dict, page_url: str, url: str
+) -> tuple[Download, str]:
+    """The last response and the address that gave it, after redirects and retries."""
+    deadline = time.monotonic() + MAX_PAGE_SECONDS
+    for attempt in range(1, MAX_ATTEMPTS + 1):
+        response, final_url = _follow(connection, run, invocation, slots, page_url, url, attempt, deadline)
+        wait_seconds = response.wait_seconds(attempt)
+        if not response.temporary or attempt == MAX_ATTEMPTS or time.monotonic() + wait_seconds > deadline:
+            break
+        time.sleep(wait_seconds)
+    return response, final_url
+
+
+def _follow(
+    connection: psycopg.Connection, run: dict, invocation: int, slots: dict, page_url: str, url: str,
+    attempt: int, deadline: float,
+) -> tuple[Download, str]:
+    approved_hosts = run["config"]["approved_hosts"]
+    is_local = any(host in LOOPBACK_HOSTS for host in approved_hosts)
+    refusal = refuse_address(url, is_local, approved_hosts, "the address is not approved")
+    for _ in range(MAX_REDIRECTS + 1):
+        if refusal:
+            return refusal, url
+        with slots.setdefault(urlsplit(url).hostname, threading.BoundedSemaphore(MAX_REQUESTS_PER_HOST)):
+            request_id = evidence.start_request(connection, run["evidence_id"], invocation, page_url, attempt, url)
+            started = time.monotonic()
+            response = request_once(url, {}, deadline)
+            outcome = "redirect" if response.redirect_url else response.error or "ok"
+            evidence.finish_request(connection, request_id, outcome, milliseconds_since(started))
+        if not response.redirect_url:
+            return response, url
+        url = storable(response.redirect_url)
+        refusal = refuse_address(url, is_local, approved_hosts)
+    return Download(error="too many redirects"), url
+
+
+def read_article(response: Download) -> tuple[str | None, str | None]:
+    """The article's text, or None and why the page is of no use."""
+    if response.content_type and "html" not in response.content_type.lower():
+        return None, "the response is not a web page"
+    try:
+        page = BeautifulSoup(response.body, "html.parser")
+        for furniture in page.select(PAGE_FURNITURE):
+            furniture.decompose()
+        found = (page.select_one(selector) for selector in ARTICLE_SELECTORS)
+        # Taken out of the page, so that a block's parents end at the article.
+        article = next((node for node in found if node), page).extract()
+        blocks = [block for block in article.find_all(TEXT_BLOCKS) if not block.find_parent(TEXT_BLOCKS)]
+        text = "\n".join(filter(None, (_one_line(block.get_text(" ")) for block in blocks)))
+    except Exception as problem:  # A publisher can send anything, and must not stop the others.
+        return None, f"the page could not be read: {type(problem).__name__}"
+    if not text:
+        return None, "the page has no article text"
+    if any(phrase in text[:300].lower() for phrase in BLOCKED_PAGE_PHRASES):
+        return None, "the page asks for a browser or blocks access"
+    if len(text) < MIN_ARTICLE_CHARACTERS:
+        return None, "the page has too little article text"
+    return storable(text), None
+
+
+def _one_line(text: str) -> str:
+    return " ".join(text.split())
+
+
+# ========================================================================
+# EVIDENCE PARTS
+# ========================================================================
+
+
+def needs_page(observation: dict, route: str) -> bool:
+    if observation["eligibility"] not in RETRIEVED or route in DIRECT_ROUTES:
+        return False
+    # A Hacker News post without a link is its own source.
+    return observation["url"] != observation["details"].get("discussion_url")
+
+
+def build_parts(observations: list[dict], routes: dict[str, str], pages: dict[str, dict]) -> list[dict]:
+    """One part per observation, in an order that does not depend on how the sources listed them."""
+    parts, seen = [], set()
+    order = ("source_id", "observation_id", "content_sha256", "position")
+    for observation in sorted(observations, key=lambda row: [row[name] for name in order]):
+        route = routes[observation["source_id"]]
+        page_url, reason, citation_url = None, None, observation["url"]
+        if observation["eligibility"] not in RETRIEVED:
+            outcome, text = "skipped", None
+            reason = observation["invalid_reason"] or "the observation is outside the window"
+        elif not needs_page(observation, route):
+            outcome, text = "direct", _direct_record(observation, route)
+        else:
+            page_url = canonical_url(observation["url"])
+            page = pages[page_url]
+            if page["text"]:
+                outcome, text, citation_url = "article", page["text"], page["final_url"]
+            else:
+                text, reason = _source_text(observation, route) or None, page["error"]
+                outcome = "fallback" if text else "unavailable"
+        identity = [observation["observation_id"], observation["content_sha256"], outcome, text]
+        parts.append(
+            {
+                "part_id": sha256(identity),
+                "source_id": observation["source_id"],
+                "position": observation["position"],
+                "observation_id": observation["observation_id"],
+                "observation_sha256": observation["content_sha256"],
+                "outcome": outcome,
+                "reason": reason,
+                "page_url": page_url,
+                "shared": page_url in seen,
+                "citation_url": citation_url,
+                "text": text,
+            }
+        )
+        if page_url:
+            seen.add(page_url)
+    return parts
+
+
+def _source_text(observation: dict, route: str) -> str:
+    """What the source itself said, as plain text."""
+    text = observation["text"]
+    if not isinstance(text, str):  # A source can send anything here.
+        return ""
+    if route in HTML_ROUTES:
+        try:
+            text = _one_line(BeautifulSoup(text, "html.parser").get_text(" "))
+        except ParserRejectedMarkup:
+            pass  # Broken markup is still what the source said.
+    return text.strip()
+
+
+def _direct_record(observation: dict, route: str) -> str:
+    details = [f"{name}: {value}" for name, value in sorted(observation["details"].items()) if value not in (None, "")]
+    return "\n".join(filter(None, [observation["title"], _source_text(observation, route), *details]))
+
+
+# ========================================================================
+# ONE RUN
+# ========================================================================
+
+
+def retrieve(connection: psycopg.Connection, evidence_id: str) -> dict:
+    """Finish the retrieval and return its private report. A finished one is only reported on."""
+    batches.lock_run(connection, evidence_id)
+    run = evidence.get_run(connection, evidence_id)
+    if not run["schema_version"]:
+        batch = batches.read_batch(connection, run["batch_id"])
+        routes = {source["id"]: source["route"] for source in batch["config"]["sources"]}
+        invocation = evidence.start_invocation(connection, evidence_id)
+        urls = {}
+        for observation in batch["observations"]:
+            if needs_page(observation, routes[observation["source_id"]]):
+                page_url = canonical_url(observation["url"])
+                # The publisher may not serve the canonical form, so one of the given ones is asked for.
+                urls[page_url] = min(urls.get(page_url, observation["url"]), observation["url"])
+        finished = evidence.read_pages(connection, evidence_id)
+        fetch_pages(
+            connection, run, invocation, {page_url: url for page_url, url in urls.items() if page_url not in finished}
+        )
+        parts = build_parts(batch["observations"], routes, evidence.read_pages(connection, evidence_id))
+        evidence.commit_evidence(connection, evidence_id, invocation, parts)
+    return build_report(connection, evidence_id)
+
+
+def build_report(connection: psycopg.Connection, evidence_id: str) -> dict:
+    result = evidence.read_evidence(connection, evidence_id)
+    parts, requests = result["parts"], result["requests"]
+    attempts = {(request["invocation"], request["page_url"], request["attempt"]) for request in requests}
+    requested = {page_url for _, page_url, _ in attempts}
+    return {
+        **{name: result[name] for name in ("evidence_id", "batch_id", "version")},
+        "invocations": evidence.read_invocations(connection, evidence_id),
+        "totals": {
+            "observations": len(parts),
+            "outcomes": Counter(part["outcome"] for part in parts),
+            "reasons": Counter(part["reason"] for part in parts if part["reason"]),
+            "pages": len(result["pages"]),
+            "shared": sum(part["shared"] and part["page_url"] in requested for part in parts),
+            "requests": len(requests),
+            "request_outcomes": Counter(request["outcome"] for request in requests),
+            # The first attempt after each start is not a retry, and a redirect belongs to its attempt.
+            "retries": len(attempts) - len({attempt[:2] for attempt in attempts}),
+            "network_ms": sum(request["network_ms"] or 0 for request in requests),
+        },
+        "pages": result["pages"],
+        "requests": requests,
+    }
+
+
+# ========================================================================
+# PRIMARY EXECUTION
+# ========================================================================
+
+
+def _parser() -> argparse.ArgumentParser:
+    parser = argparse.ArgumentParser(description="Retrieve private evidence for a collected batch.")
+    parser.add_argument("--env-file", default=".env", help="ignored file that sets NEWS_DATABASE_URL")
+    parser.add_argument("--schema", default=batches.DEFAULT_SCHEMA, help="collector, or a test_ schema")
+    commands = parser.add_subparsers(dest="command", required=True)
+    run = commands.add_parser("run", help="retrieve a new version of a batch's evidence")
+    run.add_argument("batch_id")
+    run.add_argument("--config", type=Path, required=True, help="private TOML file with the approved hosts")
+    resume = commands.add_parser("resume", help="finish an interrupted retrieval with its frozen settings")
+    resume.add_argument("evidence_id")
+    show = commands.add_parser("show", help="print committed evidence as JSON")
+    show.add_argument("evidence_id")
+    return parser
+
+
+def main(argv: list[str] | None = None) -> int:
+    arguments = _parser().parse_args(argv)
+
+    def work(dsn: str) -> int:
+        if arguments.command == "show":
+            print(json.dumps(evidence.open_evidence(dsn, arguments.evidence_id, arguments.schema), indent=2))
+            return 0
+        policy = load_policy(arguments.config) if arguments.command == "run" else None
+        with batches.connect(dsn, arguments.schema) as connection:
+            batches.create_tables(connection, arguments.schema, "evidence")
+            if policy:
+                batches.read_batch(connection, arguments.batch_id)  # Refuses an unfinished or unknown batch.
+                evidence_id = evidence.create_run(connection, arguments.batch_id, policy)
+            else:
+                evidence_id = arguments.evidence_id
+            print(f"Retrieval {evidence_id}", file=sys.stderr, flush=True)
+            report = retrieve(connection, evidence_id)
+        path = write_report(REPORT_FOLDER, report["evidence_id"], report)
+        summary = {name: report[name] for name in ("evidence_id", "batch_id", "version")}
+        print(json.dumps({**summary, "outcomes": report["totals"]["outcomes"], "report": path}))
+        return 0
+
+    return run_command("Retrieval", arguments.env_file, work)

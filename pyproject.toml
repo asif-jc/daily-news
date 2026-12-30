@@ -23,6 +23,7 @@ orchestration = ["dagster==1.13.35"]
 [project.scripts]
 news = "news.cli:main"
 news-collect = "daily_news.collect:main"
+news-retrieve = "daily_news.retrieve:main"
 
 [tool.setuptools.packages.find]
 where = ["src"]
