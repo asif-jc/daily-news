@@ -16,5 +16,5 @@ tests = ".venv/bin/python -m pytest -q tests"
 secrets = "gitleaks git --no-banner --redact=100 --log-opts=origin/main..HEAD ."
 
 [ship]
-# Preserve the risk gate for rebuild merges. Keep public delivery separately approved.
-merge = "hybrid"
+# Approved specs can cover eligible G2 rebuild PRs. Public delivery has its own approval.
+merge = "spec"
