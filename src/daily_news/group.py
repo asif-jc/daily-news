@@ -395,8 +395,9 @@ def read_reports(dsn: str, schema: str, analysis_id: str) -> tuple[dict, dict[in
             reports[record["number"]] = {
                 "source": record["source_id"],
                 **{name: observation[name] for name in ("title", "published_at", "updated_at")},
-                **{name: record[name] for name in ("summary", "topics", "geography", "position")},
+                **{name: record[name] for name in ("summary", "topics", "geography", "position", "part_id", "passages")},
                 "link": canonical_url(record["citation_url"]),
+                "basis": parts[record["number"]]["outcome"],
                 **{name: parts[record["number"]][name] for name in ("page_url", "text")},
             }
     return analysis, reports

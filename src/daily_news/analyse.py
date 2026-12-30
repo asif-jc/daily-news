@@ -95,15 +95,15 @@ def split_passages(text: str) -> list[dict]:
 def check_draft(answer: dict, item: dict) -> None:
     _check_id(answer, item)
     if answer.get("inadequate"):
-        _check_text(answer, "inadequate")
+        check_text(answer, "inadequate")
         return
-    _check_text(answer, "summary")
+    check_text(answer, "summary")
     if len(answer["summary"].split()) > MAX_SUMMARY_WORDS:
         raise ValueError(f"summary must have at most {MAX_SUMMARY_WORDS} words")
-    _check_list(answer, "topics", 3, TOPICS)
-    _check_list(answer, "geography", 5)
+    check_list(answer, "topics", 3, TOPICS)
+    check_list(answer, "geography", 5)
     passage_ids = [passage["passage_id"] for passage in item["passages"]]
-    _check_list(answer, "passages", len(passage_ids), passage_ids)
+    check_list(answer, "passages", len(passage_ids), passage_ids)
     if item["basis"] == "fallback" and not _is_extract(answer["summary"], answer["passages"], item["passages"]):
         raise ValueError(
             "basis is fallback, so summary must be one complete sentence, or complete sentences that directly follow"
@@ -166,11 +166,15 @@ def _ends_sentence(word: str, following: str | None) -> bool:
 
 def check_review(answer: dict, item: dict) -> None:
     _check_id(answer, item)
-    for name in REVIEW_CHECKS:
+    check_verdict(answer, REVIEW_CHECKS)
+
+
+def check_verdict(answer: dict, checks: tuple[str, ...]) -> None:
+    for name in checks:
         if type(answer.get(name)) is not bool:
             raise ValueError(f"{name} must be true or false")
-    if not _is_approved(answer):
-        _check_text(answer, "reason")
+    if not all(answer[name] for name in checks):
+        check_text(answer, "reason")
 
 
 def _is_approved(review: dict) -> bool:
@@ -182,12 +186,12 @@ def _check_id(answer: dict, item: dict) -> None:
         raise ValueError(f"id must be {item['id']}")
 
 
-def _check_text(answer: dict, name: str) -> None:
+def check_text(answer: dict, name: str) -> None:
     if not isinstance(answer.get(name), str) or not answer[name].strip():
         raise ValueError(f"{name} must be a text")
 
 
-def _check_list(answer: dict, name: str, most: int, allowed: list[str] | tuple[str, ...] | None = None) -> None:
+def check_list(answer: dict, name: str, most: int, allowed: list[str] | tuple[str, ...] | None = None) -> None:
     values = answer.get(name)
     if (
         not isinstance(values, list)

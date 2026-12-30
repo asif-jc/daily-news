@@ -98,7 +98,9 @@ def judge_consumer_prices(pair):
     return different("They are for different reporting periods.")
 
 
-class EventTests(PipelineCase):
+class GroupingCase(PipelineCase):
+    """The components up to the events. tests/test_stories.py uses it too."""
+
     model_class = GroupingModel
 
     def analyse(self, batch_id):
@@ -134,6 +136,8 @@ class EventTests(PipelineCase):
         rows = open_records(test_records.DSN, analysis_id, self.operator.schema)["records"]
         return {row["number"]: row["summary"] for row in rows}
 
+
+class EventTests(GroupingCase):
     def test_labelled_reports_become_events_without_false_merges(self):
         labels = {report["text"]: report for report in LABELLED["reports"]}
         ambiguous = {frozenset(pair) for pair in LABELLED["ambiguous"]}
