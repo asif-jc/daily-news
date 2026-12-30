@@ -23,6 +23,7 @@ Only one process works on a run at a time. Another one that resumes it ends with
 
 ```sh
 news-timeline ID
+news-timeline 2026-03-10
 ```
 
 `ID` is that of a run of any stage, a batch or an edition, finished or not. The command prints that stage and every earlier one it was made from, the first one first. `publication` is what `news-publish show` prints, or `null` when the ID is not that of an exported edition. For each stage:
@@ -48,6 +49,8 @@ Each start has:
 
 An attempt is never counted as a checkpoint. The records that an analysis took from an earlier analysis are `reused` in [its own report](records.md#inspect).
 
+A date shows the edition of that morning, and [how the morning run brought it to its readers](morning.md#what-happened).
+
 The output can quote the model, and has the address of the site. Keep it private.
 
 ## Test
@@ -56,4 +59,4 @@ The output can quote the model, and has the address of the site. Keep it private
 python -m pytest tests/test_recovery.py
 ```
 
-The tests interrupt every stage once, resume it, and read the checkpoints and attempts back. They need the same database as the collector's tests.
+The tests interrupt every stage once, resume it, and read the checkpoints and attempts back. They do the same with the morning run, on a temporary Prefect server, which needs the extra `orchestration`. They need the same database as the collector's tests.
