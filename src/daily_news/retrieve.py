@@ -4,13 +4,18 @@ Usage: news-retrieve run BATCH_ID --config FILE | news-retrieve resume EVIDENCE_
 """
 
 import argparse
+import contextlib
 import json
+import pickle
 import re
+import signal
+import subprocess
 import sys
 import threading
 import time
 import tomllib
 from collections import Counter
+from collections.abc import Callable
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from dataclasses import replace
 from pathlib import Path
@@ -34,6 +39,8 @@ MAX_HOSTS_AT_ONCE = 8
 MAX_REQUESTS_PER_HOST = 2
 # For one page, with its redirects, retries and waits. A request that is stuck ends by its own timeout.
 MAX_PAGE_SECONDS = 60
+# For reading one page once it is downloaded, from its character set to its text.
+MAX_READING_SECONDS = 20
 # The parser's work for each piece of text grows with the tags open around it. One that is never closed stays open.
 MAX_OPEN_TAGS = 2000
 MIN_ARTICLE_CHARACTERS = 200
@@ -94,12 +101,18 @@ def fetch_pages(connection: psycopg.Connection, run: dict, invocation: int, urls
         hosts.setdefault(urlsplit(url).hostname, []).append((page_url, url))
 
     def fetch_host(pages: list[tuple[str, str]]) -> None:
-        for page_url, url in pages:
-            if stopped.is_set():
-                return
-            response, final_url = _fetch(connection, run, invocation, slots, page_url, url)
-            text, error = (None, response.error) if response.error else read_article(response)
-            evidence.save_page(connection, run["evidence_id"], page_url, final_url, text, error)
+        with BoundedReader() as reader:
+            for page_url, url in pages:
+                if stopped.is_set():
+                    return
+                response, final_url = _fetch(connection, run, invocation, slots, page_url, url)
+                text, error = None, response.error
+                if not error:
+                    try:
+                        text, error = reader.run(MAX_READING_SECONDS, read_article, response)
+                    except ReadingEnded as problem:
+                        error = f"the page {problem}"
+                evidence.save_page(connection, run["evidence_id"], page_url, final_url, text, error)
 
     with ThreadPoolExecutor(MAX_HOSTS_AT_ONCE) as pool:
         try:
@@ -146,6 +159,77 @@ def _follow(
     return Download(error="too many redirects"), url
 
 
+class ReadingEnded(Exception):
+    """The child process ended before it answered. The message says why."""
+
+
+class BoundedReader:
+    """Reads markup in a child process that the system ends at a time limit. Python cannot end it itself: a single
+    regular expression can run for hours, and no other thread runs meanwhile. The child serves until one reading ends it,
+    and the next gets a new one. It starts as a new program, because a fork would copy the threads and the database
+    connection."""
+
+    process = None
+
+    def __enter__(self) -> "BoundedReader":
+        return self
+
+    def __exit__(self, *_) -> None:
+        self._stop()
+
+    def run(self, seconds: float, work: Callable, *arguments):
+        """What `work`, a function of a module, returns for these arguments."""
+        if not self.process:
+            self._start()
+        try:
+            pickle.dump((seconds, work, arguments), self.process.stdin)
+            self.process.stdin.flush()
+            return pickle.load(self.process.stdout)
+        except (EOFError, OSError):
+            too_slow = self._stop() == -signal.SIGALRM
+            raise ReadingEnded("took too long to read" if too_slow else "could not be read") from None
+
+    def _start(self) -> None:
+        code = f"import sys; sys.path[:] = {sys.path!r}; from {__name__} import _serve; _serve()"
+        # In a session of its own, Ctrl-C does not end the child, and the page is not saved as one that failed.
+        self.process = subprocess.Popen(
+            [sys.executable, "-c", code], stdin=subprocess.PIPE, stdout=subprocess.PIPE, start_new_session=True
+        )
+        try:
+            pickle.load(self.process.stdout)
+        except EOFError:  # This is no fault of the page, so nothing may be saved about it.
+            self._stop()
+            raise OSError("the process that reads pages did not start") from None
+
+    def _stop(self) -> int | None:
+        """End the child, if there is one, and return its exit code. One that was already ending keeps its own."""
+        process, self.process = self.process, None
+        if not process:
+            return None
+        process.kill()
+        with contextlib.suppress(OSError):  # What the child did not take is still waiting to be sent.
+            process.stdin.close()
+        process.stdout.close()
+        return process.wait()
+
+
+def _serve() -> None:
+    """The child's side. The alarm's default action ends the process, whatever Python is doing."""
+    signal.signal(signal.SIGALRM, signal.SIG_DFL)
+    answers = sys.stdout.buffer
+    answer = "ready"
+    while True:
+        pickle.dump(answer, answers)
+        answers.flush()
+        try:
+            seconds, work, arguments = pickle.load(sys.stdin.buffer)
+        except EOFError:
+            return
+        signal.setitimer(signal.ITIMER_REAL, seconds)
+        answer = work(*arguments)
+        signal.setitimer(signal.ITIMER_REAL, 0)
+
+
 class NestedTooDeeply(Exception):
     """Not one of the parser's own errors, after which it would try the next encoding."""
 
@@ -158,7 +242,7 @@ class _Page(BeautifulSoup):
 
 
 def read_article(response: Download) -> tuple[str | None, str | None]:
-    """The article's text, or None and why the page is of no use."""
+    """The article's text, or None and why the page is of no use. Some pages take hours, so call it in a BoundedReader."""
     if response.content_type and "html" not in response.content_type.lower():
         return None, "the response is not a web page"
     response = replace(response, body=_mended_utf8(response))
@@ -173,6 +257,8 @@ def read_article(response: Download) -> tuple[str | None, str | None]:
         blocks = _outermost_blocks(article)
         texts = (" ".join(text for text in block.strings if id(text) not in furniture) for block in blocks)
         text = "\n".join(filter(None, map(_one_line, texts)))
+    except NestedTooDeeply:
+        return None, "the page has too many open tags"
     except Exception as problem:  # A publisher can send anything, and must not stop the others.
         return None, f"the page could not be read: {type(problem).__name__}"
     if not text:

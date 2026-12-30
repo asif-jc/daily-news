@@ -5,6 +5,8 @@ import gzip
 import io
 import json
 import os
+import shutil
+import signal
 import socket
 import threading
 import time
@@ -288,6 +290,36 @@ class RetrievalTests(unittest.TestCase):
         self.assertEqual(input_identity(later), input_identity(evidence))
         self.assertEqual(open_batch(DSN, batch_id, self.operator.schema), batch)
 
+    def test_a_page_that_is_slow_to_read_ends_at_the_limit_and_is_not_fetched_again(self):
+        # In the first the search for a character set is slow, in the second the parser. Both take many seconds.
+        charsets, tags = b"<metaxcharset=" * 8000, b"<br>" * 40_000 + b"</p>" * 40_000
+        urls = [f"{SITE}/{number}" for number in range(5)]
+        self.transport.answers = {
+            urls[0]: [(200, charsets, {})],
+            urls[1]: [(200, tags, {})],
+            urls[2]: [(200, b"<div>" * 2001, {})],
+            urls[4]: [KeyboardInterrupt(), (200, ARTICLE, {})],
+        }
+        elsewhere = "https://stories.example/1"
+        batch_id = self.collect(alpha=[(url, f"Alpha on {url}") for url in [*urls, elsewhere]])
+        started = time.monotonic()
+        with mock.patch.object(retrieve, "MAX_READING_SECONDS", 1), self.assertRaises(KeyboardInterrupt):
+            self.retrieve(batch_id)
+        self.assertLess(time.monotonic() - started, 6)
+        evidence_id = self.errors.getvalue().split()[1]
+
+        self.transport.requested.clear()
+        parts = {part["page_url"]: part for part in self.show(self.command("resume", evidence_id))["parts"]}
+        self.assertEqual(self.transport.requested, [urls[4]])
+        slow, nested = "the page took too long to read", "the page has too many open tags"
+        for url, reason in ((urls[0], slow), (urls[1], slow), (urls[2], nested)):
+            self.assertEqual(
+                [parts[url][name] for name in ("outcome", "reason", "text", "citation_url")],
+                ["fallback", reason, f"Alpha on {url}", url],
+            )
+        for url in (urls[3], urls[4], elsewhere):
+            self.assertEqual((parts[url]["outcome"], parts[url]["text"]), ("article", ARTICLE_TEXT))
+
     def test_requests_to_one_host_and_retries_are_bounded(self):
         self.approve("publisher.example", "a.example", "b.example", "c.example")
         items = [(f"{SITE}/{number}", "") for number in range(4)]
@@ -351,6 +383,31 @@ class RetrievalTests(unittest.TestCase):
         retrieve.load_policy(ROOT / "deploy/evidence.example.toml")
 
 
+class BoundedReaderTests(unittest.TestCase):
+    def test_the_process_ends_on_every_path_and_the_next_reading_gets_a_new_one(self):
+        with retrieve.BoundedReader() as reader:
+            self.assertEqual(reader.run(10, len, "four"), 4)
+            first = reader.process
+            self.assertEqual(reader.run(10, len, "three"), 5)
+            self.assertIs(reader.process, first)
+            with self.assertRaisesRegex(retrieve.ReadingEnded, "took too long to read"):
+                reader.run(0.1, time.sleep, 30)
+            self.assertEqual(first.returncode, -signal.SIGALRM)
+            reader.run(10, len, "")
+            crashed = reader.process
+            with self.assertRaisesRegex(retrieve.ReadingEnded, "could not be read"):
+                reader.run(10, os._exit, 3)
+            self.assertEqual(crashed.returncode, 3)
+            self.assertEqual(reader.run(10, len, "four"), 4)
+            last = reader.process
+        self.assertIsNotNone(last.returncode)
+
+    def test_a_reader_that_cannot_start_is_no_fault_of_the_page(self):
+        with mock.patch.object(retrieve.sys, "executable", shutil.which("true")), retrieve.BoundedReader() as reader:
+            with self.assertRaisesRegex(OSError, "did not start"):
+                reader.run(10, len, "")
+
+
 class ArticleTests(unittest.TestCase):
     def test_a_nested_page_gives_each_block_once(self):
         nested = b"<blockquote><p>outer</p><ul><li>inner</li></ul></blockquote><p>next</p>"
@@ -377,9 +434,7 @@ class ArticleTests(unittest.TestCase):
             with self.subTest(content_type):
                 response = download.Download(b"<div><p>x</p>\n" * 40_000, content_type=content_type)
                 started = time.monotonic()
-                self.assertEqual(
-                    retrieve.read_article(response), (None, "the page could not be read: NestedTooDeeply")
-                )
+                self.assertEqual(retrieve.read_article(response), (None, "the page has too many open tags"))
                 self.assertLess(time.monotonic() - started, 5)  # Reading it to the end took 20 seconds.
 
     def test_a_long_flat_page_is_read_in_time(self):
