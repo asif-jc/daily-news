@@ -1,0 +1,49 @@
+# Template for the collector's source registry. Copy it to .local/ and put the approved sources there.
+# Every setting here, headers too, is stored with each batch. Do not put credentials in it.
+
+# How far back from the start of the run a source row counts as eligible.
+window_hours = 24
+
+# Any RSS or Atom feed. `limit` (100 unless set) and `enabled` (true unless set) work on every source.
+[[sources]]
+id = "example-news"
+route = "rss"
+url = "https://example.com/feed.xml"
+
+# A feed that only answers when it gets a certain header, such as the RBNZ feeds. No other source sends it.
+[[sources]]
+id = "example-central-bank"
+route = "rss"
+url = "https://example.org/news.xml"
+headers = { Accept = "application/rss+xml" }
+
+[[sources]]
+id = "hacker-news"
+route = "hacker_news"
+url = "https://hn.algolia.com/api/v1/search?tags=front_page&hitsPerPage=30"
+
+[[sources]]
+id = "github-example-releases"
+route = "github_releases"
+url = "https://api.github.com/repos/OWNER/REPOSITORY/releases?per_page=30"
+
+[[sources]]
+id = "github-trending"
+route = "github_trending"
+url = "https://github.com/trending?since=daily"
+
+# CUUR0000SA0 is the US city average for all items, not seasonally adjusted.
+[[sources]]
+id = "bls-cpi"
+route = "bls_cpi"
+url = "https://api.bls.gov/publicAPI/v1/timeseries/data/CUUR0000SA0"
+
+[[sources]]
+id = "hugging-face-papers"
+route = "hugging_face_papers"
+url = "https://huggingface.co/api/daily_papers?limit=50"
+
+[[sources]]
+id = "snowflake-releases"
+route = "snowflake_releases"
+url = "https://docs.snowflake.com/en/release-notes/new-features"

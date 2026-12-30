@@ -1,0 +1,648 @@
+{
+ "schema_version": 1,
+ "status": "complete",
+ "window": {
+  "start": "2026-03-08T18:00:00+00:00",
+  "end": "2026-03-09T18:00:00+00:00"
+ },
+ "config": {
+  "sources": [
+   {
+    "id": "world",
+    "url": "https://fixture.example/world.xml",
+    "limit": 100,
+    "route": "rss",
+    "enabled": true,
+    "headers": {}
+   },
+   {
+    "id": "markets",
+    "url": "https://fixture.example/markets.xml",
+    "limit": 100,
+    "route": "rss",
+    "enabled": true,
+    "headers": {
+     "X-Feed-Client": "synthetic-reader"
+    }
+   },
+   {
+    "id": "hacker-news",
+    "url": "https://fixture.example/hacker_news.json",
+    "limit": 3,
+    "route": "hacker_news",
+    "enabled": true,
+    "headers": {}
+   },
+   {
+    "id": "releases",
+    "url": "https://fixture.example/github_releases.json",
+    "limit": 100,
+    "route": "github_releases",
+    "enabled": true,
+    "headers": {}
+   },
+   {
+    "id": "trending",
+    "url": "https://fixture.example/github_trending.html",
+    "limit": 100,
+    "route": "github_trending",
+    "enabled": true,
+    "headers": {}
+   },
+   {
+    "id": "cpi",
+    "url": "https://fixture.example/bls_cpi.json",
+    "limit": 100,
+    "route": "bls_cpi",
+    "enabled": true,
+    "headers": {}
+   },
+   {
+    "id": "papers",
+    "url": "https://fixture.example/hugging_face_papers.json",
+    "limit": 100,
+    "route": "hugging_face_papers",
+    "enabled": true,
+    "headers": {}
+   },
+   {
+    "id": "snowflake",
+    "url": "https://fixture.example/snowflake_releases.html",
+    "limit": 100,
+    "route": "snowflake_releases",
+    "enabled": true,
+    "headers": {}
+   },
+   {
+    "id": "switched-off",
+    "url": "https://fixture.example/switched-off.xml",
+    "limit": 100,
+    "route": "rss",
+    "enabled": false,
+    "headers": {}
+   }
+  ],
+  "window_hours": 24
+ },
+ "sources": [
+  {
+   "source_id": "cpi",
+   "status": "ok",
+   "error": null,
+   "listed": 4,
+   "coverage": "unknown",
+   "coverage_reason": "there is no earlier batch to compare with",
+   "invocation": 1,
+   "saved": 4,
+   "eligibility": {
+    "undated": 3,
+    "invalid": 1
+   },
+   "attempts": [
+    {
+     "invocation": 1,
+     "outcome": "ok"
+    }
+   ]
+  },
+  {
+   "source_id": "hacker-news",
+   "status": "ok",
+   "error": null,
+   "listed": 4,
+   "coverage": "unknown",
+   "coverage_reason": "there is no earlier batch to compare with",
+   "invocation": 1,
+   "saved": 3,
+   "eligibility": {
+    "eligible": 3
+   },
+   "attempts": [
+    {
+     "invocation": 1,
+     "outcome": "ok"
+    }
+   ]
+  },
+  {
+   "source_id": "markets",
+   "status": "ok",
+   "error": null,
+   "listed": 2,
+   "coverage": "unknown",
+   "coverage_reason": "there is no earlier batch to compare with",
+   "invocation": 1,
+   "saved": 2,
+   "eligibility": {
+    "eligible": 1,
+    "undated": 1
+   },
+   "attempts": [
+    {
+     "invocation": 1,
+     "outcome": "ok"
+    }
+   ]
+  },
+  {
+   "source_id": "papers",
+   "status": "ok",
+   "error": null,
+   "listed": 1,
+   "coverage": "unknown",
+   "coverage_reason": "there is no earlier batch to compare with",
+   "invocation": 1,
+   "saved": 1,
+   "eligibility": {
+    "eligible": 1
+   },
+   "attempts": [
+    {
+     "invocation": 1,
+     "outcome": "ok"
+    }
+   ]
+  },
+  {
+   "source_id": "releases",
+   "status": "ok",
+   "error": null,
+   "listed": 2,
+   "coverage": "complete",
+   "coverage_reason": "the listing reaches back to the start of the window",
+   "invocation": 1,
+   "saved": 2,
+   "eligibility": {
+    "eligible": 1,
+    "outside_window": 1
+   },
+   "attempts": [
+    {
+     "invocation": 1,
+     "outcome": "ok"
+    }
+   ]
+  },
+  {
+   "source_id": "snowflake",
+   "status": "ok",
+   "error": null,
+   "listed": 3,
+   "coverage": "complete",
+   "coverage_reason": "the listing reaches back to the start of the window",
+   "invocation": 1,
+   "saved": 3,
+   "eligibility": {
+    "eligible": 1,
+    "undated": 1,
+    "outside_window": 1
+   },
+   "attempts": [
+    {
+     "invocation": 1,
+     "outcome": "ok"
+    }
+   ]
+  },
+  {
+   "source_id": "trending",
+   "status": "ok",
+   "error": null,
+   "listed": 2,
+   "coverage": "unknown",
+   "coverage_reason": "there is no earlier batch to compare with",
+   "invocation": 1,
+   "saved": 2,
+   "eligibility": {
+    "undated": 2
+   },
+   "attempts": [
+    {
+     "invocation": 1,
+     "outcome": "ok"
+    }
+   ]
+  },
+  {
+   "source_id": "world",
+   "status": "ok",
+   "error": null,
+   "listed": 3,
+   "coverage": "complete",
+   "coverage_reason": "the listing reaches back to the start of the window",
+   "invocation": 1,
+   "saved": 3,
+   "eligibility": {
+    "eligible": 1,
+    "invalid": 1,
+    "outside_window": 1
+   },
+   "attempts": [
+    {
+     "invocation": 1,
+     "outcome": "ok"
+    }
+   ]
+  }
+ ],
+ "observations": [
+  {
+   "url": "https://www.bls.gov/news.release/cpi.htm",
+   "text": "",
+   "title": "SYNTHETIC0 February 2026",
+   "details": {
+    "year": "2026",
+    "value": "101.500",
+    "period": "M02",
+    "series": "SYNTHETIC0",
+    "footnotes": ""
+   },
+   "metrics": {},
+   "updated_at": null,
+   "published_at": null,
+   "invalid_reason": null,
+   "source_id": "cpi",
+   "position": 1,
+   "observation_id": "21fe636b0faba46a9eefa899b48aa2d4f5f807be732f45df00769a3dd5e8f3c5",
+   "eligibility": "undated",
+   "change": "new",
+   "content_sha256": "40c028225d9b6f83fd0eebbfee54a58efb5f17c06a53c6ca218130e948bd3742",
+   "previous_sha256": null
+  },
+  {
+   "url": "https://www.bls.gov/news.release/cpi.htm",
+   "text": "",
+   "title": "SYNTHETIC0 January 2026",
+   "details": {
+    "year": "2026",
+    "value": "100.900",
+    "period": "M01",
+    "series": "SYNTHETIC0",
+    "footnotes": ""
+   },
+   "metrics": {},
+   "updated_at": null,
+   "published_at": null,
+   "invalid_reason": null,
+   "source_id": "cpi",
+   "position": 2,
+   "observation_id": "731e016eb7158e3645272bd9225c9603f37cf851bce7ab6873efb051127fcdfa",
+   "eligibility": "undated",
+   "change": "new",
+   "content_sha256": "5a8f4b6d7325553f3198d0fa237f2d48d7f0f02275d22f6597405b8d4df0d264",
+   "previous_sha256": null
+  },
+  {
+   "url": "https://www.bls.gov/news.release/cpi.htm",
+   "text": "",
+   "title": "SYNTHETIC0 January 2026",
+   "details": {
+    "year": "2026",
+    "value": "101.000",
+    "period": "M01",
+    "series": "SYNTHETIC0",
+    "footnotes": "Revised"
+   },
+   "metrics": {},
+   "updated_at": null,
+   "published_at": null,
+   "invalid_reason": null,
+   "source_id": "cpi",
+   "position": 3,
+   "observation_id": "731e016eb7158e3645272bd9225c9603f37cf851bce7ab6873efb051127fcdfa",
+   "eligibility": "undated",
+   "change": "revised",
+   "content_sha256": "3c1d5a9c2cf310b88f3c7fdfa84d3836d08353bbc01ffab28fd3738571889039",
+   "previous_sha256": "5a8f4b6d7325553f3198d0fa237f2d48d7f0f02275d22f6597405b8d4df0d264"
+  },
+  {
+   "url": "https://www.bls.gov/news.release/cpi.htm",
+   "text": "",
+   "title": "SYNTHETIC0 December 2025",
+   "details": {
+    "year": "2025",
+    "value": "-",
+    "period": "M12",
+    "series": "SYNTHETIC0",
+    "footnotes": "Not collected"
+   },
+   "metrics": {},
+   "updated_at": null,
+   "published_at": null,
+   "invalid_reason": "the value is not a number",
+   "source_id": "cpi",
+   "position": 4,
+   "observation_id": "dd359cd0396d420b727cec54d489080ec3a70acc8847c58665f191fece6370d5",
+   "eligibility": "invalid",
+   "change": "new",
+   "content_sha256": "c37fbe61395d69f2778f2695080401986b7fa2a983bc161d9fa7622d25ed536d",
+   "previous_sha256": null
+  },
+  {
+   "url": "https://stories.example/5",
+   "text": "",
+   "title": "Fifth synthetic story",
+   "details": {
+    "discussion_url": "https://news.ycombinator.com/item?id=105"
+   },
+   "metrics": {
+    "points": 50,
+    "comments": 5
+   },
+   "updated_at": null,
+   "published_at": "2026-03-09T17:00:00+00:00",
+   "invalid_reason": null,
+   "source_id": "hacker-news",
+   "position": 1,
+   "observation_id": "0ad68304706864a3c662a1eb6c83736314a76951832d48d08cf4b367876b82d7",
+   "eligibility": "eligible",
+   "change": "new",
+   "content_sha256": "a2951afe31d3e2ce6ac98696e146d86030629b69893e66f1d456da4a0507da3f",
+   "previous_sha256": null
+  },
+  {
+   "url": "https://news.ycombinator.com/item?id=104",
+   "text": "A question.",
+   "title": "Ask: fourth synthetic story",
+   "details": {
+    "discussion_url": "https://news.ycombinator.com/item?id=104"
+   },
+   "metrics": {
+    "points": 40,
+    "comments": 4
+   },
+   "updated_at": null,
+   "published_at": "2026-03-09T16:00:00+00:00",
+   "invalid_reason": null,
+   "source_id": "hacker-news",
+   "position": 2,
+   "observation_id": "a45aac835043c7b34c0779fdb75bb6ecc00d2fe448b5007133478fd03b92eec2",
+   "eligibility": "eligible",
+   "change": "new",
+   "content_sha256": "a6adc68540779f5d6ae2e911f2669da4826024769a0ba2198b4521145b3d4497",
+   "previous_sha256": null
+  },
+  {
+   "url": "https://stories.example/3",
+   "text": "",
+   "title": "Third synthetic story",
+   "details": {
+    "discussion_url": "https://news.ycombinator.com/item?id=103"
+   },
+   "metrics": {
+    "points": 30,
+    "comments": 3
+   },
+   "updated_at": null,
+   "published_at": "2026-03-09T15:00:00+00:00",
+   "invalid_reason": null,
+   "source_id": "hacker-news",
+   "position": 3,
+   "observation_id": "0788ee64db78132086881f2a7e2380da1dbc413ea3ba39ac878ed5123f21b32b",
+   "eligibility": "eligible",
+   "change": "new",
+   "content_sha256": "9eb2ba474bad5d0a74f10d86aef7d598a81462f9ea11070cd44c0b6b94bf8841",
+   "previous_sha256": null
+  },
+  {
+   "url": "https://publisher.example/shared",
+   "text": "As told by the markets desk.",
+   "title": "Shared story",
+   "details": {},
+   "metrics": {},
+   "updated_at": "2026-03-09T16:00:00+00:00",
+   "published_at": "2026-03-09T16:00:00+00:00",
+   "invalid_reason": null,
+   "source_id": "markets",
+   "position": 1,
+   "observation_id": "a1a42f6992c3f058f08178cd1d12a04a1f48b7965267778515ceb2570f92af23",
+   "eligibility": "eligible",
+   "change": "new",
+   "content_sha256": "862f4f9cf95d57c1ffb7767c54c4ab625bb2cd3750c75258bec3989b8d73f36a",
+   "previous_sha256": null
+  },
+  {
+   "url": "https://publisher.example/note",
+   "text": "",
+   "title": "Undated note",
+   "details": {},
+   "metrics": {},
+   "updated_at": null,
+   "published_at": null,
+   "invalid_reason": null,
+   "source_id": "markets",
+   "position": 2,
+   "observation_id": "2f4710721e3096f1e7dd1bd80d7e78b879a5e168f33064fb91cb4ca72307f638",
+   "eligibility": "undated",
+   "change": "new",
+   "content_sha256": "9d95675d70803f55d88647ece1858efed2555cc3606c22d0e14ae3ce1a856092",
+   "previous_sha256": null
+  },
+  {
+   "url": "https://huggingface.co/papers/2603.00001",
+   "text": "It shows something.",
+   "title": "A synthetic paper",
+   "details": {
+    "paper_published_at": "2026-03-07T00:00:00+00:00"
+   },
+   "metrics": {
+    "upvotes": 7,
+    "comments": 1
+   },
+   "updated_at": null,
+   "published_at": "2026-03-09",
+   "invalid_reason": null,
+   "source_id": "papers",
+   "position": 1,
+   "observation_id": "c84c01b9c98aeb6b6ffa041d0659e9924b6838a710d55b5d0ea90c0d865b51d0",
+   "eligibility": "eligible",
+   "change": "new",
+   "content_sha256": "bcebaba18d0d79a5f904e38b4b257e0277b8a549f1d5c42858c06e30d94bac6a",
+   "previous_sha256": null
+  },
+  {
+   "url": "https://github.com/example/tool/releases/tag/v1.1",
+   "text": "Adds a thing.",
+   "title": "Synthetic 1.1",
+   "details": {
+    "tag": "v1.1",
+    "prerelease": false
+   },
+   "metrics": {},
+   "updated_at": "2026-03-09T12:05:00+00:00",
+   "published_at": "2026-03-09T12:00:00+00:00",
+   "invalid_reason": null,
+   "source_id": "releases",
+   "position": 1,
+   "observation_id": "e73bd9532e1b76da9fa15159b913f80bf102c3f26df5d3e76d70f5b3104c4581",
+   "eligibility": "eligible",
+   "change": "new",
+   "content_sha256": "9064fec564ec81a8849f41f224cbef237e3fd55c13ecf3c00708a4636407e853",
+   "previous_sha256": null
+  },
+  {
+   "url": "https://github.com/example/tool/releases/tag/v1.0",
+   "text": "",
+   "title": "v1.0",
+   "details": {
+    "tag": "v1.0",
+    "prerelease": false
+   },
+   "metrics": {},
+   "updated_at": "2026-02-01T12:00:00+00:00",
+   "published_at": "2026-02-01T12:00:00+00:00",
+   "invalid_reason": null,
+   "source_id": "releases",
+   "position": 2,
+   "observation_id": "4c02a4c612df921a21ed847b438078b663ab609144414b566b9e6051b77f040d",
+   "eligibility": "outside_window",
+   "change": "new",
+   "content_sha256": "3aba78c85e2463791a7d50ad5f87e163e3fccb9d1759c16040abfa3c0c79bdf2",
+   "previous_sha256": null
+  },
+  {
+   "url": "https://docs.example/release-notes/2026/9_10",
+   "text": "",
+   "title": "9.10 Release Notes: Mar 05, 2026 - Mar 09, 2026",
+   "details": {},
+   "metrics": {},
+   "updated_at": null,
+   "published_at": "2026-03-09",
+   "invalid_reason": null,
+   "source_id": "snowflake",
+   "position": 1,
+   "observation_id": "86a720f1d1c8e9f9c211bff7e0d4bca932e70b0dd04da0ce9430ea0fbccef661",
+   "eligibility": "eligible",
+   "change": "new",
+   "content_sha256": "03a2ad7743097bc8af3e1b86346f2969e5ca92b81808bdc486d5d8d0d7155b78",
+   "previous_sha256": null
+  },
+  {
+   "url": "https://docs.example/release-notes/clients-drivers/synthetic-2026",
+   "text": "",
+   "title": "Synthetic Driver (v2.0)",
+   "details": {},
+   "metrics": {},
+   "updated_at": null,
+   "published_at": null,
+   "invalid_reason": null,
+   "source_id": "snowflake",
+   "position": 2,
+   "observation_id": "41b6e05d09a0c606694389803e642018ba843dd722e23c98d41ba34fce927ae4",
+   "eligibility": "undated",
+   "change": "new",
+   "content_sha256": "a3666d293b1f22816dd061ef83ad4762c5a9e78afc4f9f963becdd9bcaf499db",
+   "previous_sha256": null
+  },
+  {
+   "url": "https://docs.example/release-notes/2026/other/2026-03-02-example",
+   "text": "",
+   "title": "Mar 02, 2026: Example feature (Preview)",
+   "details": {},
+   "metrics": {},
+   "updated_at": null,
+   "published_at": "2026-03-02",
+   "invalid_reason": null,
+   "source_id": "snowflake",
+   "position": 3,
+   "observation_id": "f3dd9bb65fea756b2d4cf0cae0fc66834484678fe85cbc3d02e49abe811b5ccc",
+   "eligibility": "outside_window",
+   "change": "new",
+   "content_sha256": "eecc765d60c5c8cafd7b22c4b0fa0af8d14663976cf588ae19751db52dc52db7",
+   "previous_sha256": null
+  },
+  {
+   "url": "https://github.com/example/first",
+   "text": "A synthetic project.",
+   "title": "example/first",
+   "details": {
+    "language": "Python"
+   },
+   "metrics": {
+    "stars": "120 stars today"
+   },
+   "updated_at": null,
+   "published_at": null,
+   "invalid_reason": null,
+   "source_id": "trending",
+   "position": 1,
+   "observation_id": "bdbd4044b632cd3787af16bff2e7c8b8dba09ae9349fd0d47677df250d9ed2e7",
+   "eligibility": "undated",
+   "change": "new",
+   "content_sha256": "490807a9af7c4ab10caa3d63f59344b4f5b604fef9c1b6fdd49b79d2a1323a3f",
+   "previous_sha256": null
+  },
+  {
+   "url": "https://github.com/example/second",
+   "text": "",
+   "title": "example/second",
+   "details": {
+    "language": null
+   },
+   "metrics": {
+    "stars": null
+   },
+   "updated_at": null,
+   "published_at": null,
+   "invalid_reason": null,
+   "source_id": "trending",
+   "position": 2,
+   "observation_id": "cdce2a015b57d84246a877670d665ea882b0e04410c90be5588e8ed5693d3c02",
+   "eligibility": "undated",
+   "change": "new",
+   "content_sha256": "5cb1e0d94b896fdaeab9f740ec9febdb41cc10f714ed66de58ce1b4553a78d8b",
+   "previous_sha256": null
+  },
+  {
+   "url": "https://publisher.example/shared",
+   "text": "As told by the world desk.",
+   "title": "Shared story",
+   "details": {},
+   "metrics": {},
+   "updated_at": "2026-03-09T15:00:00+00:00",
+   "published_at": "2026-03-09T15:00:00+00:00",
+   "invalid_reason": null,
+   "source_id": "world",
+   "position": 1,
+   "observation_id": "4415abacd3a3f3085c7a5a523a6f1dc25824f8e4ef369816592e5e864f30679b",
+   "eligibility": "eligible",
+   "change": "new",
+   "content_sha256": "7656bf2a44d824b0ff5bffddb3b95a066e0e67dd92046310f83544987ecac4e2",
+   "previous_sha256": null
+  },
+  {
+   "url": "https://publisher.example/untitled",
+   "text": "",
+   "title": "",
+   "details": {},
+   "metrics": {},
+   "updated_at": "2026-03-09T14:00:00+00:00",
+   "published_at": "2026-03-09T14:00:00+00:00",
+   "invalid_reason": "the title is missing",
+   "source_id": "world",
+   "position": 2,
+   "observation_id": "8e0bb1ab4ae9d4f3c739c8dad4cd8de4fac268061041da56f2ef1604f9292da0",
+   "eligibility": "invalid",
+   "change": "new",
+   "content_sha256": "5ee282479e0a3dacf0f94b534ca61e04710ce6d111d3faecc4ae5bcb58201432",
+   "previous_sha256": null
+  },
+  {
+   "url": "https://publisher.example/older",
+   "text": "",
+   "title": "An older story",
+   "details": {},
+   "metrics": {},
+   "updated_at": "2026-03-07T09:00:00+00:00",
+   "published_at": "2026-03-07T09:00:00+00:00",
+   "invalid_reason": null,
+   "source_id": "world",
+   "position": 3,
+   "observation_id": "b7897bb80f2f84217c551aaeaac113e9db5db5d41b44d284f3e3e421c1dcd8e8",
+   "eligibility": "outside_window",
+   "change": "new",
+   "content_sha256": "5b114a9e179fd4a8b630324c142d4fab868b75c094129552ae3c2f05b8d9e8be",
+   "previous_sha256": null
+  }
+ ]
+}

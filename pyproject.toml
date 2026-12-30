@@ -22,10 +22,12 @@ orchestration = ["dagster==1.13.35"]
 
 [project.scripts]
 news = "news.cli:main"
+news-collect = "daily_news.collect:main"
 
 [tool.setuptools.packages.find]
 where = ["src"]
-include = ["news*"]
+include = ["news*", "daily_news*"]
 
 [tool.setuptools.package-data]
 news = ["*.css", "*.js", "*.json", "migrations/*.sql", "assets/*.jpg", "assets/*.png"]
+daily_news = ["*.sql"]

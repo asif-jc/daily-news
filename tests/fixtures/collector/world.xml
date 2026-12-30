@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0"><channel><title>Synthetic World</title><link>https://publisher.example/</link>
+<item><guid>world-3</guid><title>Shared story</title><link>https://publisher.example/shared</link><description>As told by the world desk.</description><pubDate>Mon, 09 Mar 2026 15:00:00 GMT</pubDate></item>
+<item><guid>world-2</guid><title></title><link>https://publisher.example/untitled</link><pubDate>Mon, 09 Mar 2026 14:00:00 GMT</pubDate></item>
+<item><guid>world-1</guid><title>An older story</title><link>https://publisher.example/older</link><pubDate>Sat, 07 Mar 2026 09:00:00 GMT</pubDate></item>
+</channel></rss>

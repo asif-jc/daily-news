@@ -1,0 +1,6 @@
+{"hits": [
+  {"objectID": "105", "title": "Fifth synthetic story", "url": "https://stories.example/5", "created_at": "2026-03-09T17:00:00Z", "points": 50, "num_comments": 5},
+  {"objectID": "104", "title": "Ask: fourth synthetic story", "story_text": "A question.", "created_at": "2026-03-09T16:00:00Z", "points": 40, "num_comments": 4},
+  {"objectID": "103", "title": "Third synthetic story", "url": "https://stories.example/3", "created_at": "2026-03-09T15:00:00Z", "points": 30, "num_comments": 3},
+  {"objectID": "102", "title": "Second synthetic story", "url": "https://stories.example/2", "created_at": "2026-03-09T14:00:00Z", "points": 20, "num_comments": 2}
+]}

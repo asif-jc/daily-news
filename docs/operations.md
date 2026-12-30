@@ -2,6 +2,8 @@
 
 [Back to the project](../README.md)
 
+The replacement pipeline is built beside this one and publishes nothing yet. Its first component is [the collector](collector.md).
+
 ## Run it
 
 Python 3.11+ and a reachable PostgreSQL database named `news` are required. The language model must expose an OpenAI-compatible chat-completions endpoint. Connection settings belong in an ignored environment file.
