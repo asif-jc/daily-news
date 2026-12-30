@@ -73,7 +73,7 @@ Every ready record is in exactly one event. `disagreements` keeps what two of it
 
 ## Feature policy
 
-Story Writing applies this to the stories it approved, not to selected events, because a story can still be withheld. The numbers are saved as `feature_policy` in the `config` of each grouping.
+[Story Writing](stories.md) applies this to the stories it approved, not to selected events, because a story can still be withheld. The numbers are saved as `feature_policy` in the `config` of each grouping.
 
 - **Threshold:** a story can be featured from an `importance` of 7 (`minimum_importance`), and at most 6 are (`most_featured`). When fewer reach it, fewer are featured.
 - **Balance:** take the stories in the order of `rank`. For each place, take the first one with a topic that no featured story has yet, if its importance is at most 1 below that of the best one left (`balance_margin`). Otherwise take the best one left.

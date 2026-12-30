@@ -16,7 +16,7 @@ news-retrieve resume EVIDENCE_ID
 news-retrieve show EVIDENCE_ID
 ```
 
-`run` prints the evidence ID before the first request. If it is interrupted, `resume` reuses the finished pages and fetches the others. Each `run` of the same batch fetches again and saves the next `version`. The commands end with code 0, or with 2 when no evidence was finished.
+`run` prints the evidence ID before the first request. If it is interrupted, `resume` reuses the finished pages and fetches the others. Each `run` of the same batch fetches again and saves the next `version`. A version with `references_for` in its `config` holds only the extra pages that [a story](stories.md) asked for, and no parts. The commands end with code 0, or with 2 when no evidence was finished.
 
 A page gets at most three attempts for each start, only for connection problems, HTTP 429 and temporary server errors, and only while they fit in 60 seconds. A response may hold 10 MB, and a page with more than 2,000 tags open at once is not read. Reading a downloaded page may take 20 seconds. A page that reaches a limit is saved with the reason, so `resume` does not fetch it again, and its observations keep their own excerpts. Turning an excerpt into plain text may take 5 seconds, and 30 seconds for all of one source. After that an excerpt is kept as the source sent it. Up to eight hosts are fetched side by side, with at most two requests to one host at a time.
 
