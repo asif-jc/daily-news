@@ -1,6 +1,6 @@
 # Public repository boundaries
 
-Development and public branch pushes are authorized. Code, design, feed-configuration and editorial-profile releases require Asif's explicit review and approval at each release checkpoint.
+Development and public branch pushes are authorized. OpenFactory may merge approved rebuild components that pass their checks and receive a Merging decision under hybrid mode. Risky changes wait for the owner. A production cutover or a change to public deployment, live feeds, editorial policy, or delivery requires Asif's explicit review and approval.
 
 The approved recurring publisher may commit validated generated `site/` editions to `main` and deploy them automatically. Keep its commits limited to the managed reader export, apply the privacy checks below, and record publication only after verifying the delivered files. This standing approval does not cover code, design, feed-configuration or editorial-profile changes.
 
