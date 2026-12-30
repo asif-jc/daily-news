@@ -112,15 +112,17 @@ def previous_listing(connection: psycopg.Connection, source_id: str, window_end:
 
 
 def previous_contents(connection: psycopg.Connection, source_id: str, window_end: datetime, ids: list[str]) -> dict:
-    """{observation ID: content hash} as each was last seen in an earlier batch."""
+    """{observation ID: content hashes} in the last earlier batch that listed it, which can list it more than once."""
     rows = connection.execute(
-        "SELECT DISTINCT ON (observation_id) observation_id, content_sha256"
+        "SELECT DISTINCT ON (observation_id) observation_id,"
+        " array_agg(content_sha256 ORDER BY position) AS hashes"
         " FROM observations JOIN batches USING (batch_id) JOIN runs USING (batch_id)"
         " WHERE source_id = %s AND window_end < %s AND observation_id = ANY(%s)"
-        " ORDER BY observation_id, window_end DESC, committed_at DESC, position DESC",
+        " GROUP BY observation_id, batch_id, window_end, committed_at"
+        " ORDER BY observation_id, window_end DESC, committed_at DESC",
         (source_id, window_end, ids),
     )
-    return {row["observation_id"]: row["content_sha256"] for row in rows}
+    return {row["observation_id"]: row["hashes"] for row in rows}
 
 
 def save_source(connection: psycopg.Connection, result: dict, observations: list[dict]) -> None:

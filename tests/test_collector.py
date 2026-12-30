@@ -94,7 +94,14 @@ class CollectorTests(unittest.TestCase):
         later = self.rows(self.operator.show(self.operator.run(NEXT_DAY)), "cpi")
         self.assertEqual(later[0]["observation_id"], february["observation_id"])
         self.assertEqual((later[0]["change"], later[0]["previous_sha256"]), ("revised", february["content_sha256"]))
-        self.assertEqual(later[3]["change"], "unchanged")
+        self.assertEqual([row["change"] for row in later[1:]], ["unchanged"] * 3)
+        self.assertEqual([row["previous_sha256"] for row in later], [february["content_sha256"], *(row["content_sha256"] for row in later[1:])])
+
+        revised["Results"]["series"][0]["data"][2]["value"] = "101.100"
+        self.answer("/bls_cpi.json", revised)
+        last = self.rows(self.operator.show(self.operator.run("2026-03-11T18:00:00+00:00")), "cpi")
+        self.assertEqual([row["change"] for row in last], ["unchanged", "unchanged", "revised", "unchanged"])
+        self.assertEqual(last[2]["previous_sha256"], january_revised["content_sha256"])
 
     def test_an_interrupted_run_resumes_and_later_runs_leave_it_alone(self):
         self.operator.run("2026-03-08T18:00:00+00:00")

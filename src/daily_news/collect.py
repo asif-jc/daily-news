@@ -96,14 +96,16 @@ def _observe(row: dict, run: dict, source_id: str) -> dict:
 
 
 def _mark_changes(connection: psycopg.Connection, run: dict, source_id: str, observations: list[dict]) -> None:
-    """Compare each row with how it was last seen: in an earlier batch, or higher up in the same listing."""
+    """Compare each row with the last batch that had it or, when there is none, with the same listing higher up."""
     ids = [observation["observation_id"] for observation in observations]
-    seen = batches.previous_contents(connection, source_id, run["window_end"], ids)
+    earlier, higher_up = batches.previous_contents(connection, source_id, run["window_end"], ids), {}
     for observation in observations:
-        previous, current = seen.get(observation["observation_id"]), observation["content_sha256"]
+        identity, current = observation["observation_id"], observation["content_sha256"]
+        known = earlier.get(identity) or higher_up.get(identity) or [None]
+        previous = current if current in known else known[-1]
         observation["previous_sha256"] = previous
         observation["change"] = "new" if not previous else "unchanged" if previous == current else "revised"
-        seen[observation["observation_id"]] = current
+        higher_up[identity] = [current]
 
 
 def _fault(record: dict) -> str | None:
