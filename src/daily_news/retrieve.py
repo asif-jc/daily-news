@@ -153,7 +153,9 @@ def read_article(response: Download) -> tuple[str | None, str | None]:
     if response.content_type and "html" not in response.content_type.lower():
         return None, "the response is not a web page"
     try:
-        page = _Page(response.body, "html.parser", from_encoding=_encoding(response))
+        page = _Page(
+            response.body, "html.parser", from_encoding=_encoding(response), exclude_encodings=_slow_charset(response.body)
+        )
         furniture = _inside(page.select(PAGE_FURNITURE))
         found = (node for selector in ARTICLE_SELECTORS for node in page.select(selector) if id(node) not in furniture)
         # Taken out of the page, so that a block's parents end at the article.
@@ -186,9 +188,22 @@ def _encoding(response: Download) -> str | None:
     """What a browser would go by before the page's own meta tag. The parser passes over a name it does not know."""
     _, byte_order_mark = EncodingDetector.strip_byte_order_mark(response.body)
     declared = DECLARED_CHARSET.search(response.content_type)
-    charset = declared[1].lower() if declared else None
+    charset = declared[1].lower() if declared and not _is_punycode(declared[1]) else None
     # On the web this name means windows-1252, which also has the curly quotes.
     return byte_order_mark or ("windows-1252" if charset == "iso-8859-1" else charset)
+
+
+def _slow_charset(body: bytes) -> list[str]:
+    """The name in the page's own meta tag, when the parser may not go by it."""
+    markup, _ = EncodingDetector.strip_byte_order_mark(body)
+    declared = EncodingDetector.find_declared_encoding(markup, is_html=True)
+    return [declared] if declared and _is_punycode(declared) else []
+
+
+def _is_punycode(charset: str) -> bool:
+    """This is for domain names. Python also reads a page with it, in time that grows with the square of the length."""
+    # Python and the parser both know a name in spite of extra signs, as in puny-code.
+    return re.sub("[^a-z]", "", charset.lower()) == "punycode"
 
 
 def _outermost_blocks(article: Tag) -> list[Tag]:

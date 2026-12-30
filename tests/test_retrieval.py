@@ -394,6 +394,17 @@ class ArticleTests(unittest.TestCase):
         body = f"{form}<main><nav><ul><li>Menu</li></ul></nav><p>{text}<script>x</script><style>y</style></p>{form}</main>"
         self.assertEqual(retrieve.read_article(download.Download(body.encode())), (text.strip(), None))
 
+    def test_punycode_is_not_used_as_a_character_set(self):
+        text = "The synthetic council met. " * 10
+        for name in ("punycode", "Puny-Code", "-punycode-"):
+            for content_type, meta in ((f"text/html; charset={name}", ""), ("text/html", f'<meta charset="{name}">')):
+                with self.subTest(content_type, meta=meta):
+                    body = f"{meta}<p>{text}</p>-" + "a" * 800_000
+                    response = download.Download(body.encode(), content_type=content_type)
+                    started = time.monotonic()
+                    self.assertEqual(retrieve.read_article(response), (text.strip(), None))
+                    self.assertLess(time.monotonic() - started, 8)  # Decoding took 20 seconds.
+
     def test_the_declared_character_set_is_used(self):
         russian, quoted = "Синтетический совет собрался. " * 10, "The council\u2019s \u201cplan\u201d is ready. " * 10
         old_meta = b'<meta charset="iso-8859-1">'
