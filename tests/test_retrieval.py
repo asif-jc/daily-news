@@ -1,6 +1,7 @@
 """Retrieval, from a batch the collector saved to the evidence a later process reads."""
 
 import contextlib
+import gzip
 import io
 import json
 import os
@@ -8,6 +9,7 @@ import socket
 import threading
 import time
 import unittest
+import zlib
 from collections import Counter
 from pathlib import Path
 from unittest import mock
@@ -349,7 +351,7 @@ class RetrievalTests(unittest.TestCase):
 
 
 class DownloadBoundTests(unittest.TestCase):
-    def serve(self, *pieces, pause_seconds=0):
+    def serve(self, *pieces, pause_seconds=0, length=1000, encoding="identity"):
         """One real HTTP answer, sent piece by piece."""
         listener = socket.create_server(("127.0.0.1", 0))
         self.addCleanup(listener.close)
@@ -358,7 +360,8 @@ class DownloadBoundTests(unittest.TestCase):
             connection, _ = listener.accept()
             with connection, contextlib.suppress(OSError):
                 connection.recv(65536)
-                connection.sendall(b"HTTP/1.1 200 OK\r\nContent-Length: 1000\r\n\r\n")
+                headers = f"Content-Length: {length}\r\nContent-Encoding: {encoding}"
+                connection.sendall(f"HTTP/1.1 200 OK\r\n{headers}\r\n\r\n".encode())
                 for piece in pieces:
                     connection.sendall(piece)
                     time.sleep(pause_seconds)
@@ -367,11 +370,25 @@ class DownloadBoundTests(unittest.TestCase):
         return f"http://127.0.0.1:{listener.getsockname()[1]}/"
 
     def test_a_trickle_ends_at_the_deadline(self):
-        url = self.serve(*[b"x"] * 100, pause_seconds=0.05)
-        started = time.monotonic()
-        response = download.request_once(url, {}, started + 0.3)
-        self.assertEqual(response.error, "response too slow")
-        self.assertLess(time.monotonic() - started, 2)
+        # The gzip header announces a file name, so nothing is decoded until the name ends.
+        for encoding, start in (("identity", b"x"), ("gzip", b"\x1f\x8b\x08\x08" + bytes(6))):
+            with self.subTest(encoding):
+                url = self.serve(start, *[b"x"] * 100, pause_seconds=0.05, encoding=encoding)
+                started = time.monotonic()
+                response = download.request_once(url, {}, started + 0.3)
+                self.assertEqual(response.error, "response too slow")
+                self.assertLess(time.monotonic() - started, 2)
+
+    def test_a_compressed_body_is_decoded_within_the_size_limit(self):
+        text = b"synthetic " * 20000
+        for encoding, body in (("gzip", gzip.compress(text)), ("deflate", zlib.compress(text))):
+            with self.subTest(encoding):
+                url = self.serve(body, length=len(body), encoding=encoding)
+                self.assertEqual(download.request_once(url, {}, time.monotonic() + 10).body, text)
+                url = self.serve(body, length=len(body), encoding=encoding)
+                with mock.patch.object(download, "MAX_DOWNLOAD_BYTES", len(text) - 1):
+                    large = download.request_once(url, {}, time.monotonic() + 10)
+                self.assertEqual(large.error, "response too large")
 
     def test_a_body_that_is_too_large_or_cut_short_is_not_kept(self):
         with mock.patch.object(download, "MAX_DOWNLOAD_BYTES", 500):

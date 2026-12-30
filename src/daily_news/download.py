@@ -1,7 +1,9 @@
 """Make one bounded HTTP request. The caller decides whether to try again."""
 
+import io
 import socket
 import time
+from collections.abc import Callable
 from dataclasses import dataclass
 from ipaddress import ip_address
 from urllib.parse import urljoin, urlsplit
@@ -73,17 +75,30 @@ def request_once(url: str, headers: dict[str, str], deadline: float) -> Download
                     temporary=response.status_code in TEMPORARY_STATUSES,
                     retry_after_seconds=int(wait[:9]) if wait.isdecimal() else None,
                 )
-            body = bytearray()
-            # iter_content would wait for a full chunk, so a slow trickle would never reach the deadline.
-            while chunk := response.raw.read1(65536, decode_content=True):
-                body += chunk
-                if len(body) > MAX_DOWNLOAD_BYTES:
-                    return Download(error="response too large")
-                if time.monotonic() > deadline:
-                    return Download(error="response too slow")
-            return Download(bytes(body), content_type=response.headers.get("Content-Type", ""))
+            # iter_content would wait for a full chunk, and decoding on the way for the first decoded byte.
+            # A slow trickle would then never reach the deadline.
+            encoded = _read_body(lambda: response.raw.read1(65536, decode_content=False), deadline)
+            if encoded.error:
+                return encoded
+            encoding = {"Content-Encoding": response.headers.get("Content-Encoding", "")}
+            received = urllib3.HTTPResponse(io.BytesIO(encoded.body), encoding, preload_content=False)
+            decoded = _read_body(lambda: received.read(65536, decode_content=True), deadline)
+            decoded.content_type = response.headers.get("Content-Type", "")
+            return decoded
     except REQUEST_ERRORS as error:
         return _failure(error)
+
+
+def _read_body(read: Callable[[], bytes], deadline: float) -> Download:
+    """Everything `read` gives, piece by piece, within the limits on size and time."""
+    body = bytearray()
+    while chunk := read():
+        body += chunk
+        if len(body) > MAX_DOWNLOAD_BYTES:
+            return Download(error="response too large")
+        if time.monotonic() > deadline:
+            return Download(error="response too slow")
+    return Download(bytes(body))
 
 
 def refuse_address(
