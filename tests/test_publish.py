@@ -135,6 +135,7 @@ class PublishTests(GroupingCase):
         edition_id = self.publish_edition()
         failures = [
             {"login": smtplib.SMTPAuthenticationError(535, OWNER.encode())},
+            {"login": UnicodeEncodeError("ascii", "\u00a0", 0, 1, "ordinal not in range(128)")},
             {"send": smtplib.SMTPRecipientsRefused({OWNER: (550, b"no")})},
             {"send": smtplib.SMTPDataError(552, b"no")},
         ]
@@ -144,7 +145,7 @@ class PublishTests(GroupingCase):
             self.assertNotIn(OWNER, self.errors.getvalue())
         self.gmail.failures = {}
         self.command(publish, "send", edition_id)
-        self.assertEqual(self.outcomes(edition_id), ["rejected"] * 3 + ["accepted"])
+        self.assertEqual(self.outcomes(edition_id), ["rejected"] * 4 + ["accepted"])
         self.assertEqual(len({message["Message-ID"] for message in self.gmail.tried}), 1)
 
     def test_an_uncertain_email_waits_until_it_is_reconciled(self):

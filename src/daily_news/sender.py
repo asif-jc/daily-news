@@ -25,6 +25,6 @@ def send_message(message: EmailMessage, address: str, app_password: str) -> tupl
             outcome = "accepted"  # A connection that fails after this changes nothing.
     except REFUSALS as error:
         return "rejected", type(error).__name__
-    except (smtplib.SMTPException, OSError) as error:
+    except (smtplib.SMTPException, OSError, ValueError) as error:  # A password that is not ASCII is a ValueError.
         return outcome, type(error).__name__
     return outcome, None
