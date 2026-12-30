@@ -20,11 +20,13 @@ Items are done one at a time. The code checks the item ID, the form and the cite
 
 For `fallback` evidence, which is only the source's excerpt, the summary must be an extract: one complete sentence, or consecutive complete sentences, copied from the cited passages. The code compares them before the review, and only whitespace may differ. So a name or role that the excerpt does not have cannot become ready, even when the review would approve it. The code is strict about what is complete:
 
-- An extract ends in a full stop, question mark or exclamation mark, and has no ellipsis. A headline without punctuation cannot be used.
-- The excerpt is split only where a full stop follows a year, a percentage or an uncapitalised word of at least four letters that is no known abbreviation, and a capital follows. Elsewhere, as after "Dr." or "U.S.", the extract has to include the next sentence.
-- An excerpt with quotation marks, or with a colon before a space, is not split at all. It can only be used whole, and only when every quotation is closed.
+- An extract ends in a full stop, question mark or exclamation mark, and has no ellipsis. A headline without punctuation cannot be used, and neither can an excerpt that ends in a bare single digit, as in "rose 2.", which may have lost its decimals.
+- The excerpt is split only where a full stop follows a number, a percentage or an uncapitalised word of at least four letters that is no known abbreviation, and a capital follows. Elsewhere, as after "Dr." or "U.S.", the extract has to include the next sentence.
+- An excerpt with quotation marks, or with a colon before a space, is not split at all. It can only be used whole, and only when every quotation is closed. The apostrophe in "the workers' union" does not count as an unclosed quotation, but the excerpt still stays whole, because the mark could close a quotation that began before it.
 
-This also refuses some fit sentences. The model returns too little text (`unavailable`) when no extract is fit, and a summary that is twice no extract gives `failed`. Summaries of `article` and `direct` evidence are written freely.
+Only the review guards the cases that stay unclear: a possessive that looks like a closing quotation mark, an excerpt that is only a quotation without its speaker, and a long abbreviation that is not in the code's list.
+
+The code also refuses some fit sentences. The model returns too little text (`unavailable`) when no extract is fit, and a summary that is twice no extract gives `failed`. Summaries of `article` and `direct` evidence are written freely.
 
 A new `run` reuses a ready record only for the same item and version of the evidence, with equal model settings, prompts and rules. The rules are the code that decides what the model gets and which answers are accepted. `RULES_VERSION` in `analyse.py` stands for them, so raise it with every change to that code. Every other outcome is tried again. The address of the model server is not one of these settings.
 

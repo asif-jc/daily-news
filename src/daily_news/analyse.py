@@ -143,10 +143,12 @@ def _sentence_ends(words: list[str]) -> set[int]:
     """
     # Letters on both sides make it an apostrophe. An excerpt that took too long to read can still hold "&quot;".
     text = re.sub(r"(?<=[^\W_])['‘’](?=[^\W_])", "", html.unescape(" ".join(words)))
-    outside_quotations = CLOSED_QUOTATION.sub("", text)
+    # A mark left after a word that ends in "s" is taken for the apostrophe of "the workers' union".
+    outside_quotations = re.sub(r"(?<=s)['’](?= )", "", CLOSED_QUOTATION.sub("", text))
     if any(mark in outside_quotations for mark in QUOTATION_MARKS):
         return set()
-    # The speaker of a sentence in a quotation, or after "Synthson said:", can be anywhere else in the excerpt.
+    # The speaker of a sentence in a quotation, or after "Synthson said:", can be anywhere else in the excerpt. That
+    # apostrophe counts here too, because it could close a quotation that began before the excerpt.
     is_one_piece = ": " in text or any(mark in text for mark in QUOTATION_MARKS)
     ends, open_brackets = set(), 0
     for count, (word, following) in enumerate(zip(words, [*words[1:], None]), start=1):
@@ -161,10 +163,9 @@ def _ends_sentence(word: str, following: str | None) -> bool:
     if not match or match[1] in ABBREVIATIONS:
         return False
     last, mark = match.groups()
-    if last.isdigit() and len(last) < 4:  # "2." may have lost its decimals, but a year is clear.
-        return False
     if following is None:
-        return last == "%" or len(last) > 1  # Not an initial, or "U.S."
+        # Not an initial, or "U.S.", and not a bare "2." that may have lost its decimals. "3-2." and "2.4." are clear.
+        return last == "%" or len(last) > 1 or (last.isdigit() and len(re.sub(r"\W", "", word)) > 1)
     # "Will it open? Synthson asked." is one sentence, and any short or capitalised word can be an abbreviation.
     is_plain_word = last == "%" or last.isdigit() or (last.islower() and len(last) >= 4)
     return mark == "." and is_plain_word and following[0].isupper()

@@ -428,9 +428,39 @@ class ExtractTests(unittest.TestCase):
         for summary, text in (
             ("Rain kept falling.", "Rain kept falling. The minister said the bri..."),
             ("It opened in 2026.", "It opened in 2026. More follows"),
+            ("The death toll rose to 1,200.", "The death toll rose to 1,200. More follows"),
+            ("The vote passed 61 to 59.", "The vote passed 61 to 59. More follows"),
+            ("The town built 2.", "The town built 2. More follows"),
         ):
             with self.subTest(text):
                 self.assertTrue(self.accepts(summary, text))
+
+    def test_a_number_can_end_an_excerpt(self):
+        for text in (
+            "The death toll rose to 1,200.",
+            "The council approved a budget of $250,000.",
+            "The country recorded new cases of COVID-19.",
+            "The vote passed 61 to 59.",
+            "The town won 3-2.",
+            "Prices rose 2.4.",
+        ):
+            with self.subTest(text):
+                self.assertTrue(self.accepts(text, text))
+
+    def test_a_plural_possessive_is_no_unclosed_quotation(self):
+        for text in ("The workers' union voted to strike.", "The workers’ union voted to strike."):
+            with self.subTest(text):
+                self.assertTrue(self.accepts(text, text))
+                # The mark could also close a quotation that began before the excerpt.
+                self.assertTrue(self.accepts(f"{text} Work goes on.", f"{text} Work goes on."))
+                self.assertFalse(self.accepts("Work goes on.", f"{text} Work goes on."))
+        for text in (
+            "The workers' union said: 'The plan is safe.",
+            "The workers’ union said: ‘The plan is safe.",
+            "The workers' union said: \"The plan is safe.",
+        ):
+            with self.subTest(text):
+                self.assertFalse(self.accepts(text, text))
 
     def test_an_excerpt_with_a_quotation_can_only_be_used_whole(self):
         for text in (
@@ -473,6 +503,7 @@ class ExtractTests(unittest.TestCase):
             ("The minister said … it opens.", "The minister said … it opens."),
             ("The visitor met Dr.", "The visitor met Dr."),
             ("Prices rose 2.", "Prices rose 2."),
+            ("Prices rose $2.", "Prices rose $2."),
             ("said the bridge will open.", "said the bridge will open."),
             ("Bridge opens in June", "Bridge opens in June"),
             ("rain kept falling.", "Rain kept falling."),
