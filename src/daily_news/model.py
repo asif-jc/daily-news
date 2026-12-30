@@ -35,6 +35,25 @@ class ModelError(RuntimeError):
         self.outcome, self.detail = outcome, detail
 
 
+def request_settings() -> dict:
+    """What every request holds besides its messages. Answers can differ when this does."""
+    model, reasoning_effort = os.environ.get("NEWS_LLM_MODEL"), os.environ.get("NEWS_LLM_REASONING_EFFORT")
+    if not os.environ.get("NEWS_LLM_BASE_URL") or not model:
+        raise ValueError("Set NEWS_LLM_BASE_URL and NEWS_LLM_MODEL in an ignored environment file")
+    return {
+        "model": model,
+        "temperature": 0,
+        "response_format": {"type": "json_object"},
+        "max_tokens": MAX_OUTPUT_TOKENS,
+        # Servers that know no reasoning effort switch reasoning off through the chat template.
+        **(
+            {"reasoning_effort": reasoning_effort}
+            if reasoning_effort
+            else {"chat_template_kwargs": {"enable_thinking": False}}
+        ),
+    }
+
+
 def complete_json(
     dsn: str,
     task: str,
@@ -47,25 +66,11 @@ def complete_json(
     schema: str = DEFAULT_SCHEMA,
 ) -> dict:
     """The model's JSON object, once `validate` accepts it. `validate` refuses one with a ValueError."""
-    base_url, model = os.environ.get("NEWS_LLM_BASE_URL"), os.environ.get("NEWS_LLM_MODEL")
-    if not base_url or not model:
-        raise ValueError("Set NEWS_LLM_BASE_URL and NEWS_LLM_MODEL in an ignored environment file")
+    settings = request_settings()
+    base_url = os.environ["NEWS_LLM_BASE_URL"]
     timeout_seconds = float(os.environ.get("NEWS_LLM_TIMEOUT_SECONDS") or DEFAULT_TIMEOUT_SECONDS)
     queue_seconds = float(os.environ.get("NEWS_LLM_QUEUE_TIMEOUT_SECONDS") or DEFAULT_QUEUE_TIMEOUT_SECONDS)
-    api_key, reasoning_effort = os.environ.get("NEWS_LLM_API_KEY"), os.environ.get("NEWS_LLM_REASONING_EFFORT")
-    payload = {
-        "model": model,
-        "messages": messages,
-        "temperature": 0,
-        "response_format": {"type": "json_object"},
-        "max_tokens": MAX_OUTPUT_TOKENS,
-        # Servers that know no reasoning effort switch reasoning off through the chat template.
-        **(
-            {"reasoning_effort": reasoning_effort}
-            if reasoning_effort
-            else {"chat_template_kwargs": {"enable_thinking": False}}
-        ),
-    }
+    api_key = os.environ.get("NEWS_LLM_API_KEY")
     call_id = uuid.uuid4()
     with connect(dsn, schema) as connection:
         create_tables(connection, schema, "model_attempts")
@@ -86,14 +91,14 @@ def complete_json(
             connection.execute(
                 "INSERT INTO model_attempts (call_id, attempt, task, run_id, item_id, prompt_version, model)"
                 " VALUES (%s, %s, %s, %s, %s, %s, %s)",
-                (call_id, attempt, task, run_id, item_id, prompt_version, model),
+                (call_id, attempt, task, run_id, item_id, prompt_version, settings["model"]),
             )
             started = time.monotonic()
             response = request_once(
                 base_url.rstrip("/") + "/chat/completions",
                 {"Authorization": f"Bearer {api_key}"} if api_key else {},
                 started + timeout_seconds,
-                payload=payload,
+                payload={**settings, "messages": messages},
                 timeout_seconds=(CONNECT_TIMEOUT_SECONDS, timeout_seconds),
             )
             elapsed_ms = milliseconds_since(started)
