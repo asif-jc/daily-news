@@ -1,0 +1,5 @@
+# Template for the retrieval policy. Copy it to .local/ and put the approved publishers there.
+
+# Only these hosts and their subdomains are asked for a page, over https, also after a redirect.
+# An observation that links anywhere else keeps the text its source gave.
+approved_hosts = ["example.com", "example.org"]

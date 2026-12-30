@@ -13,6 +13,8 @@ dependencies = [
   "feedparser==6.0.14",
   "python-dotenv==1.2.4",
   "requests==2.34.2",
+  # Older versions cannot read a response piece by piece within the collector's limits.
+  "urllib3>=2.6.0,<3",
   "psycopg[binary]==3.3.11",
 ]
 
@@ -23,6 +25,7 @@ orchestration = ["dagster==1.13.35"]
 [project.scripts]
 news = "news.cli:main"
 news-collect = "daily_news.collect:main"
+news-retrieve = "daily_news.retrieve:main"
 
 [tool.setuptools.packages.find]
 where = ["src"]
