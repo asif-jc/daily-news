@@ -29,6 +29,16 @@ def create_run(connection: psycopg.Connection, batch_id: str, config: dict) -> s
     )
 
 
+def reference_versions(connection: psycopg.Connection, writing_id: str) -> list[str]:
+    """The committed evidence that holds only the extra pages this writing asked for."""
+    rows = connection.execute(
+        "SELECT evidence_id::text FROM evidence_runs JOIN evidence USING (evidence_id)"
+        " WHERE (config->>'references_for')::uuid = %s ORDER BY version",
+        (writing_id,),
+    )
+    return [row["evidence_id"] for row in rows]
+
+
 def get_run(connection: psycopg.Connection, evidence_id: str) -> dict:
     """The run with its batch and frozen configuration. `schema_version` is empty until it is committed."""
     run = connection.execute(

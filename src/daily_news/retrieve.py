@@ -460,6 +460,7 @@ def retrieve(connection: psycopg.Connection, evidence_id: str) -> dict:
                 # The publisher may not serve the canonical form, so one of the given ones is asked for.
                 urls[page_url] = min(urls.get(page_url, observation["url"]), observation["url"])
         finished = evidence.read_pages(connection, evidence_id)
+        batches.save_reuse(connection, evidence_id, invocation, len(finished))
         fetch_pages(
             connection, run, invocation, {page_url: url for page_url, url in urls.items() if page_url not in finished}
         )
@@ -523,7 +524,8 @@ def main(argv: list[str] | None = None) -> int:
             return 0
         policy = load_policy(arguments.config) if arguments.command == "run" else None
         with batches.connect(dsn, arguments.schema) as connection:
-            batches.create_tables(connection, arguments.schema, "evidence")
+            for component in ("evidence", "reused_work"):
+                batches.create_tables(connection, arguments.schema, component)
             if policy:
                 batches.read_batch(connection, arguments.batch_id)  # Refuses an unfinished or unknown batch.
                 evidence_id = evidence.create_run(connection, arguments.batch_id, policy)

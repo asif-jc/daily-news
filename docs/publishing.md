@@ -14,6 +14,8 @@ news-publish send EDITION_ID
 news-publish received EDITION_ID
 ```
 
+`news-publish resume EDITION_ID` finishes an interrupted publication. It does `verify` and then `send`, and neither repeats what is recorded: an edition that is already public is not downloaded again, and an email that was accepted, or may have been sent, is not sent again. Export and deploy the edition first.
+
 `EDITION_ID` is the writing ID. Each command prints the status of the edition, and `news-publish show EDITION_ID` prints only that. A command ends with code 2 when its step was not done, and can be run again.
 
 | Setting | Holds |
@@ -60,7 +62,7 @@ The recipient is only in the table `deliveries`, in the collector's schema. The 
 ## Test
 
 ```sh
-python -m pytest tests/test_publish.py tests/test_stories.py
+python -m pytest tests/test_publish.py tests/test_stories.py tests/test_recovery.py
 ```
 
 The tests use a fake site and a fake sender. They need the same database as the collector's tests.

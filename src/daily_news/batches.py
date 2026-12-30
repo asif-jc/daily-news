@@ -70,7 +70,8 @@ def get_run(connection: psycopg.Connection, run_id: str) -> dict:
 
 def lock_run(connection: psycopg.Connection, run_id: str) -> None:
     """Held until the connection closes, so a killed process never blocks a resume."""
-    locked = connection.execute("SELECT pg_try_advisory_lock(hashtextextended(%s, 0)) AS locked", (run_id,))
+    same_id = str(uuid.UUID(run_id))  # PostgreSQL finds the run by any spelling of its ID, so all share one lock.
+    locked = connection.execute("SELECT pg_try_advisory_lock(hashtextextended(%s, 0)) AS locked", (same_id,))
     if not locked.fetchone()["locked"]:
         raise ValueError("Another process is working on this run")
 
@@ -81,6 +82,11 @@ def start_invocation(connection: psycopg.Connection, run_id: str) -> int:
         " SELECT %s, coalesce(max(number), 0) + 1 FROM invocations WHERE run_id = %s RETURNING number",
         (run_id, run_id),
     ).fetchone()["number"]
+
+
+def save_reuse(connection: psycopg.Connection, run_id: str, invocation: int, reused: int) -> None:
+    """How many checkpoints this start of a run, of any stage, found saved."""
+    connection.execute("INSERT INTO reused_work VALUES (%s, %s, %s)", (run_id, invocation, reused))
 
 
 def start_attempt(connection: psycopg.Connection, run_id: str, invocation: int, source_id: str) -> int:

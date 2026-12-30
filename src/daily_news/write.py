@@ -180,11 +180,16 @@ def fetch_references(
 ) -> tuple[str | None, list[dict]]:
     """The references that have a text, as sources. A page that the evidence already has is not fetched again.
 
-    Others are saved as a new version of the evidence, retrieved with the approved hosts of the first one.
+    Others are saved as a new version of the evidence, retrieved with the approved hosts of the first one. So a writing
+    that was interrupted after that has them too. A reference that could not be retrieved is tried again.
     """
-    evidence_id, reference_evidence_id = grouping["evidence_id"], None
-    retained = evidence.read_pages(connection, evidence_id)
-    pages = {page_url: {**page, "evidence_id": evidence_id} for page_url, page in retained.items()}
+    evidence_id = grouping["evidence_id"]
+    pages = {
+        page_url: {**page, "evidence_id": retained_id}
+        for retained_id in [*evidence.reference_versions(connection, writing_id), evidence_id]
+        for page_url, page in evidence.read_pages(connection, retained_id).items()
+        if page["text"] or retained_id == evidence_id
+    }
     missing = {canonical_url(link): link for link in links.values() if canonical_url(link) not in pages}
     if missing:
         config = {**evidence.get_run(connection, evidence_id)["config"], "references_for": writing_id}
@@ -195,7 +200,10 @@ def fetch_references(
         for url, page in evidence.read_pages(connection, reference_evidence_id).items():
             pages[url] = {**page, "evidence_id": reference_evidence_id}
     found = [(short_id, pages[canonical_url(link)]) for short_id, link in links.items()]
-    return reference_evidence_id, [
+    # The version that gave a text comes before one that only holds a failed page.
+    by_use = sorted((page for _, page in found), key=lambda page: not page["text"])
+    reference_ids = [page["evidence_id"] for page in by_use if page["evidence_id"] != evidence_id]
+    return next(iter(reference_ids), None), [
         {
             "id": short_id,
             "source": urlsplit(page["final_url"]).hostname,
@@ -417,6 +425,7 @@ def write(dsn: str, connection: psycopg.Connection, schema: str, writing_id: str
         _, reports = read_reports(dsn, schema, grouping["analysis_id"])
         selected = {event["number"]: event for event in grouping["events"] if event["outcome"] == "selected"}
         finished = {story["number"] for story in stories.read_stories(connection, writing_id)}
+        batches.save_reuse(connection, writing_id, invocation, len(finished))
 
         def answerer(event: dict) -> Callable:
             def ask_task(task: str, request: dict, validate: Callable) -> dict:
@@ -545,7 +554,7 @@ def main(argv: list[str] | None = None) -> int:
             print(json.dumps(stories.open_edition(dsn, arguments.writing_id, arguments.schema), indent=2))
             return 0
         with batches.connect(dsn, arguments.schema) as connection:
-            for component in ("stories", "model_attempts", "model_queue"):
+            for component in ("stories", "model_attempts", "model_queue", "reused_work"):
                 batches.create_tables(connection, arguments.schema, component)
             if arguments.command == "compare":
                 print(json.dumps(compare(connection, arguments.baseline_id, arguments.candidate_id), indent=2))

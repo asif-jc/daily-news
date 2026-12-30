@@ -168,6 +168,7 @@ def collect(connection: psycopg.Connection, run_id: str) -> dict:
     if not run["status"]:
         invocation = batches.start_invocation(connection, run_id)
         finished = batches.finished_sources(connection, run["batch_id"])
+        batches.save_reuse(connection, run_id, invocation, len(finished))
         for source in run["config"]["sources"]:
             if source["enabled"] and source["id"] not in finished:
                 collect_source(connection, run, invocation, source)
@@ -245,7 +246,8 @@ def main(argv: list[str] | None = None) -> int:
             return 0
         config = load_config(arguments.config) if arguments.command == "run" else None
         with batches.connect(dsn, arguments.schema) as connection:
-            batches.create_tables(connection, arguments.schema)
+            for component in ("batches", "reused_work"):
+                batches.create_tables(connection, arguments.schema, component)
             if config:
                 window_end = arguments.window_end or datetime.now(timezone.utc)
                 run_id = batches.create_run(connection, config, window_end)
