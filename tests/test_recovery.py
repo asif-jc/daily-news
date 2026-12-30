@@ -1,20 +1,29 @@
-"""Interruptions of every stage, and what a later process reads about them: checkpoints, attempts and identities."""
+"""Interruptions of every stage and of the morning workflow, and what a later process and a reader see of them."""
 
+import asyncio
+import contextlib
+import io
 import json
 import os
 import smtplib
+from datetime import date, datetime, time, timedelta, timezone
+from email.utils import format_datetime
 from unittest import mock
 
 import requests
+from prefect.client.orchestration import get_client
+from prefect.client.schemas.actions import WorkPoolCreate
+from prefect.server.schemas.schedules import CronSchedule
+from prefect.testing.utilities import prefect_test_harness
 
-from daily_news import analyse, batches, group, publish, retrieve, timeline, write
+from daily_news import analyse, batches, freshness, group, morning, publish, retrieve, timeline, write
 from daily_news.model import prompt_version
 from tests import test_records
 from tests.collector_fixture import WINDOW_END
 from tests.publishing_fixture import SETTINGS, FakeGmail, deploy, release_files
 from tests.test_events import PROFILE, GroupingCase
 from tests.test_records import CLAIM
-from tests.test_retrieval import SITE, page
+from tests.test_retrieval import SITE, feed, page
 from tests.test_stories import CANDIDATE, WritingModel, first_words
 
 setUpModule, tearDownModule = test_records.setUpModule, test_records.tearDownModule
@@ -340,3 +349,259 @@ class ReplayTests(RecoveryCase):
 
         self.assertEqual(self.command(write, "show", edition_id), edition)
         self.assertEqual(self.timeline(edition_id)[0], stages)
+
+
+class FakeGitHub:
+    """The issues of the repository, in place of requests.Session."""
+
+    def __init__(self):
+        self.issues, self.headers = [], {}
+
+    def respond(self, content=None):
+        return mock.Mock(json=lambda: content)
+
+    def get(self, url, params, timeout):
+        return self.respond([issue for issue in self.issues if issue["state"] == params["state"]])
+
+    def post(self, url, json, timeout):
+        self.issues.append({**json, "number": len(self.issues) + 1, "state": "open"})
+        return self.respond()
+
+    def patch(self, url, json, timeout):
+        self.issues[int(url.rsplit("/", 1)[1]) - 1].update(json)
+        return self.respond()
+
+
+class MorningCase(RecoveryCase):
+    """The workflow as Prefect runs it, against a Prefect server of its own."""
+
+    @classmethod
+    def setUpClass(cls):
+        super().setUpClass()
+        private = {"DO_NOT_TRACK": "1", "PREFECT_SERVER_ANALYTICS_ENABLED": "false"}
+        cls.enterClassContext(mock.patch.dict(os.environ, private))
+        cls.enterClassContext(prefect_test_harness(server_startup_timeout=120))
+
+    def setUp(self):
+        super().setUp()
+        self.due = freshness.latest(3, datetime.now(timezone.utc))
+        folder = self.operator.folder / ".local"
+        folder.mkdir()
+        (folder / "collector.toml").write_text(
+            f'[[sources]]\nid = "items"\nroute = "rss"\nurl = "{SITE}/items.xml"\n'
+        )
+        (self.operator.folder / "evidence.toml").rename(folder / "evidence.toml")
+        (folder / "history.json").write_text('{"stories": []}')
+        published = format_datetime(self.due.astimezone(timezone.utc) - timedelta(hours=1), usegmt=True)
+        items = feed([(f"{SITE}/0", "The council of Mockhaven approved its budget.")])
+        self.items = [(200, items.replace(b"Mon, 09 Mar 2026 10:00:00 GMT", published.encode()), {})]
+        self.model.answers.update({f"{SITE}/items.xml": self.items, f"{SITE}/0": [(404, b"", {})]})
+
+    def run_morning(self, stopped_by=None):
+        with contextlib.chdir(self.operator.folder), contextlib.redirect_stdout(io.StringIO()):
+            if stopped_by:
+                with self.assertRaises(stopped_by):
+                    morning.publish_morning(self.operator.schema)
+            else:
+                morning.publish_morning(self.operator.schema)
+        return self.command(timeline, str(self.due.date()))
+
+    def deploy_the_export(self):
+        (folder,) = (self.operator.folder / publish.RELEASE_FOLDER).iterdir()
+        deploy(self, release_files(self, folder.name))
+
+    def alerts(self):
+        return [message["Subject"] for message in self.gmail.taken if "stopped" in message["Subject"]]
+
+
+class ScheduleTests(MorningCase):
+    def test_one_inactive_run_is_due_at_three_on_each_date_across_daylight_saving_changes(self):
+        async def read_deployment():
+            async with get_client() as client:
+                (deployment,) = await client.read_deployments()
+                return deployment
+
+        async def create_pool():
+            async with get_client() as client:
+                await client.create_work_pool(WorkPoolCreate(name="private", type="process"))
+
+        asyncio.run(create_pool())
+        with contextlib.chdir(self.operator.folder), mock.patch.dict(os.environ, {"NEWS_WORK_POOL": "private"}):
+            morning.main()
+            here = os.getcwd()
+        deployment = asyncio.run(read_deployment())
+        self.assertEqual(deployment.entrypoint, "daily_news.morning.publish_morning")
+        self.assertEqual(deployment.job_variables, {"working_dir": here})
+        self.assertEqual(deployment.global_concurrency_limit.limit, 1)
+        (schedule,) = deployment.schedules
+        self.assertFalse(schedule.active)
+
+        # In Auckland clocks go back on 5 April 2026, and forward on 27 September.
+        for first, hours in ((date(2026, 4, 3), [24, 25, 24]), (date(2026, 9, 25), [24, 23, 24])):
+            with self.subTest(first):
+                start = datetime.combine(first, time(0), freshness.HOME_ZONE)
+                dates = asyncio.run(CronSchedule(**schedule.schedule.model_dump()).get_dates(n=4, start=start))
+                moments = [datetime.fromtimestamp(moment.timestamp(), timezone.utc) for moment in dates]
+                gaps = [(later - moment).total_seconds() / 3600 for moment, later in zip(moments, moments[1:])]
+                self.assertEqual(gaps, hours)
+                for days, moment in enumerate(moments):
+                    # However late it starts, it is the edition of the same date and time.
+                    for late in (timedelta(), timedelta(minutes=50), timedelta(hours=22, minutes=59)):
+                        due = freshness.latest(3, moment + late)
+                        self.assertEqual((due, due.date(), due.hour), (moment, first + timedelta(days=days), 3))
+                    self.assertEqual(
+                        freshness.latest(3, moment - timedelta(seconds=1)).date(), first + timedelta(days=days - 1)
+                    )
+
+    def test_a_late_start_is_told_apart_from_slow_processing(self):
+        self.command(timeline, "2026-04-05", exit_code=2)  # Creates the tables.
+        pinned = (
+            # The mornings after the clocks changed were due at 15:00 and at 14:00 UTC.
+            ("2026-04-05", "2026-04-04 17:30+00", "2026-04-04 17:40+00", 9000, 600),
+            ("2026-09-27", "2026-09-26 14:00+00", "2026-09-26 16:40+00", 0, 9600),
+        )
+        for name, started, finished, delay, processing in pinned:
+            with self.subTest(name):
+                scheduled = freshness.latest(3, datetime.fromisoformat(started))
+                self.rows(
+                    "INSERT INTO morning_attempts (morning, scheduled_at, flow_run_id, stage, started_at, finished_at,"
+                    " error) VALUES (%s, %s, gen_random_uuid(), 'collection', %s, %s, 'x') RETURNING attempt_id",
+                    scheduled.date(), scheduled, started, finished,
+                )
+                found = self.command(timeline, name)["morning"]
+                self.assertEqual((found["start_delay_seconds"], found["processing_seconds"]), (delay, processing))
+
+    def test_a_late_run_of_an_earlier_morning_does_not_replace_the_current_one(self):
+        yesterday = mock.Mock(scheduled_start_time=self.due - timedelta(days=1))
+        with mock.patch.object(morning, "flow_run", yesterday):
+            with self.assertRaisesRegex(ValueError, "is over"):
+                morning.publish_morning(self.operator.schema)
+        self.assertEqual(self.model.requested, [])
+
+
+class DeliveryDrills(MorningCase):
+    def setUp(self):
+        super().setUp()
+        self.github = FakeGitHub()
+        settings = {"GITHUB_TOKEN": "synthetic", "GITHUB_REPOSITORY": "owner/news"}
+        for patch in (mock.patch.object(requests, "Session", lambda: self.github), mock.patch.dict(os.environ, settings)):
+            patch.start()
+            self.addCleanup(patch.stop)
+
+    def check_freshness(self):
+        with contextlib.redirect_stdout(io.StringIO()):
+            return freshness.main(["--site-url", SITE])
+
+    def test_each_failure_shows_its_stage_and_checkpoint_until_a_verified_delivery_clears_the_alert(self):
+        # The source is down, twice.
+        self.model.answers[f"{SITE}/items.xml"] = [(503, b"", {})]
+        for _ in range(2):
+            found = self.run_morning(ValueError)["morning"]
+            self.assertEqual((found["failed_stage"], found["last_checkpoint"]["stage"]), ("collection",) * 2)
+            self.assertEqual(self.check_freshness(), 1)
+        self.assertEqual(len(found["attempts"]), 6)
+        self.assertEqual(self.alerts(), [f"Daily News stopped at collection, {self.due.date()}"])
+        self.assertEqual([issue["state"] for issue in self.github.issues], ["open"])
+
+        # The worker dies during the analysis.
+        self.model.answers[f"{SITE}/items.xml"] = self.items
+        self.model.drafts = {"Mockhaven": [SystemExit()]}
+        found = self.run_morning(SystemExit)
+        self.assertEqual(found["morning"]["failed_stage"], "analysis")
+        self.assertIsNone(found["morning"]["attempts"][-1]["error"])
+        self.assertEqual(found["morning"]["last_checkpoint"]["stage"], "retrieval")
+        self.assertIsNotNone(found["morning"]["last_checkpoint"]["committed_at"])
+        interrupted_id = found["morning"]["attempts"][-1]["run_id"]
+
+        # Pages serves something else than what was exported.
+        for _ in range(2):
+            found = self.run_morning(ValueError)["morning"]
+            self.assertEqual((found["failed_stage"], found["last_checkpoint"]["stage"]), ("publication", "writing"))
+            self.assertIn("Pages does not serve", found["attempts"][-1]["error"])
+        self.deploy_the_export()
+        self.model.answers[f"{SITE}/index.html"] = [(200, b"another page", {})]
+        self.assertEqual(self.check_freshness(), 1)
+        self.assertEqual(len(self.alerts()), 2)
+        self.assertEqual([issue["state"] for issue in self.github.issues], ["open"])
+
+        self.deploy_the_export()
+        found = self.run_morning()
+        self.assertIsNone(found["morning"]["failed_stage"])
+        self.assertIsNotNone(found["morning"]["delivered_at"])
+        self.assertEqual(found["stages"][2]["run_id"], interrupted_id)
+        self.assertEqual(self.check_freshness(), 0)
+        self.assertEqual([issue["state"] for issue in self.github.issues], ["closed"])
+
+        # Another run of the same morning has nothing left to do.
+        self.assertEqual(self.run_morning()["morning"], found["morning"])
+        self.assertEqual(len(self.gmail.taken), 3)
+
+    def test_a_missed_morning_is_found_without_the_worker_or_its_database(self):
+        self.run_morning(ValueError)
+        self.deploy_the_export()
+        with mock.patch.dict(os.environ, {"NEWS_DATABASE_URL": ""}):
+            today = datetime.combine(self.due.date(), time(7), freshness.HOME_ZONE)
+            tomorrow = datetime.combine(self.due.date() + timedelta(days=1), time(6, 59), freshness.HOME_ZONE)
+            now = max(today, datetime.now(timezone.utc))
+            self.assertTrue(freshness.check_edition(SITE, now)["healthy"])
+            self.assertTrue(freshness.check_edition(SITE, tomorrow)["healthy"])
+            missed = freshness.check_edition(SITE, tomorrow + timedelta(minutes=1))
+        self.assertFalse(missed["healthy"])
+        self.assertIn("does not serve the edition of", missed["problem"])
+
+    def test_a_second_run_is_refused_while_one_is_working(self):
+        refused = []
+
+        def compete(question, prompt):
+            with self.assertRaisesRegex(ValueError, "Another process"):
+                morning.publish_morning(self.operator.schema)
+            refused.append(1)
+            return first_words(question)
+
+        self.model.write = compete
+        self.run_morning(ValueError)
+        self.assertEqual(refused, [1])
+
+
+class TimelineTests(MorningCase):
+    def test_the_morning_reconciles_with_the_retained_stage_and_publication_records(self):
+        answers = [requests.ConnectionError()] * 3  # As often as one request is tried.
+        self.model.write = lambda question, prompt: answers.pop() if answers else first_words(question)
+        verify = publish.verify
+
+        def deployed(connection, edition_id):
+            self.deploy_the_export()
+            verify(connection, edition_id)
+
+        with mock.patch.object(publish, "verify", deployed):
+            found = self.run_morning()
+        report, stages = found["morning"], found["stages"]
+        (run,) = {attempt["flow_run_id"] for attempt in report["attempts"]}
+        self.assertTrue(run)
+        self.assertEqual(
+            [attempt["stage"] for attempt in report["attempts"]],
+            [*CHECKPOINTS, "writing", "export", "publication"],
+        )
+        self.assertEqual(report["retries"], 1)
+        self.assertIn("transport: ConnectionError", stages[-1]["starts"][0]["attempts"])
+        self.assertEqual([start["reused"] for start in stages[-1]["starts"]], [0, 0])
+        for stage in stages:
+            own = [attempt for attempt in report["attempts"] if attempt["stage"] == stage["stage"]]
+            self.assertEqual({attempt["run_id"] for attempt in own}, {stage["run_id"]})
+            self.assertEqual(len(own), len(stage["starts"]))
+            for attempt, start in zip(own, stage["starts"]):
+                self.assertLessEqual(attempt["started_at"], start["started_at"])
+                self.assertGreaterEqual(attempt["elapsed_seconds"], start["elapsed_seconds"] or 0)
+
+        (release,) = self.rows("SELECT edition_id::text, verified_at FROM releases")
+        self.assertEqual(release["edition_id"], stages[-1]["run_id"])
+        self.assertEqual(datetime.fromisoformat(report["delivered_at"]), release["verified_at"])
+        self.assertAlmostEqual(report["elapsed_seconds"], (release["verified_at"] - self.due).total_seconds())
+        self.assertAlmostEqual(
+            report["elapsed_seconds"],
+            report["start_delay_seconds"] + report["processing_seconds"] + report["waiting_seconds"],
+        )
+        worked = sum(attempt["elapsed_seconds"] for attempt in report["attempts"][:-1])
+        self.assertGreater(report["processing_seconds"], worked)
+        self.assertLess(report["processing_seconds"], worked + report["attempts"][-1]["elapsed_seconds"])
+        self.assertGreater(report["waiting_seconds"], 0)

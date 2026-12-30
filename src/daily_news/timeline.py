@@ -1,12 +1,13 @@
 """Show how one run came about: the frozen inputs, starts, attempts and checkpoints of its stage and every earlier one.
 
-Usage: news-timeline ID
+Usage: news-timeline ID | news-timeline YYYY-MM-DD
 """
 
 import argparse
 import json
 import uuid
 from collections import Counter
+from datetime import date, datetime, timedelta
 
 import psycopg
 
@@ -15,6 +16,7 @@ from .shared import run_command, sha256
 
 COMPONENTS = (
     "batches", "evidence", "records", "events", "stories", "model_attempts", "model_queue", "reused_work", "releases",
+    "morning_attempts",
 )
 # A call that got no turn has no request, so its wait stands for it.
 MODEL_ATTEMPTS = """
@@ -121,18 +123,75 @@ def read_stage(connection: psycopg.Connection, name: str, run: dict) -> dict:
     }
 
 
+def read_morning(connection: psycopg.Connection, morning: date) -> dict:
+    """The timeline of the edition of this morning, and `morning`: how the workflow brought it to its readers."""
+    attempts = connection.execute(
+        "SELECT * FROM morning_attempts WHERE morning = %s ORDER BY attempt_id", (morning,)
+    ).fetchall()
+    if not attempts:
+        raise ValueError("No edition was started on this morning")
+    run_ids = [attempt["run_id"] for attempt in attempts if attempt["run_id"]]
+    found = read_timeline(connection, run_ids[-1]) if run_ids else {"stages": [], "publication": None}
+    checkpoints = [
+        {name: stage[name] for name in ("stage", "run_id", "checkpoints", "committed_at")}
+        for stage in found["stages"] if stage["checkpoints"]
+    ]
+    scheduled_at, started_at, last = attempts[0]["scheduled_at"], attempts[0]["started_at"], attempts[-1]
+    delivery = found["publication"] and found["publication"]["verified_at"]
+    delivered_at = delivery and datetime.fromisoformat(delivery)
+    # An interrupted attempt has no end, so its time counts as waiting. So does the email, which follows delivery.
+    processing = sum(
+        (
+            min(attempt["finished_at"], delivered_at or attempt["finished_at"]) - attempt["started_at"]
+            for attempt in attempts
+            if attempt["finished_at"] and (not delivered_at or attempt["started_at"] < delivered_at)
+        ),
+        timedelta(),
+    )
+    return {
+        **found,
+        "morning": {
+            "scheduled_at": batches.utc(scheduled_at),
+            "started_at": batches.utc(started_at),
+            "delivered_at": delivery,
+            "failed_stage": last["stage"] if last["error"] or not last["finished_at"] else None,
+            "last_checkpoint": checkpoints[-1] if checkpoints else None,
+            "start_delay_seconds": (started_at - scheduled_at).total_seconds(),
+            "processing_seconds": processing.total_seconds(),
+            "waiting_seconds": delivered_at and (delivered_at - started_at - processing).total_seconds(),
+            "elapsed_seconds": delivered_at and (delivered_at - scheduled_at).total_seconds(),
+            "retries": len(attempts) - len({attempt["stage"] for attempt in attempts}),
+            "attempts": [
+                {
+                    **{name: attempt[name] for name in ("stage", "error")},
+                    **{name: attempt[name] and str(attempt[name]) for name in ("run_id", "flow_run_id")},
+                    **{name: attempt[name] and batches.utc(attempt[name]) for name in ("started_at", "alerted_at")},
+                    "elapsed_seconds": attempt["finished_at"]
+                    and (attempt["finished_at"] - attempt["started_at"]).total_seconds(),
+                }
+                for attempt in attempts
+            ],
+        },
+    }
+
+
+def _id_or_morning(value: str) -> uuid.UUID | date:
+    return date.fromisoformat(value) if len(value) == len("2026-01-01") else uuid.UUID(value)
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Show what was reused and rerun on the way to one run or edition.")
     parser.add_argument("--env-file", default=".env", help="ignored file that sets NEWS_DATABASE_URL")
     parser.add_argument("--schema", default=batches.DEFAULT_SCHEMA, help="collector, or a test_ schema")
-    parser.add_argument("id", type=uuid.UUID, help="the ID of a run of any stage, a batch or an edition")
+    parser.add_argument("id", type=_id_or_morning, help="the ID of a run, a batch or an edition, or a date")
     arguments = parser.parse_args(argv)
 
     def work(dsn: str) -> int:
         with batches.connect(dsn, arguments.schema) as connection:
             for component in COMPONENTS:
                 batches.create_tables(connection, arguments.schema, component)
-            print(json.dumps(read_timeline(connection, arguments.id), indent=2))
+            read = read_morning if isinstance(arguments.id, date) else read_timeline
+            print(json.dumps(read(connection, arguments.id), indent=2))
         return 0
 
     return run_command("Timeline", arguments.env_file, work)
