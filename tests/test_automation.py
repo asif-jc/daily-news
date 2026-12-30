@@ -1,5 +1,6 @@
 """Exercise automatic publication with real Git repositories and retained attempt state."""
 
+import hashlib
 import json
 import subprocess
 import tempfile
@@ -9,6 +10,9 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from unittest.mock import patch
 
+from daily_news.freshness import latest
+from daily_news.pages import deploy_release
+from news.publication import verify_release_directory
 from news.automation import prepare_checkout, publish_export, publication_age, publication_checkout, refresh
 
 
@@ -49,6 +53,80 @@ class AutomaticPublicationTests(unittest.TestCase):
             'generated_at': (generated or datetime.now(timezone.utc)).isoformat(),
         }))
         return site
+
+    def replacement_export(self, edition_id, cutoff):
+        source = self.root / edition_id
+        page = f"archive/{edition_id}.html"
+        files = {"index.html": b"An approved replacement edition.", page: b"An archive edition."}
+        for name, data in files.items():
+            path = source / name
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_bytes(data)
+        manifest = {
+            "schema_version": 1, "edition_id": edition_id, "cutoff_at": cutoff.isoformat(),
+            "generated_at": datetime.now(timezone.utc).isoformat(), "stories": 1,
+            "files": {name: hashlib.sha256(data).hexdigest() for name, data in files.items()},
+        }
+        (source / "release.json").write_text(json.dumps(manifest))
+        return source
+
+    def test_replacement_push_survives_a_concurrent_commit_and_is_idempotent(self):
+        cutoff = latest(3, datetime.now(timezone.utc))
+        site = self.repo / "site"
+        paths = {"index.html": b"Old front page", f"archive/{self.run}.html": b"Old edition",
+                 "assets/dunder_park.jpg": b"Retained linked asset"}
+        for path, content in paths.items():
+            output = site / path
+            output.parent.mkdir(parents=True, exist_ok=True)
+            output.write_bytes(content)
+        legacy = {"schema_version": 1, "run_id": self.run, "stories": 1,
+                  "generated_at": (cutoff - timedelta(hours=12)).isoformat(),
+                  "files": {name: hashlib.sha256(data).hexdigest() for name, data in paths.items()}}
+        (site / "release.json").write_text(json.dumps(legacy))
+        git(self.repo, "add", "site")
+        git(self.repo, "commit", "-qm", "Retain the legacy release")
+        git(self.repo, "push", "-q", "origin", "main")
+
+        edition = str(uuid.uuid4())
+        source = self.replacement_export(edition, cutoff)
+        validate = verify_release_directory(source)
+        self.assertEqual(validate["edition_id"], edition)
+        from daily_news import pages
+        real_git = pages.git
+
+        def concurrent_push(checkout, *args):
+            if args[0] == "push":
+                (self.repo / "README.md").write_text("A concurrent reviewed update.\n")
+                git(self.repo, "add", "README.md")
+                git(self.repo, "commit", "-qm", "Reviewed update")
+                git(self.repo, "push", "-q", "origin", "main")
+            return real_git(checkout, *args)
+
+        with patch.object(pages, "scan_export"):
+            with patch.object(pages, "git", side_effect=concurrent_push):
+                with self.assertRaisesRegex(ValueError, "Retry the same edition"):
+                    deploy_release(self.repo, source, edition, self.root / "scans")
+            self.assertIn("concurrent reviewed", git(self.remote, "show", "main:README.md"))
+            commit, hashes = deploy_release(self.repo, source, edition, self.root / "scans")
+            self.assertEqual(deploy_release(self.repo, source, edition, self.root / "scans"), (commit, hashes))
+            self.assertEqual(commit, git(self.remote, "rev-parse", "main"))
+            self.assertIn(f"archive/{self.run}.html", hashes)
+            self.assertIn("assets/dunder_park.jpg", hashes)
+            self.assertEqual(git(self.remote, "show", "main:README.md"), "A concurrent reviewed update.")
+            different = str(uuid.uuid4())
+            with self.assertRaisesRegex(ValueError, "current or a newer"):
+                deploy_release(self.repo, self.replacement_export(different, cutoff), different, self.root / "scans")
+
+    def test_replacement_validator_refuses_changed_and_unlisted_files(self):
+        edition = str(uuid.uuid4())
+        source = self.replacement_export(edition, latest(3, datetime.now(timezone.utc)))
+        (source / "private.json").write_text("{}")
+        with self.assertRaisesRegex(ValueError, "Unexpected files"):
+            verify_release_directory(source)
+        (source / "private.json").unlink()
+        (source / "index.html").write_text("Changed.")
+        with self.assertRaisesRegex(ValueError, "hash mismatch"):
+            verify_release_directory(source)
 
     def test_publish_is_site_only_and_retries_same_commit(self):
         self.export()

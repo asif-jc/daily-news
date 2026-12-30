@@ -3,6 +3,7 @@
 import argparse
 import json
 import os
+from datetime import datetime, timezone
 
 import requests
 
@@ -18,6 +19,9 @@ ISSUE_MARKER = '<!-- daily-news-freshness -->'
 def check_publication(site_url):
     try:
         manifest = validate_manifest(json.loads(fetch_public_file(site_url.rstrip('/') + '/release.json')))
+        if "edition_id" in manifest:
+            from daily_news.freshness import check_edition
+            return check_edition(site_url, datetime.now(timezone.utc))
         age = publication_age(manifest)
         return {'healthy': True, 'age_hours': round(age, 2), 'run_id': manifest['run_id']}
     except Exception as error:

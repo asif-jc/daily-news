@@ -10,7 +10,7 @@ import os
 import re
 import uuid
 from collections.abc import Callable
-from datetime import date, datetime, timezone
+from datetime import date, datetime, timedelta, timezone
 from email.message import EmailMessage
 from pathlib import Path
 
@@ -27,6 +27,7 @@ from . import analyse, batches, collect, group, publish, records, retrieve, time
 from .freshness import START_HOUR, latest
 from .render import HOME_ZONE
 from .sender import send_message
+from .stories import read_edition
 
 # A stage that is run gets the ID of the one before it. Exporting and publishing both get that of the edition.
 STAGES = {
@@ -39,6 +40,7 @@ STAGES = {
     ),
     "writing": (write, "run"),
     "export": (publish, "export"),
+    "deployment": (publish, "deploy"),
     "publication": (publish, "resume"),
 }
 
@@ -112,6 +114,29 @@ def run_stage(database: MorningDatabase, scheduled_at: datetime, stage: str, inp
     return str(batches.get_run(database.connect(), run_id)["batch_id"]) if stage == "collection" else run_id
 
 
+def publication_history(connection: psycopg.Connection, scheduled_at: datetime) -> Path:
+    """Combine the legacy seed with replacement editions that Pages served."""
+    seed = Path(".local/history.json")
+    since = scheduled_at - timedelta(days=60)
+    history = {}
+    if seed.exists() and seed.stat().st_mtime >= since.timestamp():
+        history = {story["event_id"]: story for story in group.load_history(seed)}
+    editions = connection.execute(
+        "SELECT edition_id FROM releases WHERE verified_at >= %s AND verified_at < %s ORDER BY verified_at",
+        (since, scheduled_at),
+    )
+    for edition in editions:
+        for story in read_edition(connection, str(edition["edition_id"]))["stories"]:
+            lead = next(section["text"] for section in story["sections"] if section["name"] == "lead")
+            history[story["event_id"]] = {
+                "event_id": story["event_id"], "title": story["title"], "summary": lead, "sources": story["sources"],
+            }
+    path = Path(".local/morning-history.json")
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps({"stories": list(history.values())}, ensure_ascii=False))
+    return path
+
+
 def attempt_stage(
     database: MorningDatabase, scheduled_at: datetime, stage: str, input_id: str | None, last_id: str | None
 ) -> str:
@@ -125,6 +150,8 @@ def attempt_stage(
         last_id = None  # Its failed records are kept, so resuming it would not ask the model again.
     if last_id and command == "run":
         command, input_id, options = "resume", last_id, []
+    if stage == "grouping" and command == "run" and os.environ.get("NEWS_DEPLOY_PAGES") == "1":
+        options[-1] = str(publication_history(connection, scheduled_at))
     attempt_id = connection.execute(
         "INSERT INTO morning_attempts (morning, scheduled_at, flow_run_id, stage, run_id)"
         " VALUES (%s, %s, %s, %s, %s) RETURNING attempt_id",
@@ -173,6 +200,8 @@ def publish_morning(database_schema: str = batches.DEFAULT_SCHEMA) -> None:
             batches.create_tables(database.connection, database_schema, component)
         input_id = None
         for stage in STAGES:
+            if stage == "deployment" and os.environ.get("NEWS_DEPLOY_PAGES") != "1":
+                continue
             try:
                 input_id = run_stage(database, scheduled_at, stage, input_id)
             except Exception:
