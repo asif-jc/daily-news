@@ -42,6 +42,7 @@ ARTICLE_SELECTORS = ("article", ".article-content" + WHOLE, ".post-content" + WH
 PAGE_FURNITURE = "script, style, nav, header, footer, aside, form, iframe"
 TEXT_BLOCKS = ("p", "li", "h2", "h3", "h4", "blockquote", "pre", "table")
 BLOCKED_PAGE_PHRASES = ("access denied", "enable javascript", "verify you are human")
+LATIN_1 = ("iso-8859-1", "iso8859-1", "iso_8859-1", "latin-1", "latin1")
 DECLARED_CHARSET = re.compile(r"""charset\s*=\s*["']?([^\s"';,]+)""", re.IGNORECASE)
 TRACKING_PARAMETER = re.compile(r"utm_.*|fbclid|gclid|at_medium|at_campaign", re.IGNORECASE)
 REPORT_FOLDER = Path(".local/evidence")
@@ -189,8 +190,18 @@ def _encoding(response: Download) -> str | None:
     _, byte_order_mark = EncodingDetector.strip_byte_order_mark(response.body)
     declared = DECLARED_CHARSET.search(response.content_type)
     charset = declared[1].lower() if declared and not _is_punycode(declared[1]) else None
-    # On the web this name means windows-1252, which also has the curly quotes.
-    return byte_order_mark or ("windows-1252" if charset == "iso-8859-1" else charset)
+    in_meta_tag = EncodingDetector.find_declared_encoding(response.body, is_html=True)
+    if in_meta_tag in LATIN_1 and not _can_decode(response.body, charset):
+        charset = in_meta_tag
+    # On the web these names mean windows-1252, which also has the curly quotes.
+    return byte_order_mark or ("windows-1252" if charset in LATIN_1 else charset)
+
+
+def _can_decode(body: bytes, charset: str | None) -> bool:
+    try:
+        return charset is not None and body.decode(charset) is not None
+    except (LookupError, ValueError):
+        return False
 
 
 def _slow_charset(body: bytes) -> list[str]:
