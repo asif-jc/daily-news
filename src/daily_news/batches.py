@@ -70,7 +70,8 @@ def get_run(connection: psycopg.Connection, run_id: str) -> dict:
 
 def lock_run(connection: psycopg.Connection, run_id: str) -> None:
     """Held until the connection closes, so a killed process never blocks a resume."""
-    locked = connection.execute("SELECT pg_try_advisory_lock(hashtextextended(%s, 0)) AS locked", (run_id,))
+    same_id = str(uuid.UUID(run_id))  # PostgreSQL finds the run by any spelling of its ID, so all share one lock.
+    locked = connection.execute("SELECT pg_try_advisory_lock(hashtextextended(%s, 0)) AS locked", (same_id,))
     if not locked.fetchone()["locked"]:
         raise ValueError("Another process is working on this run")
 
