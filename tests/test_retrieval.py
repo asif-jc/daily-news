@@ -351,14 +351,21 @@ class RetrievalTests(unittest.TestCase):
 
 
 class ArticleTests(unittest.TestCase):
-    def test_a_deeply_nested_page_is_read_in_time_and_each_block_once(self):
+    def test_a_nested_page_gives_each_block_once(self):
         nested = b"<blockquote><p>outer</p><ul><li>inner</li></ul></blockquote><p>next</p>"
-        started = time.monotonic()
-        text, error = retrieve.read_article(download.Download(nested + b"<div><p>x</p>" * 8000))
-        self.assertLess(time.monotonic() - started, 8)  # It took 27 seconds with a walk up from each block.
+        text, error = retrieve.read_article(download.Download(nested + b"<div><p>x</p>\n" * 1000))
         self.assertIsNone(error)
-        self.assertEqual(text, "outer inner\nnext" + "\nx" * 8000)
+        self.assertEqual(text, "outer inner\nnext" + "\nx" * 1000)
 
+    def test_a_page_nested_too_deeply_is_refused_in_time(self):
+        for content_type in ("", "text/html; charset=no-such-set"):
+            with self.subTest(content_type):
+                response = download.Download(b"<div><p>x</p>\n" * 40_000, content_type=content_type)
+                started = time.monotonic()
+                self.assertEqual(
+                    retrieve.read_article(response), (None, "the page could not be read: NestedTooDeeply")
+                )
+                self.assertLess(time.monotonic() - started, 5)  # Reading it to the end took 20 seconds.
 
     def test_the_declared_character_set_is_used(self):
         russian, quoted = "Синтетический совет собрался. " * 10, "The council\u2019s \u201cplan\u201d is ready. " * 10

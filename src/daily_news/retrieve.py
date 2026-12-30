@@ -33,6 +33,8 @@ MAX_HOSTS_AT_ONCE = 8
 MAX_REQUESTS_PER_HOST = 2
 # For one page, with its redirects, retries and waits. A request that is stuck ends by its own timeout.
 MAX_PAGE_SECONDS = 60
+# The parser's work for each piece of text grows with the tags open around it. One that is never closed stays open.
+MAX_OPEN_TAGS = 2000
 MIN_ARTICLE_CHARACTERS = 200
 ARTICLE_SELECTORS = ("article", ".article-content", ".post-content", ".story-body", "main")
 PAGE_FURNITURE = "script, style, nav, header, footer, aside, form, iframe"
@@ -133,12 +135,23 @@ def _follow(
     return Download(error="too many redirects"), url
 
 
+class NestedTooDeeply(Exception):
+    """Not one of the parser's own errors, after which it would try the next encoding."""
+
+
+class _Page(BeautifulSoup):
+    def pushTag(self, tag: Tag) -> None:
+        super().pushTag(tag)
+        if len(self.tagStack) > MAX_OPEN_TAGS:
+            raise NestedTooDeeply
+
+
 def read_article(response: Download) -> tuple[str | None, str | None]:
     """The article's text, or None and why the page is of no use."""
     if response.content_type and "html" not in response.content_type.lower():
         return None, "the response is not a web page"
     try:
-        page = BeautifulSoup(response.body, "html.parser", from_encoding=_encoding(response))
+        page = _Page(response.body, "html.parser", from_encoding=_encoding(response))
         for furniture in page.select(PAGE_FURNITURE):
             furniture.decompose()
         found = (page.select_one(selector) for selector in ARTICLE_SELECTORS)
