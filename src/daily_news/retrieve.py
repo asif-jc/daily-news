@@ -16,7 +16,7 @@ from pathlib import Path
 from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
 
 import psycopg
-from bs4 import BeautifulSoup, ParserRejectedMarkup
+from bs4 import BeautifulSoup
 
 from . import batches, evidence
 from .config import LOOPBACK_HOSTS
@@ -218,7 +218,7 @@ def _source_text(observation: dict, route: str) -> str:
     if route in HTML_ROUTES:
         try:
             text = _one_line(BeautifulSoup(text, "html.parser").get_text(" "))
-        except ParserRejectedMarkup:
+        except Exception:  # The parser fails in many ways, and one row must not stop the others.
             pass  # Broken markup is still what the source said.
     return text.strip()
 

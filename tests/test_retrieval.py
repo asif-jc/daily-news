@@ -90,6 +90,14 @@ def feed(items):
     return f'<rss version="2.0"><channel><title>Synthetic</title>{entries}</channel></rss>'.encode()
 
 
+def atom_feed(url, text):
+    return (
+        '<feed xmlns="http://www.w3.org/2005/Atom"><title>Synthetic</title>'
+        f'<entry><id>{url}</id><title>Story</title><link href="{url}"/><summary>{text}</summary>'
+        "<published>2026-03-09T10:00:00Z</published></entry></feed>"
+    ).encode()
+
+
 class RetrievalTests(unittest.TestCase):
     def setUp(self):
         self.operator = Operator(DSN)
@@ -108,11 +116,11 @@ class RetrievalTests(unittest.TestCase):
         (self.operator.folder / "evidence.toml").write_text(f"approved_hosts = {json.dumps(hosts)}")
 
     def collect(self, **sources):
-        """A batch in which each source lists these (URL, text) pairs."""
+        """A batch in which each source lists these (URL, text) pairs, or answers with this feed."""
         registry = ""
         for name, items in sources.items():
             registry += f'[[sources]]\nid = "{name}"\nroute = "rss"\nurl = "SITE/{name}.xml"\n'
-            self.operator.site.answers[f"/{name}.xml"] = (200, feed(items), {})
+            self.operator.site.answers[f"/{name}.xml"] = (200, items if isinstance(items, bytes) else feed(items), {})
         self.operator.write_registry(registry)
         return self.operator.run()["batch_id"]
 
@@ -298,14 +306,24 @@ class RetrievalTests(unittest.TestCase):
     def test_odd_rows_and_addresses_do_not_stop_the_others(self):
         long_url = SITE + "/" + "".join(f"{number:x}" for number in range(3000))
         numbered = [(SITE + "/story.php?1", ""), (SITE + "/story.php?2", "")]
-        loop = SITE + "/loop"
-        self.transport.answers = {loop: [moved(loop)], SITE + "/bad": [moved("https://[bad")]}
-        batch_id = self.collect(alpha=[(long_url, ""), *numbered, (loop, "&lt;![odd[ text"), (SITE + "/bad", "")])
+        loop, digits = SITE + "/loop", SITE + "/digits"
+        # More digits than Python agrees to read. In an RSS feed they would already stop the collector.
+        reference = "#" + "9" * 5000 + ";"
+        self.transport.answers = {
+            loop: [moved(loop)],
+            SITE + "/bad": [moved("https://[bad")],
+            digits: [(404, b"", {})],
+        }
+        batch_id = self.collect(
+            alpha=[(long_url, ""), *numbered, (loop, "&lt;![odd[ text"), (SITE + "/bad", "")],
+            beta=atom_feed(digits, "&amp;" + reference),
+        )
         parts = {part["citation_url"]: part for part in self.show(self.retrieve(batch_id))["parts"]}
         for url in (long_url, *(url for url, _ in numbered)):
             self.assertEqual((parts[url]["outcome"], parts[url]["shared"]), ("article", False))
         self.assertEqual((parts[loop]["reason"], parts[SITE + "/bad"]["reason"]), ("too many redirects", "ValueError"))
         self.assertEqual(parts[loop]["text"], "<![odd[ text")
+        self.assertEqual((parts[digits]["outcome"], parts[digits]["text"]), ("fallback", "&" + reference))
 
     def test_committed_evidence_refuses_changes(self):
         self.retrieve(self.collect(alpha=[(SITE + "/1", "One")]))
