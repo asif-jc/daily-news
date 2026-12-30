@@ -255,6 +255,27 @@ class RecordTests(unittest.TestCase):
         attempts = self.totals(summary)["model"]["draft_record"]["attempts"]
         self.assertEqual(attempts, {"failed_validation": 2, "ok": 2})
 
+    def test_an_answer_nested_too_deeply_is_asked_for_again_and_does_not_stop_the_others(self):
+        def nested(name):
+            # Written by hand, because the encoder has a limit of its own.
+            item_id = next(part["part_id"] for part in parts if part["text"] == name)[:12]
+            answer = json.dumps({"id": item_id, **draft(name)})[:-1]
+            return completion(f'{answer}, "extra": {"[" * 1500}{"]" * 1500}}}')
+
+        evidence_id = self.retrieve(self.collect("Deep once", "Deep twice", "Plain"))
+        parts = open_evidence(DSN, evidence_id, self.operator.schema)["parts"]
+        self.model.drafts = {
+            "Deep once": [nested("Deep once"), draft("Repaired")],
+            "Deep twice": [nested("Deep twice"), nested("Deep twice")],
+        }
+        summary, rows = self.run_analysis(evidence_id)
+        self.assertCountEqual(
+            [(row["outcome"], row["summary"]) for row in rows], [("ready", "Repaired"), ("failed", None), ("ready", "Plain")]
+        )
+        self.assertIn("nested too deeply", self.model.questions("draft", "Deep once")[1]["problem"])
+        attempts = self.totals(summary)["model"]["draft_record"]["attempts"]
+        self.assertEqual(attempts, {"failed_validation": 3, "ok": 2})
+
     def test_a_queue_timeout_has_its_own_outcome_and_the_next_analysis_tries_again(self):
         evidence_id = self.retrieve(self.collect("Plain"))
         with (

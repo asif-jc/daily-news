@@ -143,13 +143,13 @@ def _read_answer(response: Download, validate: Callable[[dict], object]) -> tupl
         choice, usage = completion["choices"][0], completion.get("usage") or {}
         content, seen["finish_reason"] = choice["message"]["content"], choice["finish_reason"]
         seen["prompt_tokens"], seen["completion_tokens"] = usage.get("prompt_tokens"), usage.get("completion_tokens")
-    except (ValueError, LookupError, TypeError, AttributeError):
+    except (ValueError, LookupError, TypeError, AttributeError, RecursionError):
         return None, {**seen, "outcome": "transport", "detail": "the response is not a chat completion"}
     if seen["finish_reason"] != "stop":
         return None, {**seen, "outcome": "truncated"}
     try:
         answer = json.loads(content)
-    except (ValueError, TypeError):  # A model can also give no text at all.
+    except (ValueError, TypeError, RecursionError):  # A model can also give no text at all, or endless brackets.
         return None, {**seen, "outcome": "invalid_json"}
     if not isinstance(answer, dict):
         return None, {**seen, "outcome": "not_an_object"}
@@ -157,4 +157,6 @@ def _read_answer(response: Download, validate: Callable[[dict], object]) -> tupl
         validate(answer)
     except ValueError as error:
         return None, {**seen, "outcome": "failed_validation", "detail": str(error)}
+    except RecursionError:
+        return None, {**seen, "outcome": "failed_validation", "detail": "the object is nested too deeply"}
     return answer, {**seen, "outcome": "ok"}
