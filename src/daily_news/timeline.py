@@ -139,7 +139,7 @@ def read_morning(connection: psycopg.Connection, morning: date) -> dict:
     scheduled_at, started_at, last = attempts[0]["scheduled_at"], attempts[0]["started_at"], attempts[-1]
     delivery = found["publication"] and found["publication"]["verified_at"]
     delivered_at = delivery and datetime.fromisoformat(delivery)
-    # An interrupted attempt has no end, so its time counts as waiting. So does the email, which follows delivery.
+    # An interrupted attempt has no end, so its time counts as waiting. The email follows delivery, and is left out.
     processing = sum(
         (
             min(attempt["finished_at"], delivered_at or attempt["finished_at"]) - attempt["started_at"]
