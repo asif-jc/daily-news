@@ -148,7 +148,10 @@ def _coverage(
     if not observations:
         return "unknown", "the listing is empty"
     oldest = observations[-1]["record"]["published_at"]
-    if source["route"] in NEWEST_FIRST_ROUTES and oldest and _first_moment(oldest) <= run["window_start"]:
+    dates = [_first_moment(row["record"]["published_at"]) for row in observations if row["record"]["published_at"]]
+    # Not every feed keeps to newest first, and then its last row says nothing about the rows it left out.
+    newest_first = source["route"] in NEWEST_FIRST_ROUTES and dates == sorted(dates, reverse=True)
+    if newest_first and oldest and dates[-1] <= run["window_start"]:
         return "complete", "the listing reaches back to the start of the window"
     earlier = batches.previous_listing(connection, source["id"], run["window_end"])
     if not earlier:

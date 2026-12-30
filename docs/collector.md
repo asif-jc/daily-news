@@ -52,7 +52,7 @@ The private report is `.local/collector/RUN_ID.json`. It holds the run, batch an
 | `eligibility` | `eligible`; `outside_window`; `undated`; `invalid`, with the reason in `invalid_reason` |
 | `change` | `new`; `unchanged`; `revised`, with the earlier content hash in `previous_sha256` |
 
-Coverage is `complete` when a feed reaches back to the start of the window, or when at least two rows were also in the source's previous batch. `listed` above `saved` means the source's `limit` left rows out.
+Coverage is `complete` when a feed that lists its newest rows first reaches back to the start of the window, or when at least two rows were also in the source's previous batch. `listed` above `saved` means the source's `limit` left rows out.
 
 Rows are never merged, also when two sources share a URL. `observation_id` comes from the source ID and the source's own identity for the row, such as a feed GUID or a CPI series and period, so it stays the same from batch to batch.
 

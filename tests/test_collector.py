@@ -201,6 +201,19 @@ class CollectorTests(unittest.TestCase):
             self.assertEqual((batch["status"], batch["sources"][0]["status"]), (status, status))
             self.assertEqual(batch["observations"], [])
 
+    def test_only_a_feed_sorted_by_date_reaches_back_to_the_start_of_the_window(self):
+        self.operator.write_registry('[[sources]]\nid = "only"\nroute = "rss"\nurl = "SITE/only.xml"\n')
+        early, late, old = (
+            ("early", "Mon, 09 Mar 2026 10:00:00 GMT"),
+            ("late", "Mon, 09 Mar 2026 11:00:00 GMT"),
+            ("old", "Mon, 02 Mar 2026 10:00:00 GMT"),
+        )
+        for items, coverage in (((early, late, old), "unknown"), ((late, early, old), "complete")):
+            with self.subTest(coverage=coverage):
+                self.answer("/only.xml", feed(*items))
+                batch = self.operator.show(self.operator.run())
+                self.assertEqual(batch["sources"][0]["coverage"], coverage)
+
     def test_one_unusable_row_or_source_does_not_stop_the_others(self):
         odd = {"objectID": "1", "title": "Odd \0 \ud800 text", "points": float("inf"), "num_comments": float("nan")}
         nested = {"objectID": "3", "title": "Nested", "story_text": ["\0", {"\0key": "\0"}]}
