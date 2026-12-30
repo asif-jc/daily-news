@@ -48,22 +48,33 @@ def scored(importance=5, relevant=True, reason="It fits the profile."):
 
 
 class GroupingModel(ScriptedModel):
-    """Also compares and scores. `compare` and `score` answer one question. `interruptions` replace whole responses."""
+    """Also compares and scores. `compare` and `score` answer one question. `interruptions` replace whole responses.
+
+    `refuse` gets the name and the questions of each request, and can give a whole response to refuse it.
+    """
 
     def __init__(self):
         super().__init__()
         self.compare, self.score = lambda pair: different(), lambda event: scored()
+        self.refuse = lambda name, questions: None
         self.interruptions, self.pairs, self.events, self.grouping_calls = {}, [], [], Counter()
 
     def send(self, adapter, request, **options):
-        question = json.loads(json.loads(request.body)["messages"][1]["content"]) if request.url == URL else {}
+        messages = json.loads(request.body)["messages"] if request.url == URL else None
+        question = json.loads(messages[1]["content"]) if messages else {}
+        if messages and messages[0]["content"] == group.CONTROL_PROMPT:
+            self.grouping_calls["control"] += 1
+            self.answers[URL] = [self.refuse("control", []) or completion('{"ok": true}')]
+            return FakeTransport.send(self, adapter, request, **options)
         name = next((name for name in ("pairs", "events") if name in question), None)
         if not name:
             return super().send(adapter, request, **options)
         self.grouping_calls[name] += 1
         getattr(self, name).extend(question[name])
         judge = self.compare if name == "pairs" else self.score
-        if self.interruptions.get(name):
+        if refusal := self.refuse(name, question[name]):
+            answer = refusal
+        elif self.interruptions.get(name):
             answer = self.interruptions[name].pop(0)
         else:
             answer = completion(json.dumps({name: [{"id": row["id"], **judge(row)} for row in question[name]]}))
@@ -323,6 +334,63 @@ class EventTests(PipelineCase):
         # An event is never called new when that could not be checked.
         bridges = [event for event in result["events"] if event["novelty"] == "unknown"]
         self.assertEqual([(event["outcome"], len(event["members"])) for event in bridges], [("unresolved", 2)])
+
+    def votes(self):
+        towns = ("Synthville", "Mockhaven", "Testonia", "Fictonia", "Examplia")
+        reports = ((town, f"The council of {town} approved a budget.") for town in towns)
+        return self.analyse(self.collect_reports(*reports))
+
+    def assert_every_request_is_counted(self, totals):
+        for task, name in (("compare_reports", "pairs"), ("score_events", "events"), ("control_request", "control")):
+            counts = totals["model"][task]
+            self.assertEqual(counts["calls"], self.model.grouping_calls[name], task)
+            self.assertEqual(sum(counts["attempts"].values()), self.model.grouping_calls[name], task)
+
+    def test_a_refused_request_is_halved_and_only_what_is_refused_alone_stays_open(self):
+        analysis_id = self.votes()
+        for status in (400, 413, 422):
+            for longest in (2, 0):  # Nothing is answered with 0, not even the first batch, besides the control request.
+                with self.subTest(status=status, longest=longest):
+                    self.model.grouping_calls.clear()
+                    self.model.refuse = lambda name, questions: (
+                        (status, b"", {}) if len(questions) > longest or "Mockhaven" in str(questions) else None
+                    )
+                    summary = self.run_grouping(analysis_id)
+                    result = self.open(summary)
+                    open_ones = [row for row in result["comparisons"] if row["same_event"] is None]
+                    outcomes = Counter(event["outcome"] for event in result["events"])
+                    self.assertTrue(open_ones)
+                    self.assertEqual(len(open_ones) == len(result["comparisons"]), not longest)
+                    self.assertEqual(outcomes, {"selected": 4, "unresolved": 1} if longest else {"unresolved": 5})
+                    self.assert_every_request_is_counted(self.totals(summary))
+
+    def test_a_server_that_starts_to_refuse_everything_stops_the_run_until_it_answers_again(self):
+        analysis_id = self.votes()
+        for name, answered in (("pairs", 0), ("events", 0), ("events", 1)):
+            with self.subTest(name=name, answered=answered), mock.patch.object(group, "BATCH_SIZE", 2):
+                self.model.grouping_calls.clear()
+                self.model.refuse = lambda asked, _: (
+                    (400, b"", {}) if self.model.grouping_calls[name] > answered else None
+                )
+                self.run_grouping(analysis_id, exit_code=2)
+                self.assertIn("Resume it when the model can be reached", self.errors.getvalue())
+                self.assertEqual(self.model.grouping_calls["control"], 1)
+                grouping_id = self.errors.getvalue().split()[1]
+                self.command(group, "resume", grouping_id, exit_code=2)
+                self.model.refuse = lambda asked, _: None
+                summary = self.command(group, "resume", grouping_id)
+                self.assertEqual(self.totals(summary)["outcomes"], {"selected": 5})
+                self.assert_every_request_is_counted(self.totals(summary))
+
+    def test_any_other_failure_stops_the_run_without_a_control_request(self):
+        analysis_id = self.votes()
+        failures = [(status, b"", {}) for status in (401, 403, 404, 429, 500, 503)]
+        for failure in (*failures, requests.ConnectionError(), requests.ReadTimeout()):
+            with self.subTest(failure=str(failure)):
+                self.model.refuse = lambda name, _: failure
+                self.run_grouping(analysis_id, exit_code=2)
+                self.assertIn("Resume it when the model can be reached", self.errors.getvalue())
+        self.assertEqual(self.model.grouping_calls["control"], 0)
 
     def test_an_event_with_more_reports_than_candidates_is_still_one_event(self):
         towns = ("Synthville", "Mockhaven", "Testonia", "Fictonia", "Examplia", "Sampleton", "Dummyford", "Fakebury")

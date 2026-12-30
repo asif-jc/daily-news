@@ -43,6 +43,8 @@ Reports become one event only when each matches all the others, and all match th
 
 A request holds twelve comparisons. When the model cannot answer it, also not the second time, each half is asked alone, down to one comparison. One that still has no answer is saved with an empty `same_event`.
 
+A request that the server refuses with HTTP 400, 413 or 422, for example because it is too long, is halved in the same way, and so are the requests that score events. After each refusal a small control request checks that the server still answers. If it does not, the run stops and can be resumed.
+
 ## Events
 
 `novelty` says how an event, and each report in it, relates to the published history:
