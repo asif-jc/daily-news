@@ -36,7 +36,9 @@ MAX_PAGE_SECONDS = 60
 # The parser's work for each piece of text grows with the tags open around it. One that is never closed stays open.
 MAX_OPEN_TAGS = 2000
 MIN_ARTICLE_CHARACTERS = 200
-ARTICLE_SELECTORS = ("article", ".article-content", ".post-content", ".story-body", "main")
+# Some publishers put the article's class on each paragraph. Only a quote or a table can be the whole article.
+WHOLE = ":not(p, li, h2, h3, h4, pre)"
+ARTICLE_SELECTORS = ("article", ".article-content" + WHOLE, ".post-content" + WHOLE, ".story-body" + WHOLE, "main")
 PAGE_FURNITURE = "script, style, nav, header, footer, aside, form, iframe"
 TEXT_BLOCKS = ("p", "li", "h2", "h3", "h4", "blockquote", "pre", "table")
 BLOCKED_PAGE_PHRASES = ("access denied", "enable javascript", "verify you are human")
@@ -181,7 +183,7 @@ def _encoding(response: Download) -> str | None:
 def _outermost_blocks(article: Tag) -> list[Tag]:
     """The text blocks that are in no other. Looking up each one's parents would take hours on a deeply nested page."""
     if article.name in TEXT_BLOCKS:
-        return []
+        return [article]
     blocks, inner = [], set()
     for block in article.find_all(TEXT_BLOCKS):
         if id(block) not in inner:

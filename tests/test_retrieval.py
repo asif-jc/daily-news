@@ -358,6 +358,20 @@ class ArticleTests(unittest.TestCase):
         self.assertIsNone(error)
         self.assertEqual(text, "outer inner\nnext" + "\nx" * 1000)
 
+    def test_an_article_that_is_itself_a_text_block_is_read(self):
+        first, second = "The first synthetic paragraph. " * 10, "The second synthetic paragraph. " * 10
+        cells = f"<tr><td><p>{first}</p><p>{second}</p></td></tr>"
+        paragraphs = f'<p class="post-content">{first}</p><p class="post-content">{second}</p>'
+        for body, separator in (
+            (f'<p>Menu</p><table class="post-content">{cells}</table>', " "),
+            (f'<p>Menu</p><blockquote class="story-body"><p>{first}</p>{second}</blockquote>', " "),
+            (paragraphs, "\n"),
+            (f'<p>Menu</p><main>{paragraphs}</main>', "\n"),
+        ):
+            with self.subTest(body[:40]):
+                text = first.strip() + separator + second.strip()
+                self.assertEqual(retrieve.read_article(download.Download(body.encode())), (text, None))
+
     def test_a_page_nested_too_deeply_is_refused_in_time(self):
         for content_type in ("", "text/html; charset=no-such-set"):
             with self.subTest(content_type):
