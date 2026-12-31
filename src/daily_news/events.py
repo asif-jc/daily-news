@@ -110,14 +110,21 @@ def save_decisions(connection: psycopg.Connection, grouping_id: str, decisions: 
             [{**decision, "grouping_id": grouping_id} for decision in decisions],
         )
 
+        for decision in decisions:
+            if decision.get("watch"):
+                cursor.execute(
+                    "INSERT INTO watch_matches VALUES (%s, %s, %s)",
+                    (grouping_id, decision["number"], decision["watch"]),
+                )
+
 
 def commit_events(connection: psycopg.Connection, grouping_id: str, invocation: int) -> None:
     """Rank the selected events, the most important first and then the first reported, and make all of it readable."""
     with connection.transaction():
         connection.execute(
             "UPDATE events SET rank = ranked.rank FROM ("
-            " SELECT number, row_number() OVER (ORDER BY importance DESC, number) AS rank"
-            " FROM events WHERE grouping_id = %(id)s AND outcome = 'selected') AS ranked"
+            " SELECT number, row_number() OVER (ORDER BY importance DESC, (topic IS NOT NULL) DESC, number) AS rank"
+            " FROM events LEFT JOIN watch_matches USING (grouping_id, number) WHERE grouping_id = %(id)s AND outcome = 'selected') AS ranked"
             " WHERE grouping_id = %(id)s AND events.number = ranked.number",
             {"id": grouping_id},
         )
