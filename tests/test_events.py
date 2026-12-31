@@ -47,7 +47,7 @@ def different(reason="They describe different acts."):
 
 
 def scored(importance=5, relevant=True, reason="It fits the profile."):
-    return {"relevant": relevant, "importance": importance, "reason": reason}
+    return {"watch": None, "relevant": relevant, "importance": importance, "reason": reason}
 
 
 class GroupingModel(ScriptedModel):
@@ -288,7 +288,7 @@ class EventTests(GroupingCase):
         self.assertEqual(self.model.grouping_calls["pairs"], compared)
         result = self.open(summary)
         self.assertEqual(result["history"], [JANUARY])
-        self.assertEqual(result["profile"], json.loads(PROFILE.read_text()))
+        self.assertEqual(result["profile"], {**json.loads(PROFILE.read_text()), "watchlist": []})
 
         batch = open_batch(test_records.DSN, batch_id, self.operator.schema)
         observations = {(row["source_id"], row["position"]): row for row in batch["observations"]}
@@ -548,3 +548,32 @@ class EventTests(GroupingCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+class WatchTests(GroupingCase):
+    def test_auckland_boundaries(self):
+        profile = group.load_profile(PROFILE)
+        for cutoff, count in [
+            ("2026-12-30T10:59:59Z", 0), ("2026-12-30T11:00:00Z", 1),
+            ("2027-01-31T10:59:59Z", 1), ("2027-01-31T11:00:00Z", 0),
+        ]:
+            self.assertEqual(len(group.edition_profile(profile, cutoff)["watchlist"]), count)
+        profile["watchlist"][0]["end"] = "2025-01-01"
+        with self.assertRaises(ValueError):
+            group.edition_profile(profile, cutoff)
+
+    def test_watch_breaks_ties_only(self):
+        batch = self.collect_reports(
+            ("Markets", "The exchange changed trading hours."),
+            ("Coalition", "Two parties signed a coalition agreement."),
+            ("Storm", "A storm forced an evacuation."),
+            window_end="2027-01-02T14:00:00+00:00",
+        )
+        self.model.compare = lambda pair: different("Separate events.")
+        def vote(event):
+            title = event["id"]
+            return {**scored(9 if title == "e3" else 7),
+                    "watch": "nz-government-formation" if title == "e2" else None}
+        self.model.score = vote
+        summary = self.run_grouping(self.analyse(batch))
+        rows = self.open(summary)["events"]
+        self.assertEqual([row["rank"] for row in rows], [3, 2, 1])

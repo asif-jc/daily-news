@@ -101,3 +101,12 @@ python -m pytest tests/test_events.py
 ```
 
 The tests take synthetic batches through all four components with a scripted model. They need the same database as the collector's tests.
+
+## Seasonal Watchlist
+
+Edit the optional watchlist in `src/news/profile.json`. Copy an entry, choose a unique ID,
+inclusive ISO start and end dates in Auckland and describe material developments in guidance.
+Bump the profile version. Remove the entry or use an empty list to disable it for new runs.
+The batch cutoff determines the day, even on replay. Resume uses the frozen profile.
+A match breaks equal importance ties among selected events. Feature diversity still applies.
+The private grouping report records active IDs, matches and old/new ranks.

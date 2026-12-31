@@ -1,6 +1,14 @@
 {
   "id": "asif-learning",
-  "version": 2,
+  "version": 3,
+  "watchlist": [
+    {
+      "id": "nz-government-formation",
+      "start": "2026-12-31",
+      "end": "2027-01-31",
+      "guidance": "Material developments in New Zealand election seat counts, coalition negotiations, agreements, confidence and supply, government formation or confidence votes. Exclude speculation, passing mentions and unchanged recaps."
+    }
+  ],
   "audience": "A curious New Zealand reader who wants to understand important global developments and learn across politics, conflict, economics, markets, AI, technology, science and geography.",
   "include": [
     "Politics, government, public policy, elections, international relations, war and conflict: substantive events and explanatory reporting are relevant without needing an explicit economic consequence.",
