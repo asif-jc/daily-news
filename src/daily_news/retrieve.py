@@ -31,7 +31,7 @@ from .download import MAX_ATTEMPTS, MAX_REDIRECTS, Download, refuse_address, req
 from .shared import milliseconds_since, run_command, sha256, storable, write_report
 
 # Their listing already holds the full record, and several records can cite one page.
-DIRECT_ROUTES = ("github_releases", "bls_cpi", "hugging_face_papers")
+DIRECT_ROUTES = ("reddit", "x", "github_releases", "bls_cpi", "hugging_face_papers")
 HTML_ROUTES = ("rss", "hacker_news")
 RETRIEVED = ("eligible", "undated")
 MAX_HOSTS_AT_ONCE = 8

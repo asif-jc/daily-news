@@ -82,3 +82,17 @@ python -m pytest tests/test_collector.py
 ```
 
 The tests run `news-collect` against synthetic responses. They use `NEWS_TEST_DATABASE_URL` when it is set, or start a throwaway server when PostgreSQL is installed, and are skipped otherwise. After an intended change to the batch, record the fixture again with `python -m tests.collector_fixture`.
+
+## Public Browser Samples
+
+Install `.[social]` and run `playwright install chromium`. Desktop Chromium needs a display.
+On a headless Linux worker use `xvfb-run -a` around the collector process for a virtual display.
+Copy a disabled example per target and enable only in a private trial registry first.
+Use the exact public URL form shown. No cookies, API keys or custom headers are needed.
+
+Compare two overlapping runs and the visible listing by native ID and publication time.
+The collector samples up to four rendered batches and the first three Reddit threads
+(up to 30 visible replies each). A partial result never establishes full coverage.
+Check coverage_reason for dates, new and reused IDs and in-window posts. A challenge
+or inaccessible profile is a failed source. Disable the entry to stop sampling.
+Posts use direct evidence with attributed reply context. No automatic link traversal.

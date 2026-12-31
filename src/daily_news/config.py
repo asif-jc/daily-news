@@ -5,6 +5,7 @@ import tomllib
 from pathlib import Path
 from urllib.parse import urlsplit
 
+from . import social
 from .routes import ROUTES
 
 DEFAULT_WINDOW_HOURS = 24
@@ -52,4 +53,8 @@ def _resolve_source(source: dict) -> dict:
     headers = resolved["headers"]
     if not isinstance(headers, dict) or not all(isinstance(value, str) for value in headers.values()):
         raise ValueError(f"Source {name}: headers must be a table of text values")
+    if resolved["route"] in social.TARGETS:
+        social.target(resolved["route"], resolved["url"])
+        if headers:
+            raise ValueError("Browser sources require anonymous access")
     return resolved

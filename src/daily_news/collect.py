@@ -13,7 +13,7 @@ from urllib.parse import urlsplit
 
 import psycopg
 
-from . import batches
+from . import batches, social
 from .config import load_config
 from .download import MAX_ATTEMPTS, Download, download
 from .routes import ROUTES
@@ -50,6 +50,17 @@ def collect_source(connection: psycopg.Connection, run: dict, invocation: int, s
     else:
         status = "ok" if observations else "empty"
     coverage, coverage_reason = _coverage(connection, run, source, observations, error)
+    if source["route"] in social.TARGETS and observations:
+        dates = sorted(row["record"]["published_at"] for row in observations)
+        fresh = sum(row["eligibility"] == "eligible" for row in observations)
+        new = sum(row["change"] == "new" for row in observations)
+        replies = sum(len(row["record"]["details"].get("replies", {})) for row in observations)
+        state = "partial" if fresh else "no in-window posts"
+        status, coverage = "partial", "gap"
+        coverage_reason = (
+            f"bounded sample ({state}), {dates[0]} to {dates[-1]}, {new} new, "
+            f"{len(dates)-new} reused IDs, {fresh} in window, {replies} sampled replies"
+        )
     result = {
         "batch_id": run["batch_id"],
         "source_id": source["id"],
@@ -68,7 +79,10 @@ def _download_with_retries(connection: psycopg.Connection, run_id: str, invocati
     for number in range(1, MAX_ATTEMPTS + 1):
         attempt_id = batches.start_attempt(connection, run_id, invocation, source["id"])
         started = time.monotonic()
-        response = download(source["url"], source["headers"])
+        if source["route"] in social.TARGETS:
+            response = social.capture(source)
+        else:
+            response = download(source["url"], source["headers"])
         batches.finish_attempt(connection, attempt_id, response.error or "ok", milliseconds_since(started))
         if not response.temporary or number == MAX_ATTEMPTS:
             return response
