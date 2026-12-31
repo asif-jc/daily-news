@@ -12,7 +12,7 @@ import requests
 from daily_news import batches, group, write
 from daily_news.evidence import open_evidence
 from daily_news.model import prompt_version
-from daily_news.render import edition_date
+from daily_news.render import edition_date, refresh_label
 from daily_news.stories import open_edition, public_snapshot
 from tests import test_records
 from tests.collector_fixture import WINDOW_END
@@ -336,7 +336,8 @@ class StoryTests(GroupingCase):
             "text email": read_text(text),
         }.items():
             with self.subTest(name):
-                self.assertEqual(found, expected)
+                label = refresh_label(snapshot) if name.endswith("page") else expected["date"]
+                self.assertEqual(found, {**expected, "date": label})
         withheld = edition["withheld"][0]
         private = [edition["evidence_id"], edition["grouping_id"], withheld["event_id"], withheld["reason"]]
         for rendered in (*site.values(), html, text):

@@ -197,7 +197,7 @@ def send(connection: psycopg.Connection, edition_id: str) -> None:
     message["Date"] = localtime()
     message["Message-ID"] = delivery["message_id"]
     message.set_content(render_text(snapshot, release["public_url"]))
-    message.add_alternative(render_html(snapshot, release["public_url"]), subtype="html")
+    message.add_alternative(render_html(snapshot, release["public_url"], email=True), subtype="html")
 
     attempt_id = connection.execute(
         "INSERT INTO delivery_attempts (delivery_id) VALUES (%s) RETURNING attempt_id", (delivery["delivery_id"],)
