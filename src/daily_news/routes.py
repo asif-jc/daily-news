@@ -183,7 +183,13 @@ def parse_snowflake_releases(body: bytes, url: str) -> Iterator[dict]:
         )
 
 
+def parse_sample(body: bytes, url: str) -> Iterator[dict]:
+    yield from json.loads(body)
+
+
 ROUTES = {
+    "reddit": parse_sample,
+    "x": parse_sample,
     "rss": parse_rss,
     "hacker_news": parse_hacker_news,
     "github_releases": parse_github_releases,

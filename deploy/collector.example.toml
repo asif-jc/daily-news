@@ -47,3 +47,15 @@ url = "https://huggingface.co/api/daily_papers?limit=50"
 id = "snowflake-releases"
 route = "snowflake_releases"
 url = "https://docs.snowflake.com/en/release-notes/new-features"
+
+[[sources]]
+id = "reddit-local"
+route = "reddit"
+url = "https://www.reddit.com/r/LocalLLaMA/new/"
+enabled = false
+
+[[sources]]
+id = "x-huggingface"
+route = "x"
+url = "https://x.com/huggingface"
+enabled = false

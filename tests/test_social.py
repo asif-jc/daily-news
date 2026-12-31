@@ -1,0 +1,115 @@
+"""Public samples become attributed private evidence, even with a partial listing."""
+
+import json
+import subprocess
+import sys
+import unittest
+from datetime import datetime, timezone
+from unittest.mock import Mock
+
+from daily_news import collect, config, retrieve, social
+
+
+class Samples(unittest.TestCase):
+    def test_each_entry_point_imports_in_a_fresh_process(self):
+        for module in ("config", "download", "social", "retrieve", "collect"):
+            with self.subTest(module=module):
+                subprocess.run([sys.executable, "-c", f"import daily_news.{module}"], check=True)
+
+    def test_http_retries_use_collector_policy(self):
+        for status, temporary in [(429, True), (503, True), (403, False), (404, False)]:
+            with self.subTest(status=status):
+                page = Mock()
+                page.goto.return_value.status = status
+                page.goto.return_value.headers = {"retry-after": "7"}
+                response = social.sample(page, "x", "https://x.com/example", 5)
+                self.assertEqual(response.temporary, temporary)
+                self.assertEqual(response.wait_seconds(1), 7)
+                page.goto.assert_called_once()
+
+    def test_overlapping_cards_without_time(self):
+        page = Mock()
+        page.goto.return_value.status = 200
+        page.title.return_value = "Account"
+        card = '<article><a href="/example/status/2138085313545457866">Dec 30</a>Report<article>Quote</article></article>'
+        page.content.side_effect = [card, card * 2, card.replace("example", "other"), card]
+        result = social.sample(page, "x", "https://x.com/example", 10)
+        row, = json.loads(result.body)
+        self.assertEqual(row["text"], "Report")
+        self.assertTrue(row["published_at"].startswith("2026-12-30T01:30:37"))
+        run = dict(window_start=datetime(2026, 12, 30, tzinfo=timezone.utc),
+                   window_end=datetime(2026, 12, 31, tzinfo=timezone.utc))
+        item = collect._observe(row, run, "sample")
+        observation = {**item, **item["record"], "position": 1, "source_id": "sample"}
+        part, = retrieve.build_parts([observation], {"sample": "x"}, {}, None)
+        self.assertEqual(part["outcome"], "direct")
+        self.assertIn("example", part["text"])
+        observation["eligibility"] = "outside_window"
+        self.assertEqual(retrieve.build_parts([observation], {"sample": "x"}, {}, None)[0]["outcome"], "skipped")
+
+    def test_reddit_reply_sample(self):
+        page = Mock()
+        page.goto.return_value.status = 200
+        page.title.return_value = "Community"
+        page.content.side_effect = [
+            '<shreddit-post post-title="Update" permalink="/r/Example/comments/abc/news/" '
+            'created-timestamp="2026-12-30T00:00:00Z" author="reporter"></shreddit-post>',
+            '<shreddit-comment thingid="t1_reply" depth="0" author="writer">'
+            '<p slot="comment">Context</p></shreddit-comment>',
+        ]
+        row, = json.loads(social.sample(page, "reddit", "https://www.reddit.com/r/Example/new/", 1).body)
+        self.assertEqual(row["details"]["replies"]["t1_reply"]["parent"], "t3_abc")
+        self.assertEqual(row["details"]["reply_sample"], "partial")
+
+    def test_gate_stops_immediately(self):
+        page = Mock()
+        page.goto.return_value.status = 200
+        page.title.return_value = "Reddit - Prove your humanity"
+        result = social.sample(page, "reddit", "https://www.reddit.com/r/Example/new/", 10)
+        self.assertIn("verification", result.error)
+        self.assertFalse(result.temporary)
+        page.goto.assert_called_once()
+
+    def test_no_arbitrary_navigation_or_headers(self):
+        for url in ("https://example.com/test", "https://x.com/example?foo", "https://x.com/example/status/123"):
+            with self.assertRaises(ValueError):
+                config._resolve_source(dict(id="test", route="x", url=url))
+        with self.assertRaises(ValueError):
+            config._resolve_source(dict(id="test", route="x", url="https://x.com/example", headers={"a": "b"}))
+
+
+class SocialBatch(unittest.TestCase):
+    def test_blocked_source_does_not_hide_sample_and_resume_reuses_it(self):
+        from unittest.mock import patch
+        from tests.collector_fixture import disposable_database, Operator
+        from daily_news import batches
+        from daily_news.routes import source_row
+
+        with disposable_database() as dsn:
+            if not dsn:
+                self.skipTest("PostgreSQL required")
+            operator = Operator(dsn)
+            try:
+                operator.write_registry(
+                    '[[sources]]\nid="posts"\nroute="x"\nurl="https://x.com/example"\n'
+                    '[[sources]]\nid="forum"\nroute="reddit"\nurl="https://www.reddit.com/r/Example/new/"\n'
+                )
+                row = source_row("1", "Update", "https://x.com/example/status/1", "Source report",
+                                 published_at="2026-03-09T12:00:00+00:00")
+                with batches.connect(dsn, operator.schema) as connection:
+                    for component in ("batches", "reused_work"):
+                        batches.create_tables(connection, operator.schema, component)
+                    registry = config.load_config(operator.folder / "registry.toml")
+                    run = batches.create_run(connection, registry, datetime(2026, 3, 9, 18, tzinfo=timezone.utc))
+                    with patch.object(social, "capture", side_effect=[
+                        social.Download(body=json.dumps([row]).encode()), social.Download(error="blocked")
+                    ]) as capture:
+                        first = collect.collect(connection, run)
+                        self.assertEqual(first["status"], "partial")
+                        self.assertEqual(collect.collect(connection, run)["batch_id"], first["batch_id"])
+                        self.assertEqual(capture.call_count, 2)
+                        batch = batches.read_batch(connection, first["batch_id"])
+                        self.assertEqual(len(batch["observations"]), 1)
+                        self.assertEqual({s["status"] for s in batch["sources"]}, {"partial", "failed"})
+            finally:
+                operator.close()

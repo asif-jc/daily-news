@@ -13,6 +13,19 @@ LOOPBACK_HOSTS = ("127.0.0.1", "localhost")
 SOURCE_DEFAULTS = {"enabled": True, "limit": DEFAULT_LIMIT, "headers": {}}
 
 
+SOCIAL_TARGETS = {
+    "reddit": r"https://www\.reddit\.com/r/([A-Za-z0-9_]{2,21})/new/",
+    "x": r"https://x\.com/([A-Za-z0-9_]{1,15})",
+}
+
+
+def social_target(route: str, url: str) -> str:
+    match = re.fullmatch(SOCIAL_TARGETS[route], url)
+    if not match:
+        raise ValueError(f"Invalid {route} public listing URL")
+    return match[1].lower()
+
+
 def load_config(path: Path) -> dict:
     registry = tomllib.loads(path.read_text(encoding="utf-8"))
     unknown = set(registry) - {"window_hours", "sources"}
@@ -52,4 +65,8 @@ def _resolve_source(source: dict) -> dict:
     headers = resolved["headers"]
     if not isinstance(headers, dict) or not all(isinstance(value, str) for value in headers.values()):
         raise ValueError(f"Source {name}: headers must be a table of text values")
+    if resolved["route"] in SOCIAL_TARGETS:
+        social_target(resolved["route"], resolved["url"])
+        if headers:
+            raise ValueError("Browser sources require anonymous access")
     return resolved

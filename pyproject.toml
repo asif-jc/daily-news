@@ -19,6 +19,7 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
+social = ["playwright==1.66.1"]
 # Keep this aligned with the shared daemon; upgrade the deployment together.
 # Prefect runs the replacement pipeline.
 orchestration = ["dagster==1.13.35", "prefect==3.9.9"]
