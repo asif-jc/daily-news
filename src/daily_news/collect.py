@@ -14,7 +14,7 @@ from urllib.parse import urlsplit
 import psycopg
 
 from . import batches, social
-from .config import load_config
+from .config import SOCIAL_TARGETS, load_config
 from .download import MAX_ATTEMPTS, Download, download
 from .routes import ROUTES
 from .shared import milliseconds_since, run_command, sha256, storable, write_report
@@ -50,7 +50,7 @@ def collect_source(connection: psycopg.Connection, run: dict, invocation: int, s
     else:
         status = "ok" if observations else "empty"
     coverage, coverage_reason = _coverage(connection, run, source, observations, error)
-    if source["route"] in social.TARGETS and observations:
+    if source["route"] in SOCIAL_TARGETS and observations:
         dates = sorted(row["record"]["published_at"] for row in observations)
         fresh = sum(row["eligibility"] == "eligible" for row in observations)
         new = sum(row["change"] == "new" for row in observations)
@@ -79,7 +79,7 @@ def _download_with_retries(connection: psycopg.Connection, run_id: str, invocati
     for number in range(1, MAX_ATTEMPTS + 1):
         attempt_id = batches.start_attempt(connection, run_id, invocation, source["id"])
         started = time.monotonic()
-        if source["route"] in social.TARGETS:
+        if source["route"] in SOCIAL_TARGETS:
             response = social.capture(source)
         else:
             response = download(source["url"], source["headers"])

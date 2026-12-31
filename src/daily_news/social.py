@@ -6,21 +6,9 @@ from datetime import datetime, timezone
 
 from bs4 import BeautifulSoup
 
-from .download import Download
+from .config import social_target
+from .download import TEMPORARY_STATUSES, Download
 from .routes import source_row, utc_time
-
-TARGETS = {
-    "reddit": r"https://www\.reddit\.com/r/([A-Za-z0-9_]{2,21})/new/",
-    "x": r"https://x\.com/([A-Za-z0-9_]{1,15})",
-}
-
-
-def target(route, url):
-    match = re.fullmatch(TARGETS[route], url)
-    if not match:
-        raise ValueError(f"Invalid {route} public listing URL")
-    return match[1].lower()
-
 
 def x_posts(soup, handle):
     for card in soup.select("article"):
@@ -77,10 +65,17 @@ def comments(soup, key):
 
 
 def sample(page, route, url, limit):
-    name = target(route, url)
+    name = social_target(route, url)
     response = page.goto(url, wait_until="domcontentloaded", timeout=20000)
-    if not response or response.status >= 400:
-        return Download(error=f"listing HTTP {response.status if response else 'unavailable'}")
+    if not response:
+        return Download(error="listing unavailable")
+    if response.status >= 400:
+        wait = response.headers.get("retry-after", "")
+        return Download(
+            error=f"listing HTTP {response.status}",
+            temporary=response.status in TEMPORARY_STATUSES,
+            retry_after_seconds=int(wait[:9]) if wait.isdecimal() else None,
+        )
     parse = reddit_posts if route == "reddit" else x_posts
     items = {}
     for step in range(4):

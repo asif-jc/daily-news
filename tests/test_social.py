@@ -1,15 +1,32 @@
 """Public samples become attributed private evidence, even with a partial listing."""
 
 import json
+import subprocess
+import sys
 import unittest
 from datetime import datetime, timezone
 from unittest.mock import Mock
-
 
 from daily_news import collect, config, retrieve, social
 
 
 class Samples(unittest.TestCase):
+    def test_each_entry_point_imports_in_a_fresh_process(self):
+        for module in ("config", "download", "social", "retrieve", "collect"):
+            with self.subTest(module=module):
+                subprocess.run([sys.executable, "-c", f"import daily_news.{module}"], check=True)
+
+    def test_http_retries_use_collector_policy(self):
+        for status, temporary in [(429, True), (503, True), (403, False), (404, False)]:
+            with self.subTest(status=status):
+                page = Mock()
+                page.goto.return_value.status = status
+                page.goto.return_value.headers = {"retry-after": "7"}
+                response = social.sample(page, "x", "https://x.com/example", 5)
+                self.assertEqual(response.temporary, temporary)
+                self.assertEqual(response.wait_seconds(1), 7)
+                page.goto.assert_called_once()
+
     def test_overlapping_cards_without_time(self):
         page = Mock()
         page.goto.return_value.status = 200
@@ -50,6 +67,7 @@ class Samples(unittest.TestCase):
         page.title.return_value = "Reddit - Prove your humanity"
         result = social.sample(page, "reddit", "https://www.reddit.com/r/Example/new/", 10)
         self.assertIn("verification", result.error)
+        self.assertFalse(result.temporary)
         page.goto.assert_called_once()
 
     def test_no_arbitrary_navigation_or_headers(self):
