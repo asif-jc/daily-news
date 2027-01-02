@@ -13,6 +13,35 @@ from daily_news import collect, config, retrieve, social
 
 
 class Samples(unittest.TestCase):
+    def test_signed_x_extraction_preserves_bounded_outbound_links_in_evidence(self):
+        try:
+            from playwright.sync_api import sync_playwright
+        except ImportError:
+            self.skipTest("Install the social extra to exercise Chromium")
+        reader = Path(__file__).resolve().parents[1] / "deploy/browser/extension/reader.js"
+        script = reader.read_text().split("const wait =", 1)[0]
+        target = "https://example.org/full-path?a=1&b=2"
+        with sync_playwright() as api:
+            if not Path(api.chromium.executable_path).exists():
+                self.skipTest("Install Chromium to exercise the extension")
+            browser = api.chromium.launch(channel="chromium")
+            page = browser.new_page()
+            page.set_content(f"""
+                <div data-testid="AppTabBar_Profile_Link"></div>
+                <article><a href="/example/status/2138085313545457866"><time></time></a>
+                <p data-testid="tweetText">Read <a href="{target}">example.org/…</a></p>
+                <a href="{target}"></a><a href="https://user@example.org/"></a>
+                <a href="https://example.org/{'a' * 2048}"></a>
+                <article><a href="https://example.org/quote"></a></article>
+                {''.join(f'<a href="https://example.org/{n}"></a>' for n in range(10))}
+                </article>""")
+            html = page.evaluate("() => {" + script + "return extract(location.href, 'x'); }")
+            browser.close()
+        row, = social.x_posts(social.BeautifulSoup(html, "html.parser"), "example")
+        self.assertEqual(row["text"], "Read example.org/…")
+        self.assertEqual(row["details"]["links"], [target] + [f"https://example.org/{n}" for n in range(7)])
+        self.assertIn(target, retrieve._direct_record(row, "x", None, {}))
+
     def test_signed_queue_deduplicates_and_filters_other_accounts(self):
         source = dict(route="x", url="https://x.com/example", limit=10)
         card = '<article><a href="/example/status/2138085313545457866"></a><p data-testid="tweetText">News</p></article>'

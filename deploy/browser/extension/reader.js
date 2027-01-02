@@ -26,6 +26,24 @@ function extract(expected, kind) {
       const a = document.createElement("a");
       a.setAttribute("href", link.getAttribute("href"));
       card.append(a);
+      // Display text can truncate the destination. Keep links separate from the prose.
+      const targets = new Set();
+      for (const anchor of node.querySelectorAll('a[href^="https://"]')) {
+        const href = anchor.getAttribute("href");
+        if (anchor.closest("article") !== node || href.length > 2048 || targets.has(href)) continue;
+        let url;
+        try {
+          url = new URL(href);
+        } catch {
+          continue;
+        }
+        if (url.username || url.password || url.origin === location.origin) continue;
+        const target = document.createElement("a");
+        target.setAttribute("href", href);
+        card.append(target);
+        targets.add(href);
+        if (targets.size === 8) break;
+      }
     }
     const selector = {reddit: '[slot="text-body"], [slot="post-body"]', replies: '[slot="comment"]',
                       x: '[data-testid="tweetText"]'}[kind];
