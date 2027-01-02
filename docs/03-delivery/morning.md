@@ -1,10 +1,10 @@
 # Run one edition each morning
 
-[Back to the project](../README.md) · [The recovery](recovery.md) · [The publishing](publishing.md)
+[Back to the project](../../README.md) · [The recovery](../03-delivery/recovery.md) · [The publishing](../03-delivery/publishing.md)
 
-A Prefect deployment starts one run at 03:00 in Auckland, and its edition should be public by 07:00. The run calls the command of each stage, so every stage can still be [run and resumed by hand](recovery.md#resume) without Prefect.
+A Prefect deployment starts one run at 03:00 in the workspace timezone, and its edition should be public by 07:00. The run calls the command of each stage, so every stage can still be [run and resumed by hand](../03-delivery/recovery.md#resume) without Prefect.
 
-The schedule is inactive. Turning it on is part of the cutover, which needs its own approval.
+New registrations start paused. Register from the runtime directory with the same `.local/region.json` used by the worker. Set the GitHub Actions variable `NEWS_TIMEZONE` to the same IANA name.
 
 ## Set up
 
@@ -12,9 +12,9 @@ Install `.[orchestration]` in the private runtime folder, and create a work pool
 
 | File | Holds |
 |---|---|
-| `.local/collector.toml` | [The sources](collector.md) |
-| `.local/evidence.toml` | [The approved publishers](evidence.md) |
-| `.local/history.json` | [The published stories](events.md#run-and-resume). Export the verified legacy history before cutover. The production flow adds verified replacement editions. |
+| `.local/collector.toml` | [The sources](../01-inputs/collector.md) |
+| `.local/evidence.toml` | [The approved publishers](../01-inputs/evidence.md) |
+| `.local/history.json` | [The published stories](../02-editorial/events.md#run-and-resume). Start with an empty stories list for a new publication. The production flow adds verified replacement editions. |
 
 ```sh
 news-schedule
@@ -39,7 +39,7 @@ A model stage refuses to resume after its settings, prompts or rules have change
 1. In an isolated runtime, rehearse the intended collection, model, publisher and owner-only delivery. Verify the exact release and keep the current public commit so it can be restored.
 2. Set `NEWS_DEPLOY_PAGES=1` and `NEWS_PUBLISH_CHECKOUT` in the private production worker. Use the trusted repository checkout and the existing Pages URL. Pause the legacy Daily News schedule before attempting the first live push.
 3. With the Prefect schedule still paused, run `prefect deployment run morning-edition/morning`. Read the exported manifest and the served files, then check the delivery state and the day's timeline.
-4. Once the first live release is verified, use `prefect deployment schedule resume morning-edition/morning` and list the schedules to confirm one active 03:00 Pacific/Auckland schedule.
+4. Once the first live release is verified, use `prefect deployment schedule resume morning-edition/morning` and list the schedules to confirm one active 03:00 local schedule.
 5. If cutover fails, pause the replacement deployment. Use the normal reviewed Git flow to restore the previous reader files, then verify that Pages serves them before resuming the legacy publisher.
 
 ## Alerts
@@ -55,7 +55,7 @@ A dead worker, or a database that cannot be reached, sends no email. The issue i
 
 ## What happened
 
-`news-timeline 2026-03-10` prints [the stages and the publication](recovery.md#timeline) of that morning's edition, and `morning`:
+`news-timeline 2026-03-10` prints [the stages and the publication](../03-delivery/recovery.md#timeline) of that morning's edition, and `morning`:
 
 | Field | Holds |
 |---|---|
@@ -91,12 +91,12 @@ Keep the previous runtime revision, private collector and evidence files, option
 The morning writer reads that JSON only for a new run. Removing it restores
 exhaustive writing for future runs. Resume always uses the frozen queue.
 Changing feeds is independent of this switch. Keep the existing single active
-03:00 Pacific/Auckland schedule. Registering again pauses it.
+03:00 local schedule. Registering again pauses it.
 
 1. In a private working folder use a separate `test_` schema, approved registry,
    evidence hosts, profile and history for the cutoff. Leave Pages disabled.
    Run collection through grouping, then write exhaustively and again with
-   [balanced selection](selection.md) on that same grouping. Run only
+   [balanced selection](../02-editorial/selection.md) on that same grouping. Run only
    `news-publish --schema test_shadow export BALANCED_ID` for the candidate.
    Keep every stage ID and start and finish time, including export.
 2. Repeat the baseline argument below for at least seven distinct edition

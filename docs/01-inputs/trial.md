@@ -1,6 +1,6 @@
 # Trial Candidate Sources
 
-Use a separate, private registry and the same environment as [the collector](collector.md).
+Use a separate, private registry and the same environment as [the collector](../01-inputs/collector.md).
 Only enable public RSS, explicit X profiles and subreddit listings that you have checked.
 Use a synthetic entry like this as the template for a private file.
 

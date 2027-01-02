@@ -8,8 +8,8 @@ and order. Use `news-write resume WRITING_ID` after an interruption.
 
 Only selected events qualify. A watch match or importance of at least nine
 protects an event even above the target. Each event counts once, using its
-first independent update or otherwise its first independent report. NZ
-geography or an NZ watch takes precedence over source beats and then analysis
+first independent update or otherwise its first independent report. Local
+geography or a watch prefixed with the lowercase region code and a hyphen takes precedence over source beats and then analysis
 topics. Other citations remain available to the writer.
 
 For each position, compare events within one point of the highest remaining
@@ -36,3 +36,17 @@ mix, displaced approvals, remaining reserves and estimated calls avoided.
 The estimate counts distinct recorded writing calls on skipped events.
 Replay cannot predict how a fresh model response or a different feed would
 change approvals. Compare actual timings separately on a private run.
+
+## Example policy
+
+Save this as `.local/selection.json` for the morning flow or pass it with `--policy` to the writer. The historical key `nz` allocates the home region named in `.local/region.json`. Keep all seven keys. Use zero to give a beat no target share.
+
+```json
+{
+  "version": 1,
+  "target": 30,
+  "beats": {"ai": 4, "software": 4, "global": 6, "markets": 4, "nz": 5, "science": 5, "discovery": 2},
+  "publisher_share": 0.15,
+  "platform_share": 0.25
+}
+```

@@ -1,12 +1,12 @@
 # Write checked article records
 
-[Back to the project](../README.md) · [The evidence](evidence.md) · [The model client](model.md)
+[Back to the project](../../README.md) · [The evidence](../01-inputs/evidence.md) · [The model client](../02-editorial/model.md)
 
-First Pass is the third component of the replacement pipeline. It reads one version of [evidence](evidence.md) by ID, asks the model for a short factual record of every eligible item, and has each draft checked in a separate request. It publishes nothing.
+First Pass is the third component of the pipeline. It reads one version of [evidence](../01-inputs/evidence.md) by ID, asks the model for a short factual record of every eligible item, and has each draft checked in a separate request. It publishes nothing.
 
 ## Run and resume
 
-Set the model as [the model client](model.md) describes. The tables go in the collector's schema.
+Set the model as [the model client](../02-editorial/model.md) describes. The tables go in the collector's schema.
 
 ```sh
 news-analyse run EVIDENCE_ID
@@ -40,7 +40,7 @@ Every part of the evidence that was not `skipped` has one record:
 | `unavailable` | There is no text, or the model found too little in it to say what happened |
 | `needs_review` | The review also rejected the revised draft |
 | `queue_timeout` | Other calls kept the model too long |
-| `failed` | The model gave no usable answer; `reason` names the task and the [model client's outcome](model.md) |
+| `failed` | The model gave no usable answer; `reason` names the task and the [model client's outcome](../02-editorial/model.md) |
 
 Only a `ready` record has a `summary`, `topics`, `geography` and the cited `passages`. All others have a `reason`. `reused_from` is the analysis that made a reused record. The review is made by the same model, so it is no independent fact check.
 
@@ -57,7 +57,7 @@ The single requests are in `model_attempts` and `model_queue`, with the analysis
 ## Read records from code
 
 ```python
-from daily_news.records import open_records
+from daily_news.storage.records import open_records
 
 analysis = open_records(dsn, analysis_id)
 ```
@@ -67,7 +67,7 @@ The result is a dictionary with `analysis_id`, `batch_id`, `evidence_id`, `evide
 ## Test
 
 ```sh
-python -m pytest tests/test_records.py
+python -m pytest tests/curation/test_records.py
 ```
 
 The tests collect a synthetic batch, retrieve its evidence and analyse it with a scripted model. They need the same database as the collector's tests.

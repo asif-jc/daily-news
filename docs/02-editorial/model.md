@@ -1,8 +1,8 @@
 # Ask the model for a JSON object
 
-[Back to the project](../README.md) · [The evidence](evidence.md)
+[Back to the project](../../README.md) · [The evidence](../01-inputs/evidence.md)
 
-The model client is the shared way for the replacement pipeline's stages to use a model. It sends one request to an OpenAI-compatible server, checks the form of the answer, and keeps a private record of every attempt. Each stage owns its prompt and its validation.
+The model client is the shared way for the pipeline's stages to use a model. It sends one request to an OpenAI-compatible server, checks the form of the answer, and keeps a private record of every attempt. Each stage owns its prompt and its validation.
 
 ## Configure
 
@@ -11,7 +11,7 @@ Set `NEWS_LLM_BASE_URL` and `NEWS_LLM_MODEL` in the ignored `.env`. `NEWS_LLM_AP
 ## Use it from code
 
 ```python
-from daily_news.model import ModelError, complete_json
+from daily_news.curation.model import ModelError, complete_json
 
 def needs_title(answer):
     if "title" not in answer:
@@ -61,7 +61,7 @@ It holds the task, run and item IDs, `waited_ms`, and an `outcome` of `acquired`
 ## Test
 
 ```sh
-python -m pytest tests/test_model.py
+python -m pytest tests/curation/test_model.py
 ```
 
 The tests use a fake HTTP transport, and the same database as the collector's tests.

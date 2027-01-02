@@ -1,15 +1,15 @@
 # Group records into events and select them
 
-[Back to the project](../README.md) · [The article records](records.md) · [The model client](model.md)
+[Back to the project](../../README.md) · [The article records](../02-editorial/records.md) · [The model client](../02-editorial/model.md)
 
-Grouping is the fourth component of the replacement pipeline. It reads the ready [records](records.md) of one analysis by ID, groups those about the same event, compares them with what was already published, and decides which events are relevant and how important they are. It writes no stories and publishes nothing.
+Grouping is the fourth component of the pipeline. It reads the ready [records](../02-editorial/records.md) of one analysis by ID, groups those about the same event, compares them with what was already published, and decides which events are relevant and how important they are. It writes no stories and publishes nothing.
 
 ## Run and resume
 
-Set the model as [the model client](model.md) describes. The tables go in the collector's schema.
+Set the model as [the model client](../02-editorial/model.md) describes. The tables go in the collector's schema.
 
 ```sh
-news-group run ANALYSIS_ID --profile src/news/profile.json --history .local/history.json
+news-group run ANALYSIS_ID --profile .local/profile.json --history .local/history.json
 news-group resume GROUPING_ID
 news-group show GROUPING_ID
 ```
@@ -73,7 +73,7 @@ Every ready record is in exactly one event. `disagreements` keeps what two of it
 
 ## Feature policy
 
-[Story Writing](stories.md) applies this to the stories it approved, not to selected events, because a story can still be withheld. The numbers are saved as `feature_policy` in the `config` of each grouping.
+[Story Writing](../02-editorial/stories.md) applies this to the stories it approved, not to selected events, because a story can still be withheld. The numbers are saved as `feature_policy` in the `config` of each grouping.
 
 - **Threshold:** a story can be featured from an `importance` of 7 (`minimum_importance`), and at most 6 are (`most_featured`). When fewer reach it, fewer are featured.
 - **Balance:** take the stories in the order of `rank`. For each place, take the first one with a topic that no featured story has yet, if its importance is at most 1 below that of the best one left (`balance_margin`). Otherwise take the best one left.
@@ -87,7 +87,7 @@ The private report is `.local/events/GROUPING_ID.json`. It counts records, compa
 ## Read events from code
 
 ```python
-from daily_news.events import open_events
+from daily_news.storage.events import open_events
 
 grouping = open_events(dsn, grouping_id)
 ```
@@ -97,18 +97,18 @@ The result is a dictionary with `grouping_id`, `analysis_id`, `batch_id`, `evide
 ## Test
 
 ```sh
-python -m pytest tests/test_events.py
+python -m pytest tests/curation/test_events.py
 ```
 
 The tests take synthetic batches through all four components with a scripted model. They need the same database as the collector's tests.
 
 ## Seasonal Watchlist
 
-Edit the optional watchlist in `src/news/profile.json`. Copy an entry, choose a unique ID,
+Edit the optional watchlist in `.local/profile.json`. Copy an entry, choose a unique ID,
 inclusive ISO start and end dates in Auckland and describe material developments in guidance.
 Bump the profile version. Remove the entry or use an empty list to disable it for new runs.
 The batch cutoff determines the day, even on replay. Resume uses the frozen profile.
 A match breaks equal importance ties among selected events. Feature diversity still applies.
 The private grouping report records active IDs, matches and old/new ranks.
 
-See [Balanced Story Selection](selection.md) for optional ranking before writing and private replay.
+See [Balanced Story Selection](../02-editorial/selection.md) for optional ranking before writing and private replay.

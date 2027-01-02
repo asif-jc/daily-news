@@ -1,12 +1,12 @@
 # Write and review stories
 
-[Back to the project](../README.md) · [The events](events.md) · [The model client](model.md)
+[Back to the project](../../README.md) · [The events](../02-editorial/events.md) · [The model client](../02-editorial/model.md)
 
-Story Writing is the fifth component of the replacement pipeline. It reads the selected [events](events.md) of one grouping by ID, asks the model for a short story about each, has every section checked in a request of its own, and retains the approved stories as one edition. It publishes nothing.
+Story Writing is the fifth component of the pipeline. It reads the selected [events](../02-editorial/events.md) of one grouping by ID, asks the model for a short story about each, has every section checked in a request of its own, and retains the approved stories as one edition. It publishes nothing.
 
 ## Run and resume
 
-Set the model as [the model client](model.md) describes. The tables go in the collector's schema.
+Set the model as [the model client](../02-editorial/model.md) describes. The tables go in the collector's schema.
 
 ```sh
 news-write run GROUPING_ID
@@ -33,14 +33,14 @@ A story gets at most 60,000 characters of passages, which the reports whose text
 
 ## References
 
-The writer sees which stories the event continues, but can cite only passages. Before its first draft it can ask once for at most two more pages: the sources of those stories, or links that the event's own reports name. A page that the evidence already has is used from there. Any other goes through [retrieval](evidence.md), with the approved hosts that the evidence was retrieved with, and is saved as a new version of the evidence. A page that cannot be retrieved is left out. A resumed writing uses the pages that it had already saved.
+The writer sees which stories the event continues, but can cite only passages. Before its first draft it can ask once for at most two more pages: the sources of those stories, or links that the event's own reports name. A page that the evidence already has is used from there. Any other goes through [retrieval](../01-inputs/evidence.md), with the approved hosts that the evidence was retrieved with, and is saved as a new version of the evidence. A page that cannot be retrieved is left out. A resumed writing uses the pages that it had already saved.
 
 ## The edition
 
-The `feature_policy` that the grouping recorded is applied to the approved stories, as [the events](events.md#feature-policy) describe. The featured stories come first, in the order in which the policy picks them, and then the others by `rank`.
+The `feature_policy` that the grouping recorded is applied to the approved stories, as [the events](../02-editorial/events.md#feature-policy) describe. The featured stories come first, in the order in which the policy picks them, and then the others by `rank`.
 
 ```python
-from daily_news.stories import open_edition, public_snapshot
+from daily_news.storage.stories import open_edition, public_snapshot
 
 edition = open_edition(dsn, writing_id)
 snapshot = public_snapshot(edition)
@@ -72,7 +72,7 @@ The single requests are in `model_attempts` and `model_queue`, with the writing 
 ## Test
 
 ```sh
-python -m pytest tests/test_stories.py
+python -m pytest tests/curation/test_stories.py
 ```
 
 The tests take synthetic batches through all five components with a scripted model. They need the same database as the collector's tests.

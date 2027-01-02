@@ -1,12 +1,12 @@
 # Retrieve evidence for a batch
 
-[Back to the project](../README.md) · [The collector](collector.md)
+[Back to the project](../../README.md) · [The collector](../01-inputs/collector.md)
 
-Retrieval is the second component of the replacement pipeline. It reads one [collected batch](collector.md) by ID, fetches the publisher pages behind it, and saves what each source said as one version of evidence that never changes. It uses no model and publishes nothing.
+Retrieval is the second component of the pipeline. It reads one [collected batch](../01-inputs/collector.md) by ID, fetches the publisher pages behind it, and saves what each source said as one version of evidence that never changes. It uses no model and publishes nothing.
 
 ## Configure
 
-Copy [`deploy/evidence.example.toml`](../deploy/evidence.example.toml) to the ignored `.local/` folder and list the approved publishers in `approved_hosts`. A host stands for its subdomains too. Every address, also after a redirect, must be on this list, use `https` and be public. The list is saved with each version. The tables go in the collector's schema, through the same `NEWS_DATABASE_URL`.
+Copy [`deploy/01-config/evidence.example.toml`](../../deploy/01-config/evidence.example.toml) to the ignored `.local/` folder and list the approved publishers in `approved_hosts`. A host stands for its subdomains too. Every address, also after a redirect, must be on this list, use `https` and be public. The list is saved with each version. The tables go in the collector's schema, through the same `NEWS_DATABASE_URL`.
 
 ## Run and resume
 
@@ -16,7 +16,7 @@ news-retrieve resume EVIDENCE_ID
 news-retrieve show EVIDENCE_ID
 ```
 
-`run` prints the evidence ID before the first request. If it is interrupted, `resume` reuses the finished pages and fetches the others. Each `run` of the same batch fetches again and saves the next `version`. A version with `references_for` in its `config` holds only the extra pages that [a story](stories.md) asked for, and no parts. The commands end with code 0, or with 2 when no evidence was finished.
+`run` prints the evidence ID before the first request. If it is interrupted, `resume` reuses the finished pages and fetches the others. Each `run` of the same batch fetches again and saves the next `version`. A version with `references_for` in its `config` holds only the extra pages that [a story](../02-editorial/stories.md) asked for, and no parts. The commands end with code 0, or with 2 when no evidence was finished.
 
 A page gets at most three attempts for each start, only for connection problems, HTTP 429 and temporary server errors, and only while they fit in 60 seconds. A response may hold 10 MB, and a page with more than 2,000 tags open at once is not read. Reading a downloaded page may take 20 seconds. A page that reaches a limit is saved with the reason, so `resume` does not fetch it again, and its observations keep their own excerpts. Turning an excerpt into plain text may take 5 seconds, and 30 seconds for all of one source. After that an excerpt is kept as the source sent it. Up to eight hosts are fetched side by side, with at most two requests to one host at a time.
 
@@ -39,7 +39,7 @@ Every observation in the batch has one part:
 ## Read evidence from code
 
 ```python
-from daily_news.evidence import open_evidence
+from daily_news.storage.evidence import open_evidence
 
 evidence = open_evidence(dsn, evidence_id)
 ```
@@ -49,7 +49,7 @@ The result is a dictionary with `schema_version`, `evidence_id`, `batch_id`, `ve
 ## Test
 
 ```sh
-python -m pytest tests/test_retrieval.py
+python -m pytest tests/collection/test_retrieval.py
 ```
 
 The tests collect the synthetic batch and retrieve its evidence through a fake HTTP transport. They need the same database as the collector's tests.

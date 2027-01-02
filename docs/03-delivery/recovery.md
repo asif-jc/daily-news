@@ -1,8 +1,8 @@
 # Resume after an interruption and see what was reused
 
-[Back to the project](../README.md) · [The publishing](publishing.md)
+[Back to the project](../../README.md) · [The publishing](../03-delivery/publishing.md)
 
-Each stage of the replacement pipeline saves its work piece by piece, and has a `resume` command that keeps the saved pieces and does only the others.
+Each stage of the pipeline saves its work piece by piece, and has a `resume` command that keeps the saved pieces and does only the others.
 
 ## Resume
 
@@ -13,7 +13,7 @@ Each stage of the replacement pipeline saves its work piece by piece, and has a 
 | Analysis | `news-analyse resume ANALYSIS_ID` | The record of an item |
 | Grouping | `news-group resume GROUPING_ID` | A comparison, or the decision on an event |
 | Writing | `news-write resume WRITING_ID` | A story |
-| Publication | `news-publish resume EDITION_ID` | The record that Pages serves the release, and [the outcome of the email](publishing.md#the-email) |
+| Publication | `news-publish resume EDITION_ID` | The record that Pages serves the release, and [the outcome of the email](../03-delivery/publishing.md#the-email) |
 
 A run keeps the inputs it started with. A model stage refuses to resume when its settings, prompts or rules have changed since. Use `run` for a changed input: it always makes a new run with an ID of its own, and leaves the earlier one as it is.
 
@@ -47,16 +47,16 @@ Each start has:
 | `attempts` | How many requests had each outcome, with the reason of a failure. `interrupted` means that no outcome was recorded, also while a request is still running |
 | `attempts_ms` | The time of those requests together |
 
-An attempt is never counted as a checkpoint. The records that an analysis took from an earlier analysis are `reused` in [its own report](records.md#inspect).
+An attempt is never counted as a checkpoint. The records that an analysis took from an earlier analysis are `reused` in [its own report](../02-editorial/records.md#inspect).
 
-A date shows the edition of that morning, and [how the morning run brought it to its readers](morning.md#what-happened).
+A date shows the edition of that morning, and [how the morning run brought it to its readers](../03-delivery/morning.md#what-happened).
 
 The output can quote the model, and has the address of the site. Keep it private.
 
 ## Test
 
 ```sh
-python -m pytest tests/test_recovery.py
+python -m pytest tests/operations/test_recovery.py
 ```
 
 The tests interrupt every stage once, resume it, and read the checkpoints and attempts back. They do the same with the morning run, on a temporary Prefect server, which needs the extra `orchestration`. They need the same database as the collector's tests.

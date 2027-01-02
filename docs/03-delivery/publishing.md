@@ -1,8 +1,8 @@
 # Publish an edition and email it
 
-[Back to the project](../README.md) · [The stories](stories.md)
+[Back to the project](../../README.md) · [The stories](../02-editorial/stories.md)
 
-Publishing is the sixth component of the replacement pipeline. It renders the `public_snapshot` of one approved [edition](stories.md#the-edition) for the web and for an email to the owner. Production can send the approved export through the existing GitHub Pages workflow.
+Publishing is the sixth component of the pipeline. It renders the `public_snapshot` of one approved [edition](../02-editorial/stories.md#the-edition) for the web and for an email to the owner. Production can send the approved export through the existing GitHub Pages workflow.
 
 ## Run and resume
 
@@ -65,7 +65,7 @@ The recipient is only in the table `deliveries`, in the collector's schema. The 
 ## Test
 
 ```sh
-python -m pytest tests/test_publish.py tests/test_stories.py tests/test_recovery.py
+python -m pytest tests/delivery/test_publish.py tests/curation/test_stories.py tests/operations/test_recovery.py
 ```
 
 The tests use a fake site and a fake sender. They need the same database as the collector's tests.

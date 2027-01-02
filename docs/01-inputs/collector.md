@@ -1,8 +1,8 @@
 # Collect a frozen source batch
 
-[Back to the project](../README.md) · [The current workflow](operations.md)
+[Back to the project](../../README.md) · [Legacy operations](../04-legacy/operations.md)
 
-The collector is the first component of the replacement pipeline, in [`src/daily_news`](../src/daily_news). It downloads every enabled source once, keeps every row it finds, and saves them as one batch that never changes. It uses no model and publishes nothing. The current `news` workflow does not depend on it.
+The collector is the first component of the pipeline, in [`src/daily_news`](../../src/daily_news). It downloads every enabled source once, keeps every row it finds, and saves them as one batch that never changes. It uses no model and publishes nothing. The legacy `news` workflow does not depend on it.
 
 - [Configure](#configure)
 - [Run and resume](#run-and-resume)
@@ -13,7 +13,7 @@ The collector is the first component of the replacement pipeline, in [`src/daily
 
 ## Configure
 
-Copy [`deploy/collector.example.toml`](../deploy/collector.example.toml) to the ignored `.local/` folder and fill in the approved sources there. It holds a template for each route:
+Copy [`deploy/01-config/collector.example.toml`](../../deploy/01-config/collector.example.toml) to the ignored `.local/` folder and fill in the approved sources there. It holds a template for each route:
 
 | Route | Reads |
 |---|---|
@@ -82,12 +82,12 @@ Rows are never merged, also when two sources share a URL. `observation_id` comes
 ## Read a batch from code
 
 ```python
-from daily_news.batches import open_batch
+from daily_news.storage.batches import open_batch
 
 batch = open_batch(dsn, batch_id)
 ```
 
-The result is a dictionary with `schema_version`, `batch_id`, `run_id`, `status`, `committed_at`, `window`, `config`, `sources` and `observations`. The reader uses only the database, and refuses an unfinished batch or a schema version it does not know. [`tests/fixtures/collector/batch.json`](../tests/fixtures/collector/batch.json) is a recorded synthetic batch in this shape, without the IDs and times that differ in every run. Build the next component against it.
+The result is a dictionary with `schema_version`, `batch_id`, `run_id`, `status`, `committed_at`, `window`, `config`, `sources` and `observations`. The reader uses only the database, and refuses an unfinished batch or a schema version it does not know. [`tests/fixtures/collector/batch.json`](../../tests/fixtures/collector/batch.json) is a recorded synthetic batch in this shape, without the IDs and times that differ in every run. Build the next component against it.
 
 ## Check a merged revision on the worker
 
@@ -101,7 +101,7 @@ A first batch shows `unknown` coverage for sources without a full window. A seco
 ## Test
 
 ```sh
-python -m pytest tests/test_collector.py
+python -m pytest tests/collection/test_collector.py
 ```
 
 The tests run `news-collect` against synthetic responses. They use `NEWS_TEST_DATABASE_URL` when it is set, or start a throwaway server when PostgreSQL is installed, and are skipped otherwise. After an intended change to the batch, record the fixture again with `python -m tests.collector_fixture`.
@@ -122,12 +122,12 @@ Posts use direct evidence with attributed reply context. No automatic link trave
 
 ### Signed-In Desktop
 
-For public targets that need a session, load `deploy/browser/extension` unpacked in
+For public targets that need a session, load `deploy/02-browser/extension` unpacked in
 the intended Chromium profile. The reader opens temporary listing and thread windows.
 Keep this profile running. Use only public communities and accounts you have checked.
 There is no cookie export, debugging port or access to another window's contents.
 
-Copy `deploy/browser/host.py` outside the extension directory, make it executable
+Copy `deploy/02-browser/host.py` outside the extension directory, make it executable
 with Python 3 on PATH, and create a sibling `queue` directory with mode 0700.
 Register the following private Chromium native messaging manifest as
 `org.dailynews.reader.json` in the user data directory's NativeMessagingHosts folder.
