@@ -13,7 +13,7 @@ from urllib.parse import urlsplit
 
 import psycopg
 
-from . import batches, social
+from . import batches, health, social
 from .config import SOCIAL_TARGETS, load_config
 from .download import MAX_ATTEMPTS, Download, download
 from .routes import ROUTES
@@ -129,10 +129,11 @@ def _fault(record: dict) -> str | None:
 def _eligibility(record: dict, window_start: datetime, window_end: datetime) -> str:
     if record["invalid_reason"]:
         return "invalid"
-    dates = [date for date in (record["published_at"], record["updated_at"]) if date]
-    if not dates:
+    # An edit timestamp is only a fallback for feeds without an original publication date.
+    date = record["published_at"] or record["updated_at"]
+    if not date:
         return "undated"
-    in_window = any(_first_moment(date) <= window_end and _last_moment(date) >= window_start for date in dates)
+    in_window = _first_moment(date) <= window_end and _last_moment(date) >= window_start
     return "eligible" if in_window else "outside_window"
 
 
@@ -193,9 +194,11 @@ def collect(connection: psycopg.Connection, run_id: str) -> dict:
 def build_report(connection: psycopg.Connection, batch_id: str) -> dict:
     batch = batches.read_batch(connection, batch_id)
     invocations = batches.read_invocations(connection, batch["run_id"])
+    diagnostics = health.source_history(connection, batch)
     sources = [
         {
             **source,
+            "health": diagnostics[source["source_id"]],
             "network_ms": sum(attempt["network_ms"] or 0 for attempt in source["attempts"]),
             # The first request after each start is not a retry.
             "retries": len(source["attempts"]) - len({attempt["invocation"] for attempt in source["attempts"]}),

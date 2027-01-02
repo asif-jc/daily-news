@@ -381,6 +381,8 @@ def build_parts(
         if observation["eligibility"] not in RETRIEVED:
             outcome, text = "skipped", None
             reason = observation["invalid_reason"] or "the observation is outside the window"
+        elif route == "bls_cpi" and observation["eligibility"] == "undated" and observation.get("change") == "unchanged":
+            outcome, text, reason = "skipped", None, "unchanged undated CPI observation"
         elif not needs_page(observation, route):
             outcome, text = "direct", _direct_record(observation, route, reader, seconds_left)
         else:
@@ -391,6 +393,9 @@ def build_parts(
             else:
                 text, reason = _source_text(observation, route, reader, seconds_left) or None, page["error"]
                 outcome = "fallback" if text else "unavailable"
+                if text and route == "hacker_news":
+                    # The excerpt came from the submitter. We could not read the linked article.
+                    citation_url = observation["details"]["discussion_url"]
         identity = [observation["observation_id"], observation["content_sha256"], outcome, text]
         parts.append(
             {

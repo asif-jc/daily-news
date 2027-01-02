@@ -9,6 +9,7 @@ import re
 from collections.abc import Iterator
 from datetime import datetime, timezone
 from urllib.parse import urljoin
+from zoneinfo import ZoneInfo
 
 import feedparser
 from bs4 import BeautifulSoup
@@ -123,7 +124,34 @@ def parse_github_trending(body: bytes, url: str) -> Iterator[dict]:
         )
 
 
+def _cpi_release(body: bytes, url: str) -> dict:
+    """Use the release embargo clock, never the month measured or the page's last edit."""
+    pre = BeautifulSoup(body, "html.parser").find("pre")
+    text = " ".join(pre.get_text(" ").split()) if pre else ""
+    issued = re.search(
+        r"embargoed until (\d{1,2}:\d{2}) ([ap])\.m\. \(ET\) \w+, (\w+ \d{1,2}, \d{4}) (USDL-\d{2}-\d+)",
+        text, re.I,
+    )
+    title = re.search(r"CONSUMER PRICE INDEX\s*[-–]\s*([A-Z]+ \d{4})\b", text, re.I)
+    if not issued or not title:
+        raise ValueError("missing CPI release date, identifier or reference month")
+    period = datetime.strptime(title[1].title(), "%B %Y").strftime("%Y-%m")
+    eastern = datetime.strptime(f"{issued[3]} {issued[1]} {issued[2]}M", "%B %d, %Y %I:%M %p")
+    published = eastern.replace(tzinfo=ZoneInfo("America/New_York")).astimezone(timezone.utc)
+    summary = text[title.end():].strip()
+    if not re.search(r"\bpercent\b", summary, re.I):
+        raise ValueError("missing CPI percentage summary")
+    return source_row(
+        f"{period}:{issued[4]}", title[0], url, summary[:8000], published.isoformat(),
+        details={"reference_month": period, "release_id": issued[4]},
+    )
+
+
 def parse_bls_cpi(body: bytes, url: str) -> Iterator[dict]:
+    if body.lstrip().startswith(b"<"):
+        yield _cpi_release(body, url)
+        return
+    # Keep the series endpoint readable for legacy registries and interrupted runs.
     response = json.loads(body)
     if response["status"] != "REQUEST_SUCCEEDED":
         raise ValueError(f"BLS answered {response['status']}")
