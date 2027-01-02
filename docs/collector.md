@@ -27,6 +27,29 @@ Copy [`deploy/collector.example.toml`](../deploy/collector.example.toml) to the 
 
 Another feed needs only another `[[sources]]` entry. Keep a source's `id` once it has run: its history is found by that ID. The whole configuration is saved with each batch, `headers` too, so keep credentials out of it.
 
+Optional coverage settings belong in each `[[sources]]` entry, before any `[sources.headers]` table.
+
+```toml
+[[sources]]
+id = "example-business"
+url = "https://example.org/business.xml"
+route = "rss"
+publisher_family = "example"
+medium = "journalism"
+beats = ["markets", "energy"]
+cadence_hours = 24
+limit = 50
+```
+
+Use the same `publisher_family` for feeds from one publisher. The default is the source ID.
+The default `medium` is feed for RSS, social for Reddit and X, discussion for Hacker News,
+repository for GitHub Trending, statistics for CPI, research for papers and release for release notes.
+`beats` defaults to an empty list. Use distinct labels without surrounding spaces.
+`cadence_hours` is the expected gap between publications in whole hours. Omit it for unknown
+or irregular timing. It does not change the collection schedule or eligibility window.
+`limit` remains the sample budget (default 100). New runs freeze all settings.
+Reports derive missing defaults from each older saved source without reading the current registry.
+
 Set `NEWS_DATABASE_URL` in the ignored `.env`. The collector creates its own `collector` schema in the `news` database.
 
 ## Run and resume
@@ -126,3 +149,17 @@ extension reads selected card fields. The collector validates the target and
 parses those fields with the same rules as the anonymous reader. A disconnected
 reader times out after 40 seconds per request. Check the extension, sign-in and
 source errors before retrying. Unset the variable to restore the anonymous reader.
+
+## Edition Coverage
+
+Run `news-coverage EDITION_ID` in the private runtime. This read-only report follows the
+frozen batch through writing, including editions that have yet to be published.
+Collection lists status, error, eligibility, coverage gaps, retries and timing.
+Evidence and analysis count records. Selection and writing count distinct events
+per contributing feed. Only actual section citations count towards cited_stories.
+A story can credit two feeds, so use stories for the edition total. Supplementary
+references are counted separately by host. Absent outcome keys mean zero.
+
+Stage starts show duration, attempts and reused checkpoints. Model requests and
+reported tokens stay at stage level because one call can serve multiple feeds.
+Null usage means unknown. Check missing_usage before comparing token totals.
