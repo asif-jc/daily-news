@@ -37,7 +37,12 @@ def check_edition(site_url: str, now: datetime) -> dict:
         site_url = site_url.rstrip("/") + "/"
         manifest = json.loads(read_back(site_url, MANIFEST))
         # Writing can finish a day late, so only the cutoff tells which morning it is. The next one can be early.
-        is_expected = datetime.fromisoformat(manifest["cutoff_at"]) in (due, latest(START_HOUR, now))
+        cutoff = datetime.fromisoformat(manifest["cutoff_at"])
+        expected = (due, latest(START_HOUR, now))
+        is_expected = cutoff in expected
+        if manifest.get("manual_refresh") is True:
+            morning = latest(START_HOUR, cutoff)
+            is_expected = morning in expected and morning < cutoff <= datetime.fromisoformat(manifest["generated_at"])
         if not is_expected or not due <= datetime.fromisoformat(manifest["generated_at"]) <= now + CLOCK_TOLERANCE:
             raise ValueError(f"The site does not serve the edition of {due.date()}")
         for path in ("index.html", edition_path(manifest)):

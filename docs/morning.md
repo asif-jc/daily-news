@@ -49,7 +49,7 @@ A model stage refuses to resume after its settings, prompts or rules have change
 | An email to the owner | The run | A stage stopped the edition. Later failures of that stage on the same morning send no other email |
 | One GitHub issue | The existing `Check news freshness` workflow, each hour | From 07:00 the site does not serve a complete edition of that morning. The issue closes once it does |
 
-The second one uses only the public site, so it also finds a run that never started. The manifest has to hold the 03:00 of that morning as its `cutoff_at`, whenever the writing finished. An edition that is public before 07:00 already counts. The front page and the archived page have to match the manifest. The existing workflow reads the format of the live manifest. Leave the optional separate morning freshness workflow disabled when the existing workflow monitors the replacement site. GitHub can start a scheduled check late.
+The second one uses only the public site, so it also finds a run that never started. The scheduled manifest has to hold the 03:00 of that morning as its `cutoff_at`, whenever the writing finished. An edition that is public before 07:00 already counts. The front page and the archived page have to match the manifest. The existing workflow reads the format of the live manifest. Leave the optional separate morning freshness workflow disabled when the existing workflow monitors the replacement site. GitHub can start a scheduled check late.
 
 A dead worker, or a database that cannot be reached, sends no email. The issue is the only alert then.
 
@@ -70,3 +70,16 @@ A dead worker, or a database that cannot be reached, sends no email. The issue i
 | `attempts` | One row for each attempt on a stage, with its Prefect run, the ID and time of the stage, its error, and when an alert was sent |
 
 Keep the output private.
+
+
+## Manual Refresh
+
+After a verified morning, use a new collection with the current time as its window
+end. Run retrieval, analysis, grouping with updated publication history, writing
+and export in order. Inspect the staged edition. Run `news-publish deploy EDITION_ID
+--refresh` then `news-publish resume EDITION_ID` after Pages updates. Resume the
+same ID on interruption. The regular deployment still resumes its original run.
+
+Only a strictly later cutoff in the same 03:00 cycle can replace that morning.
+The release keeps its real cutoff and carries `manual_refresh: true`. The next
+07:00 deadline still requires the next morning's edition. No extra schedule is added.

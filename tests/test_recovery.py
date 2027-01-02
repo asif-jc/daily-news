@@ -407,6 +407,14 @@ class FreshnessTests(RecoveryCase):
                 self.assertTrue(freshness.check_edition(SITE, next_due - minute)["healthy"])
                 self.assertFalse(freshness.check_edition(SITE, next_due)["healthy"])
 
+    def test_manual_refresh_expires_at_next_deadline(self):
+        files = self.publish_edition("2026-12-30T14:00:00+00:00", finished="2026-12-30T16:00:00+00:00")
+        manifest = json.loads(files["release.json"])
+        manifest.update(manual_refresh=True, cutoff_at="2026-12-30T15:00:00+00:00")
+        deploy(self, {"release.json": json.dumps(manifest)})
+        self.assertTrue(self.check("2026-12-30T18:00:00+00:00")["healthy"])
+        self.assertFalse(self.check("2026-12-31T18:00:00+00:00")["healthy"])
+
     def test_a_release_without_a_valid_cutoff_is_unhealthy(self):
         cutoff, now = "2026-12-30T14:00:00+00:00", "2026-12-30T18:30:00+00:00"
         files = self.publish_edition(cutoff, finished="2026-12-30T16:00:00+00:00")

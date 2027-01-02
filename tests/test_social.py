@@ -5,12 +5,39 @@ import subprocess
 import sys
 import unittest
 from datetime import datetime, timezone
-from unittest.mock import Mock
+from pathlib import Path
+from tempfile import TemporaryDirectory
+from unittest.mock import Mock, patch
 
 from daily_news import collect, config, retrieve, social
 
 
 class Samples(unittest.TestCase):
+    def test_signed_queue_deduplicates_and_filters_other_accounts(self):
+        source = dict(route="x", url="https://x.com/example", limit=10)
+        card = '<article><a href="/example/status/2138085313545457866"></a><p data-testid="tweetText">News</p></article>'
+        with TemporaryDirectory() as folder, patch.dict("os.environ", NEWS_BROWSER_QUEUE=folder):
+            queue = Path(folder)
+
+            def reply(_):
+                request, = queue.glob("*.request")
+                self.assertEqual(json.loads(request.read_bytes())["url"], source["url"])
+                html = card * 2 + card.replace("example", "other")
+                request.with_suffix(".result").write_text(json.dumps({"id": request.stem, "html": html}))
+
+            with patch.object(social.time, "sleep", reply):
+                row, = json.loads(social.capture(source).body)
+            self.assertEqual(row["text"], "News")
+            self.assertEqual(list(queue.iterdir()), [])
+            with self.assertRaises(TimeoutError):
+                social.read_listing(queue, source["url"], timeout=0)
+            self.assertEqual(list(queue.iterdir()), [])
+
+    def test_signed_gate_does_not_fall_back_to_anonymous(self):
+        with patch.dict("os.environ", NEWS_BROWSER_QUEUE="queue"), patch.object(social, "read_listing", return_value=None):
+            result = social.capture(dict(route="reddit", url="https://www.reddit.com/r/example/new/", limit=1))
+            self.assertIn("sign-in", result.error)
+
     def test_each_entry_point_imports_in_a_fresh_process(self):
         for module in ("config", "download", "social", "retrieve", "collect"):
             with self.subTest(module=module):

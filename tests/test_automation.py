@@ -117,6 +117,30 @@ class AutomaticPublicationTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "current or a newer"):
                 deploy_release(self.repo, self.replacement_export(different, cutoff), different, self.root / "scans")
 
+    def test_explicit_refresh_keeps_morning_archive_and_cannot_roll_back(self):
+        now = datetime(2027, 1, 2, 1, tzinfo=timezone.utc)
+        morning = latest(3, now)
+        first, second = str(uuid.uuid4()), str(uuid.uuid4())
+        with patch("daily_news.pages.datetime", wraps=datetime) as clock, patch("daily_news.pages.scan_export"):
+            clock.now.return_value = now
+            original = self.replacement_export(first, morning)
+            update = self.replacement_export(second, now)
+            for source in (original, update):
+                path = source / "release.json"
+                data = json.loads(path.read_text())
+                path.write_text(json.dumps({**data, "generated_at": now.isoformat()}))
+            with self.assertRaisesRegex(ValueError, "existing edition"):
+                deploy_release(self.repo, update, second, self.root, refresh=True)
+            deploy_release(self.repo, original, first, self.root)
+            with self.assertRaisesRegex(ValueError, "current morning"):
+                deploy_release(self.repo, update, second, self.root)
+            commit, files = deploy_release(self.repo, update, second, self.root, refresh=True)
+            self.assertIn(f"archive/{first}.html", files)
+            self.assertTrue(json.loads(git(self.remote, "show", "main:site/release.json"))["manual_refresh"])
+            self.assertEqual(deploy_release(self.repo, update, second, self.root, refresh=True), (commit, files))
+            with self.assertRaisesRegex(ValueError, "current or a newer"):
+                deploy_release(self.repo, original, first, self.root)
+
     def test_replacement_validator_refuses_changed_and_unlisted_files(self):
         edition = str(uuid.uuid4())
         source = self.replacement_export(edition, latest(3, datetime.now(timezone.utc)))
