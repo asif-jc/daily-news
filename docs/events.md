@@ -110,3 +110,5 @@ Bump the profile version. Remove the entry or use an empty list to disable it fo
 The batch cutoff determines the day, even on replay. Resume uses the frozen profile.
 A match breaks equal importance ties among selected events. Feature diversity still applies.
 The private grouping report records active IDs, matches and old/new ranks.
+
+See [Balanced Story Selection](selection.md) for optional ranking before writing and private replay.

@@ -16,7 +16,7 @@ from urllib.parse import urlsplit
 
 import psycopg
 
-from . import batches, events, evidence, stories
+from . import batches, editorial, events, evidence, stories
 from .analyse import REVIEW_CHECKS, check_list, check_text, check_verdict, split_passages
 from .group import CONTROL_PROMPT, RequestRefused, ask_or_refuse, is_same_text, read_reports
 from .model import UNUSABLE_ANSWERS, ModelError, ask, call_totals, prompt_version, request_settings
@@ -426,13 +426,19 @@ def write(dsn: str, connection: psycopg.Connection, schema: str, writing_id: str
     run = stories.get_run(connection, writing_id)
     if not run["committed_at"]:
         prompts = run["config"]["prompts"]
-        if run["config"] != current_config(prompts):
+        config = run["config"].copy()
+        plan = config.pop("selection", None)
+        if config != current_config(prompts):
             raise ValueError("The model settings or rules changed since this writing started, so start a new one")
         invocation = stories.start_invocation(connection, writing_id)
         grouping = events.read_grouping(connection, str(run["grouping_id"]))
         _, reports = read_reports(dsn, schema, grouping["analysis_id"])
         selected = {event["number"]: event for event in grouping["events"] if event["outcome"] == "selected"}
-        finished = {story["number"] for story in stories.read_stories(connection, writing_id)}
+        saved = stories.read_stories(connection, writing_id)
+        finished = {story["number"] for story in saved}
+        approved_count = sum(story["outcome"] == "approved" for story in saved)
+        if plan is not None:
+            selected = {row["number"]: selected[row["number"]] for row in plan["order"]}
         batches.save_reuse(connection, writing_id, invocation, len(finished))
 
         def answerer(event: dict) -> Callable:
@@ -466,8 +472,10 @@ def write(dsn: str, connection: psycopg.Connection, schema: str, writing_id: str
         def fetch(links: dict[str, str]) -> tuple[str | None, list[dict]]:
             return fetch_references(connection, writing_id, grouping, links)
 
-        for number, event in selected.items():
+        for index, (number, event) in enumerate(selected.items()):
             if number not in finished:
+                if plan is not None and not editorial.needed(plan["order"][index], approved_count, plan["policy"]):
+                    continue
                 started = time.monotonic()
                 sources = event_sources(event, reports, grouping["evidence_id"])
                 try:
@@ -476,12 +484,23 @@ def write(dsn: str, connection: psycopg.Connection, schema: str, writing_id: str
                     raise ValueError(f"{error}. Resume it when the model can be reached") from error
                 story["elapsed_ms"] = milliseconds_since(started)
                 stories.save_story(connection, writing_id, number, story)
+                approved_count += story["outcome"] == "approved"
         approved = [
             {**selected[story["number"]], "topics": story["content"]["topics"]}
             for story in stories.read_stories(connection, writing_id)
             if story["outcome"] == "approved"
         ]
-        placed = place_stories(approved, grouping["config"]["feature_policy"])
+        feature = grouping["config"]["feature_policy"]
+        if plan is None:
+            placed = place_stories(approved, feature)
+        else:
+            # Preserve the balanced order even when a reserve replaces a withheld story.
+            accepted = {story["number"] for story in approved}
+            placed = []
+            for number, event in selected.items():
+                if number in accepted:
+                    featured = len(placed) < feature["most_featured"] and event["importance"] >= feature["minimum_importance"]
+                    placed.append({"number": number, "featured": featured})
         stories.commit_edition(connection, writing_id, invocation, placed)
     return build_report(connection, writing_id)
 
@@ -498,6 +517,8 @@ def build_report(connection: psycopg.Connection, writing_id: str) -> dict:
         "invocations": activity["invocations"],
         "totals": {
             "events": len(rows),
+            **({"reserved": len(edition["config"]["selection"]["order"]) - len(rows)}
+               if "selection" in edition["config"] else {}),
             "outcomes": Counter(row["outcome"] for row in rows),
             "featured": sum(story["featured"] for story in edition["stories"]),
             "sections": Counter(section["name"] for story in edition["stories"] for section in story["sections"]),
@@ -543,6 +564,11 @@ def _parser() -> argparse.ArgumentParser:
     commands = parser.add_subparsers(dest="command", required=True)
     run = commands.add_parser("run", help="write the selected events of one grouping")
     run.add_argument("grouping_id")
+    run.add_argument("--balanced", action="store_true", help="use the default editorial policy")
+    run.add_argument("--policy", type=Path, help="enable a custom JSON editorial policy")
+    replay = commands.add_parser("replay", help="compare selection using saved writing outcomes")
+    replay.add_argument("writing_id")
+    replay.add_argument("--policy", type=Path)
     run.add_argument("--prompts", type=Path, help="candidate prompts to use instead of the current ones, as JSON")
     resume = commands.add_parser("resume", help="finish an interrupted writing with what it froze")
     resume.add_argument("writing_id")
@@ -562,14 +588,22 @@ def main(argv: list[str] | None = None) -> int:
             print(json.dumps(stories.open_edition(dsn, arguments.writing_id, arguments.schema), indent=2))
             return 0
         with batches.connect(dsn, arguments.schema) as connection:
+            if arguments.command == "replay":
+                with connection.transaction():
+                    connection.execute("SET TRANSACTION READ ONLY")
+                    result = editorial.replay(connection, arguments.writing_id, editorial.load_policy(arguments.policy))
+                    print(json.dumps(result, indent=2))
+                return 0
             for component in ("stories", "model_attempts", "model_queue", "reused_work"):
                 batches.create_tables(connection, arguments.schema, component)
             if arguments.command == "compare":
                 print(json.dumps(compare(connection, arguments.baseline_id, arguments.candidate_id), indent=2))
                 return 0
             if arguments.command == "run":
-                events.read_grouping(connection, arguments.grouping_id)  # Refuses an unfinished or unknown grouping.
+                grouping = events.read_grouping(connection, arguments.grouping_id)  # Refuses an unfinished or unknown grouping.
                 config = current_config(load_prompts(arguments.prompts))
+                if arguments.balanced or arguments.policy:
+                    config["selection"] = editorial.plan(connection, grouping, editorial.load_policy(arguments.policy))
                 writing_id = stories.create_run(connection, arguments.grouping_id, config)
             else:
                 writing_id = arguments.writing_id
