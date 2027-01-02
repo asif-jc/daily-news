@@ -6,7 +6,7 @@ Usage: news-retrieve run BATCH_ID --config FILE | news-retrieve resume EVIDENCE_
 import argparse
 import contextlib
 import json
-import pickle
+import base64
 import re
 import signal
 import subprocess
@@ -15,7 +15,6 @@ import threading
 import time
 import tomllib
 from collections import Counter
-from collections.abc import Callable
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from dataclasses import replace
 from pathlib import Path
@@ -25,10 +24,10 @@ import psycopg
 from bs4 import BeautifulSoup, Tag
 from bs4.dammit import EncodingDetector, UnicodeDammit
 
-from . import batches, evidence
-from .config import LOOPBACK_HOSTS
-from .download import MAX_ATTEMPTS, MAX_REDIRECTS, Download, refuse_address, request_once
-from .shared import milliseconds_since, run_command, sha256, storable, write_report
+from daily_news.storage import batches, evidence
+from daily_news.collection.config import LOOPBACK_HOSTS
+from daily_news.collection.download import MAX_ATTEMPTS, MAX_REDIRECTS, Download, refuse_address, request_once
+from daily_news.curation.shared import milliseconds_since, run_command, sha256, storable, write_report
 
 # Their listing already holds the full record, and several records can cite one page.
 DIRECT_ROUTES = ("reddit", "x", "github_releases", "bls_cpi", "hugging_face_papers")
@@ -112,7 +111,7 @@ def fetch_pages(connection: psycopg.Connection, run: dict, invocation: int, urls
                 text, error = None, response.error
                 if not error:
                     try:
-                        text, error = reader.run(MAX_READING_SECONDS, read_article, response)
+                        text, error = reader.run(MAX_READING_SECONDS, response)
                     except ReadingEnded as problem:
                         error = f"the page {problem}"
                 evidence.save_page(connection, run["evidence_id"], page_url, final_url, text, error)
@@ -180,15 +179,20 @@ class BoundedReader:
     def __exit__(self, *_) -> None:
         self._stop()
 
-    def run(self, seconds: float, work: Callable, *arguments):
-        """What `work`, a function of a module, returns for these arguments."""
+    def run(self, seconds: float, source: Download | str):
+        """Only pass data across the parser boundary. Article bodies can contain arbitrary bytes."""
         if not self.process:
             self._start()
+        request = {"seconds": seconds}
+        if isinstance(source, Download):
+            request.update(body=base64.b64encode(source.body).decode("ascii"), content_type=source.content_type)
+        else:
+            request["markup"] = source
         try:
-            pickle.dump((seconds, work, arguments), self.process.stdin)
+            self.process.stdin.write(json.dumps(request).encode() + b"\n")
             self.process.stdin.flush()
-            return pickle.load(self.process.stdout)
-        except (EOFError, OSError):
+            return json.loads(self.process.stdout.readline())
+        except (json.JSONDecodeError, OSError):
             too_slow = self._stop() == -signal.SIGALRM
             raise ReadingEnded("took too long to read" if too_slow else "could not be read") from None
 
@@ -198,9 +202,7 @@ class BoundedReader:
         self.process = subprocess.Popen(
             [sys.executable, "-c", code], stdin=subprocess.PIPE, stdout=subprocess.PIPE, start_new_session=True
         )
-        try:
-            pickle.load(self.process.stdout)
-        except EOFError:  # This is no fault of the page, so nothing may be saved about it.
+        if self.process.stdout.readline() != b"ready\n":
             self._stop()
             raise OSError("the process that reads pages did not start") from None
 
@@ -220,17 +222,19 @@ def _serve() -> None:
     """The child's side. The alarm's default action ends the process, whatever Python is doing."""
     signal.signal(signal.SIGALRM, signal.SIG_DFL)
     answers = sys.stdout.buffer
-    answer = "ready"
-    while True:
-        pickle.dump(answer, answers)
-        answers.flush()
-        try:
-            seconds, work, arguments = pickle.load(sys.stdin.buffer)
-        except EOFError:
-            return
-        signal.setitimer(signal.ITIMER_REAL, seconds)
-        answer = work(*arguments)
+    answers.write(b"ready\n")
+    answers.flush()
+    for line in sys.stdin.buffer:
+        request = json.loads(line)
+        signal.setitimer(signal.ITIMER_REAL, request["seconds"])
+        if "markup" in request:
+            answer = _plain_text(request["markup"])
+        else:
+            body = base64.b64decode(request["body"], validate=True)
+            answer = read_article(Download(body=body, content_type=request["content_type"]))
         signal.setitimer(signal.ITIMER_REAL, 0)
+        answers.write(json.dumps(answer).encode() + b"\n")
+        answers.flush()
 
 
 class NestedTooDeeply(Exception):
@@ -427,7 +431,7 @@ def _source_text(observation: dict, route: str, reader: BoundedReader, seconds_l
         seconds = min(MAX_EXCERPT_SECONDS, seconds_left[source_id])
         if seconds > 0:
             with contextlib.suppress(ReadingEnded):
-                text = reader.run(seconds, _plain_text, text)
+                text = reader.run(seconds, text)
             seconds_left[source_id] -= time.monotonic() - started
     return text.strip()
 

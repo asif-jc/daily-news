@@ -7,8 +7,10 @@ from datetime import datetime
 from pathlib import Path
 from uuid import UUID
 
-from . import batches, coverage, editorial, publish, stories
-from .shared import run_command
+from daily_news.storage import batches, stories
+from daily_news import coverage, publish
+from daily_news.curation import editorial
+from daily_news.curation.shared import run_command
 
 
 def observed(connection, writing_id):

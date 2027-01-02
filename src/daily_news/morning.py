@@ -15,7 +15,7 @@ from datetime import date, datetime, timedelta, timezone
 from email.message import EmailMessage
 from pathlib import Path
 
-import news
+from daily_news import legacy
 import psycopg
 from dotenv import load_dotenv
 from prefect import flow, task
@@ -24,11 +24,12 @@ from prefect.flows import EntrypointType
 from prefect.runtime import flow_run
 from prefect.schedules import Cron
 
-from . import analyse, batches, collect, group, publish, records, retrieve, timeline, write
-from .freshness import START_HOUR, latest
-from .render import HOME_ZONE
-from .sender import send_message
-from .stories import read_edition
+from daily_news import analyse, collect, group, publish, retrieve, timeline, write
+from daily_news.storage import batches, records
+from daily_news.freshness import START_HOUR, latest
+from daily_news.delivery.render import HOME_ZONE
+from daily_news.delivery.sender import send_message
+from daily_news.storage.stories import read_edition
 
 # A stage that is run gets the ID of the one before it. Exporting and publishing both get that of the edition.
 STAGES = {
@@ -36,7 +37,7 @@ STAGES = {
     "retrieval": (retrieve, "run", "--config", ".local/evidence.toml"),
     "analysis": (analyse, "run"),
     "grouping": (
-        group, "run", "--profile", str(Path(news.__file__).with_name("profile.json")),
+        group, "run", "--profile", str(Path(legacy.__file__).with_name("profile.json")),
         "--history", ".local/history.json",
     ),
     "writing": (write, "run"),
@@ -153,6 +154,8 @@ def attempt_stage(
         command, input_id, options = "resume", last_id, []
     if stage == "writing" and command == "run" and Path(".local/selection.json").exists():
         options += ["--policy", ".local/selection.json"]
+    if stage == "grouping" and command == "run" and Path(".local/profile.json").is_file():
+        options[1] = ".local/profile.json"
     if stage == "grouping" and command == "run" and os.environ.get("NEWS_DEPLOY_PAGES") == "1":
         options[-1] = str(publication_history(connection, scheduled_at))
     attempt_id = connection.execute(

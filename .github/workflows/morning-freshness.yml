@@ -12,6 +12,8 @@ concurrency:
   cancel-in-progress: false
 jobs:
   freshness:
+    env:
+      NEWS_TIMEZONE: ${{ vars.NEWS_TIMEZONE }}
     if: vars.NEWS_MORNING_SITE_URL != ''
     runs-on: ubuntu-latest
     timeout-minutes: 15

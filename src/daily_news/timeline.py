@@ -11,8 +11,9 @@ from datetime import date, datetime, timedelta
 
 import psycopg
 
-from . import batches, publish
-from .shared import run_command, sha256
+from daily_news.storage import batches
+from daily_news import publish
+from daily_news.curation.shared import run_command, sha256
 
 COMPONENTS = (
     "batches", "evidence", "records", "events", "stories", "model_attempts", "model_queue", "reused_work", "releases",

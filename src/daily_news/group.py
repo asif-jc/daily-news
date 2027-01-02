@@ -5,7 +5,7 @@ Usage: news-group run ANALYSIS_ID --profile FILE --history FILE | news-group res
 """
 
 from datetime import date, datetime
-from zoneinfo import ZoneInfo
+from daily_news.region import HOME_ZONE
 
 import argparse
 import json
@@ -18,12 +18,12 @@ from pathlib import Path
 
 import psycopg
 
-from . import batches, events
-from .evidence import open_evidence
-from .model import UNUSABLE_ANSWERS, ModelError, ask, call_totals, prompt_version, request_settings
-from .records import open_records
-from .retrieve import canonical_url
-from .shared import run_command, sha256, storable, write_report
+from daily_news.storage import batches, events
+from daily_news.storage.evidence import open_evidence
+from daily_news.curation.model import UNUSABLE_ANSWERS, ModelError, ask, call_totals, prompt_version, request_settings
+from daily_news.storage.records import open_records
+from daily_news.retrieve import canonical_url
+from daily_news.curation.shared import run_command, sha256, storable, write_report
 
 # Each report is compared with this many others, and with this many published events.
 CANDIDATES_PER_REPORT = 3
@@ -80,7 +80,7 @@ def current_config() -> dict:
 def edition_profile(profile: dict, cutoff: str) -> dict:
     if "watchlist" not in profile:
         return profile
-    day = datetime.fromisoformat(cutoff).astimezone(ZoneInfo("Pacific/Auckland")).date()
+    day = datetime.fromisoformat(cutoff).astimezone(HOME_ZONE).date()
     active, seen = [], set()
     if not isinstance(profile["watchlist"], list):
         raise ValueError("watchlist must be a list")

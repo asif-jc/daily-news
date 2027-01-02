@@ -6,9 +6,10 @@ from collections import Counter, defaultdict
 from urllib.parse import urlsplit
 from uuid import UUID
 
-from . import batches, collect, stories, timeline
-from .config import source_metadata
-from .shared import run_command
+from daily_news.storage import batches, stories
+from daily_news import collect, timeline
+from daily_news.collection.config import source_metadata
+from daily_news.curation.shared import run_command
 
 PROVENANCE = """
     SELECT p.source_id, p.number, p.outcome AS evidence, r.outcome AS analysis,

@@ -19,16 +19,16 @@ from urllib.parse import urlsplit
 import psycopg
 from psycopg.types.json import Jsonb
 
-from news.automation import save_attempt
-from news.publication import PRIVATE_TEXT, verify_release_directory
+from daily_news.legacy.automation import save_attempt
+from daily_news.legacy.publication import PRIVATE_TEXT, verify_release_directory
 
-from . import batches
-from .pages import deploy_release
-from .download import MAX_ATTEMPTS, MAX_DOWNLOAD_SECONDS, request_once
-from .render import edition_date, edition_path, render_html, render_text
-from .sender import send_message
-from .shared import milliseconds_since, run_command
-from .stories import public_snapshot, read_edition
+from daily_news.storage import batches
+from daily_news.delivery.pages import deploy_release
+from daily_news.collection.download import MAX_ATTEMPTS, MAX_DOWNLOAD_SECONDS, request_once
+from daily_news.delivery.render import edition_date, edition_path, render_html, render_text
+from daily_news.delivery.sender import send_message
+from daily_news.curation.shared import milliseconds_since, run_command
+from daily_news.storage.stories import public_snapshot, read_edition
 
 MANIFEST = "release.json"
 RELEASE_FOLDER = Path(".local/releases")

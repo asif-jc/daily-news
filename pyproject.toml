@@ -25,7 +25,8 @@ social = ["playwright==1.66.1"]
 orchestration = ["dagster==1.13.35", "prefect==3.9.9"]
 
 [project.scripts]
-news = "news.cli:main"
+news-check = "daily_news.check:main"
+news = "daily_news.legacy.cli:main"
 news-collect = "daily_news.collect:main"
 news-retrieve = "daily_news.retrieve:main"
 news-analyse = "daily_news.analyse:main"
@@ -38,8 +39,9 @@ news-schedule = "daily_news.morning:main"
 
 [tool.setuptools.packages.find]
 where = ["src"]
-include = ["news*", "daily_news*"]
+include = ["daily_news*"]
 
 [tool.setuptools.package-data]
-news = ["*.css", "*.js", "*.json", "migrations/*.sql", "assets/*.jpg", "assets/*.png"]
-daily_news = ["*.sql", "*.css", "*.js"]
+"daily_news.legacy" = ["*.css", "*.js", "*.json", "migrations/*.sql", "assets/*.jpg", "assets/*.png"]
+"daily_news.storage" = ["sql/*.sql"]
+"daily_news.delivery" = ["*.css", "*.js", "*.svg"]

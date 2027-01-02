@@ -16,12 +16,13 @@ from urllib.parse import urlsplit
 
 import psycopg
 
-from . import batches, editorial, events, evidence, stories
-from .analyse import REVIEW_CHECKS, check_list, check_text, check_verdict, split_passages
-from .group import CONTROL_PROMPT, RequestRefused, ask_or_refuse, is_same_text, read_reports
-from .model import UNUSABLE_ANSWERS, ModelError, ask, call_totals, prompt_version, request_settings
-from .retrieve import canonical_url, fetch_pages
-from .shared import milliseconds_since, run_command, write_report
+from daily_news.storage import batches, events, evidence, stories
+from daily_news.curation import editorial
+from daily_news.analyse import REVIEW_CHECKS, check_list, check_text, check_verdict, split_passages
+from daily_news.group import CONTROL_PROMPT, RequestRefused, ask_or_refuse, is_same_text, read_reports
+from daily_news.curation.model import UNUSABLE_ANSWERS, ModelError, ask, call_totals, prompt_version, request_settings
+from daily_news.retrieve import canonical_url, fetch_pages
+from daily_news.curation.shared import milliseconds_since, run_command, write_report
 
 # The parts of a story in the order they are read, with the most words of each. Only the lead is required.
 SECTION_WORDS = {"lead": 80, "update": 50, "significance": 50, "explanation": 90}
