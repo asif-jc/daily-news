@@ -15,15 +15,18 @@ def observed(connection, writing_id):
     report = coverage.report(connection, writing_id)
     stages = report["stages"]
     start = datetime.fromisoformat(stages[0]["starts"][0]["started_at"])
+    durations = [attempt["elapsed_seconds"] for attempt in stages[-1]["starts"]]
+    gaps = {}
+    for key, source in report["sources"].items():
+        result = source["collection"]
+        if result["status"] in ("failed", "partial", "missing") or result.get("coverage") == "gap":
+            gaps[key] = {field: result.get(field) for field in ("status", "coverage", "coverage_reason")}
     finish = datetime.fromisoformat(stages[-1]["committed_at"])
     return {
         "collection_to_writing_seconds": (finish - start).total_seconds(),
-        "writing_seconds": sum(start["elapsed_seconds"] or 0 for start in stages[-1]["starts"]),
+        "writing_seconds": None if None in durations else sum(durations),
         "model": {row["stage"]: row["model"] for row in stages if "model" in row},
-        "source_gaps": {
-            key: source["collection"]["status"] for key, source in report["sources"].items()
-            if source["collection"]["status"] in ("failed", "partial", "missing")
-        },
+        "source_gaps": gaps,
         "withheld": report["withheld"],
     }
 
@@ -50,6 +53,10 @@ def shadow(connection, writing_id, folder, policy):
         raise ValueError("Shadow needs the same selection policy")
     release = publish.get_release(connection, writing_id)
     delivery = connection.execute("SELECT 1 FROM deliveries WHERE edition_id = %s", (writing_id,)).fetchone()
+    # A push can succeed before Pages readback or delivery has started.
+    record = publish.deployment_record(writing_id)
+    if record.exists() or (folder.resolve().parent / record.parent.name / record.name).exists():
+        raise ValueError("Shadow has a recorded deployment")
     if release["verified_at"] or delivery or not {"index.html", "release.json"} <= release["files"].keys():
         raise ValueError("Expected a private export without delivery")
     for name, digest in release["files"].items():

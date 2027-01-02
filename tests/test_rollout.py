@@ -33,6 +33,30 @@ class RolloutTests(RecoveryCase):
         self.assertEqual(self.gmail.taken, [])
         self.assertFalse(self.rows("SELECT * FROM releases WHERE verified_at IS NOT NULL"))
 
+        record = self.operator.folder / publish.deployment_record(trial)
+        record.parent.mkdir(exist_ok=True)
+        record.write_text("{}")
+        args[-1] = str(self.operator.folder / publish.RELEASE_FOLDER)
+        with contextlib.redirect_stderr(io.StringIO()) as errors:
+            self.assertEqual(rollout.main(args), 2)
+        self.assertIn("recorded deployment", errors.getvalue())
+
+    def test_interrupted_time_and_gaps_survive_successful_resume(self):
+        gap = {"status": "ok", "coverage": "gap", "coverage_reason": "missing_overlap"}
+        report = {
+            "sources": {"feed": {"collection": gap}}, "withheld": 0,
+            "stages": [
+                {"starts": [{"started_at": "2026-01-01T00:00:00Z"}], "stage": "collection"},
+                {"starts": [{"elapsed_seconds": None}, {"elapsed_seconds": 3}],
+                 "committed_at": "2026-01-01T02:00:00Z", "stage": "writing"},
+            ],
+        }
+        with patch.object(rollout.coverage, "report", return_value=report):
+            observed = rollout.observed(None, "edition")
+        self.assertIsNone(observed["writing_seconds"])
+        self.assertEqual(observed["collection_to_writing_seconds"], 7200)
+        self.assertEqual(observed["source_gaps"], {"feed": gap})
+
     def test_seven_windows_also_require_matching_shadow_and_no_protected_losses(self):
         rows = [dict(window={"end": str(i)}, grouping_id=str(i), displaced=[]) for i in range(7)]
         trial = {"grouping_id": "6"}
