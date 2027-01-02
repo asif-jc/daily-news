@@ -42,4 +42,4 @@ include = ["news*", "daily_news*"]
 
 [tool.setuptools.package-data]
 news = ["*.css", "*.js", "*.json", "migrations/*.sql", "assets/*.jpg", "assets/*.png"]
-daily_news = ["*.sql"]
+daily_news = ["*.sql", "*.css", "*.js"]

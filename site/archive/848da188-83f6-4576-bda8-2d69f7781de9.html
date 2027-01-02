@@ -1,546 +1,815 @@
-<!DOCTYPE html>
-<html lang="en">
+<!doctype html>
+<html lang="en-NZ">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Daily News, 2 January 2027</title>
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2032%2032%22%3E%3Crect%20width%3D%2232%22%20height%3D%2232%22%20rx%3D%227%22%20fill%3D%22%23102b46%22/%3E%3Cpath%20fill%3D%22white%22%20d%3D%22M5%206h22v4H5zM5%2013h10v8H5zM18%2013h9v3h-9zM18%2018h9v3h-9zM5%2024h22v2H5z%22/%3E%3C/svg%3E">
+<style>:root {
+  color-scheme:light;
+  --bg:#f5f6f4; --panel:#fff; --ink:#172d31; --muted:#526569;
+  --rule:#d8e1df; --accent:#006557; --soft:#e5f2ee; --reddit:#a94019;
+}
+:root[data-theme=dark] {
+  color-scheme:dark;
+  --bg:#101619; --panel:#192226; --ink:#eef6f5; --muted:#afc1c2;
+  --rule:#34464a; --accent:#8ce2cb; --soft:#203f3b; --reddit:#ffa682;
+}
+* {box-sizing:border-box}
+[hidden],html:not(.enhanced) .js {display:none!important}
+body {margin:0 auto; max-width:1280px; padding:clamp(16px,4vw,50px); background:var(--bg); color:var(--ink); font:15px/1.55 system-ui; font-variant-numeric:tabular-nums}
+header,.tools,.toolbar,nav,.byline,footer {display:flex; align-items:center; gap:10px}
+header,.toolbar,footer {justify-content:space-between; flex-wrap:wrap}
+a {color:var(--accent); text-underline-offset:3px}
+button,summary,input,.latest {background:var(--panel); border:1px solid var(--rule); color:inherit; font:inherit; font-size:14px; border-radius:9px; padding:9px 14px; min-height:44px}
+button,summary,.latest {cursor:pointer; text-decoration:none}
+summary {list-style:none}
+summary::-webkit-details-marker {display:none}
+summary:after {content:"⌄"; margin-left:10px}
+button:hover,summary:hover,a:hover,.latest:hover {color:var(--accent); background:var(--soft)}
+:focus-visible {outline:3px solid var(--accent); outline-offset:2px}
+h1,h2,p {margin:0}
+h1 {font:clamp(36px,4vw,52px)/1.1 Georgia,serif; letter-spacing:-.045em; margin-bottom:6px}
+time,footer {font-size:13px; color:var(--muted)}
+#theme,.save {display:grid; place-items:center; width:44px; padding:0; flex:none}
+#archive {position:relative}
+#archive div {position:absolute; z-index:3; top:calc(100% + 6px); right:0; background:var(--panel); padding:6px; border:1px solid var(--rule); border-radius:12px; box-shadow:0 10px 30px #102a3020; max-height:50vh; overflow:auto}
+#archive a {display:block; white-space:nowrap; padding:10px; font-size:14px; text-decoration:none}
+.scene {margin-top:22px; border-radius:15px; overflow:hidden}
+.scene svg {display:block; width:100%; height:clamp(115px,14vw,178px)}
+.toolbar {padding:14px 0 0; border-bottom:1px solid var(--rule); margin-bottom:25px}
+.toolbar .tools {padding-bottom:12px}
+nav {gap:4px; align-self:stretch}
+nav button {background:none; border:0; border-bottom:3px solid transparent; border-radius:0; padding-inline:16px; height:100%}
+nav button[aria-pressed=true] {color:var(--accent); border-color:currentColor; font-weight:680}
+#compact[aria-pressed=true],#theme[aria-pressed=true] {background:var(--soft); color:var(--accent)}
+input {min-width:0; width:clamp(170px,19vw,260px)}
+.layout {display:grid; grid-template-columns:215px minmax(0,1fr); gap:clamp(24px,4vw,58px)}
+aside {position:sticky; top:20px; align-self:start}
+aside strong {display:block; color:var(--muted); font-size:12px; letter-spacing:.09em; text-transform:uppercase; margin:8px 0 12px}
+#topics button {display:flex; align-items:center; justify-content:space-between; width:100%; background:transparent; border:0; border-bottom:1px solid var(--rule); border-radius:0; padding:10px 0; font-weight:560}
+#topics button:after,.chapter:after {content:attr(data-count); color:var(--muted); font:13px system-ui; letter-spacing:0}
+aside a {display:inline-block; margin-top:22px; font-size:13px; text-decoration:none}
+.chapter {display:flex; align-items:center; gap:12px; font-size:18px; font-weight:650; margin:36px 0 12px; scroll-margin-top:18px}
+.chapter:after {background:var(--soft); padding:2px 8px; color:var(--accent); border-radius:6px}
+.chapter:not([hidden]):first-of-type {margin-top:3px}
+article,#empty {padding:clamp(18px,2.3vw,32px); border:1px solid var(--rule); border-radius:15px; background:var(--panel); margin-bottom:14px; scroll-margin-top:15px; overflow-wrap:anywhere}
+article:target {border-color:var(--accent)}
+.byline {font-size:13px; color:var(--muted); flex-wrap:wrap; gap:6px 14px; padding-right:37px; position:relative; margin-bottom:12px}
+.byline b {color:var(--accent); letter-spacing:.065em; text-transform:uppercase; font-size:12px}
+.byline a {color:inherit; font-weight:600; text-decoration:none}
+.byline a:hover {text-decoration:underline}
+.byline span:last-of-type {margin-left:auto}
+[data-origin=reddit] .byline a {color:var(--reddit)}
+[data-origin=x] .byline a {color:var(--ink)}
+.save {position:absolute; top:-12px; right:-10px; color:var(--muted); border:0; background:none}
+.save[aria-pressed=true] {color:var(--accent)}
+.save[aria-pressed=true] svg,#theme[aria-pressed=true] svg {fill:currentColor}
+article h2 {font:clamp(23px,2.2vw,31px)/1.19 Georgia,serif; letter-spacing:-.025em; text-wrap:pretty}
+article h2 a {color:inherit; text-decoration:none}
+article h2 a:hover {color:var(--accent); background:none}
+article p {max-width:78ch; margin:12px 0 0; font-size:16px; line-height:1.67}
+article h3 {font-size:16px; margin:24px 0 0; border-top:1px solid var(--rule); padding-top:20px}
+small {display:block; font-size:13px; color:var(--muted)}
+.more {border:0; background:transparent; color:var(--accent); font-weight:620; padding-inline:0; margin:6px 0 -12px}
+.enhanced article:not(.open) :is(h3,p:not(:first-of-type)),.compact article:not(.open) :is(p,.more) {display:none}
+.compact article:not(.open) {padding-block:18px}
+.compact article:not(.open) h2 {font-size:21px}
+footer {border-top:1px solid var(--rule); margin-top:28px; padding:18px 0}
+@media(max-width:900px) {
+  .layout {display:block}
+  aside {position:static; margin-bottom:16px}
+  #topics {display:flex; gap:7px; flex-wrap:wrap}
+  #topics button {display:block; width:auto; border:1px solid var(--rule); border-radius:8px; font-size:13px; padding:7px 10px; min-height:38px}
+  #topics button:after {margin-left:6px; font-size:12px}
+  aside strong,aside a {display:none}
+  .toolbar {margin-bottom:14px; padding-top:8px}
+  .toolbar .tools {order:-1; width:100%; padding:0}
+  input {flex:1}
+  nav {width:100%}
+  nav button {flex:auto; padding-inline:5px}
+}
+@media(max-width:580px) {
+  header {position:relative}
+  header .tools {position:absolute; top:0; right:0; gap:5px}
+  header summary,.latest {font-size:13px; padding:10px 8px}
+  #archive div {right:-48px}
+  .scene {margin:14px 0 6px}
+  .scene svg {height:105px}
+  .byline {font-size:12px; gap:5px 10px}
+  .byline span:last-of-type {display:none}
+  article p {font-size:15px}
+}
+@media(max-width:365px) {
+  header .tools {position:static}
+  #archive div {left:0; right:auto}
+}
+@media print {
+  .tools,.js,.more,.save,footer a {display:none!important}
+  .layout {display:block}
+  article :is(p,h3) {display:block!important}
+}
+.actions {display:flex; align-items:baseline; justify-content:space-between; gap:8px; flex-wrap:wrap}
+.actions a {font-size:13px; text-decoration:none; padding:9px 0; margin-bottom:-8px}
+.compact article:not(.open) .actions {display:none}
+.reply {border-left:3px solid var(--rule); padding-left:16px}
+.jump {display:none}
+@media screen and (max-width:900px) {
+  .jump {display:block; position:fixed; bottom:16px; right:16px; background:var(--ink); color:var(--panel); padding:11px 16px; font-size:14px; text-decoration:none; border-radius:24px; z-index:2}
+  footer {padding-bottom:64px}
+}
+</style>
 </head>
-<body>
+<body id="top">
 <header>
-<h1>Daily News</h1>
-<p><time datetime="2027-01-02T01:36:42.290304+00:00">Last refreshed 2 January 2027, 2:36 pm NZDT</time></p>
+<div><h1>Daily News</h1><time datetime="2027-01-02T01:36:42.290304+00:00">Last refreshed 2 January 2027, 2:36 pm NZDT</time></div>
+<div class="tools"><a class="latest" href="../">Latest edition</a><button id="theme" class="js" aria-label="Dark theme" aria-pressed="false"></button></div>
 </header>
+<div class="scene" aria-hidden="true"><svg class="panorama" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 72" preserveAspectRatio="xMidYMid slice" shape-rendering="crispEdges" aria-hidden="true" focusable="false"><style>.panorama{display:block;width:100%;height:auto;aspect-ratio:480/72;min-height:88px;overflow:hidden}.panorama path{fill:none;stroke-width:1}.panorama .p-wing{opacity:0}@media (prefers-reduced-motion:no-preference){.panorama .p-cloud{animation:panorama-drift 96s steps(12) infinite alternate}.panorama .p-ferry{animation:panorama-sail 120s steps(30) infinite alternate}.panorama .p-bob{animation:panorama-bob 5s steps(1) infinite}.panorama .p-glint{animation:panorama-glint 6s steps(4) infinite alternate}.panorama .p-glint+.p-glint{animation-delay:-2.5s}.panorama .p-glint+.p-glint+.p-glint{animation-delay:-4.5s}.panorama .p-birds{animation:panorama-drift 40s steps(12) infinite alternate-reverse}.panorama .p-glide{animation:panorama-flap 2.4s steps(1) infinite}.panorama .p-wing{animation:panorama-beat 2.4s steps(1) infinite}}@keyframes panorama-drift{to{transform:translateX(12px)}}@keyframes panorama-sail{to{transform:translateX(-30px)}}@keyframes panorama-bob{50%{transform:translateY(1px)}}@keyframes panorama-glint{to{opacity:.15}}@keyframes panorama-flap{0%{opacity:1}75%{opacity:0}}@keyframes panorama-beat{0%{opacity:0}75%{opacity:1}}.p-s0{stroke:#2d4f6e}.p-s1{stroke:#3d6882}.p-s2{stroke:#568598}.p-s3{stroke:#7da3a8}.p-s4{stroke:#adb9ae}.p-s5{stroke:#d9c3a6}.p-s6{stroke:#f0bd92}.p-s7{stroke:#f8ab7c}.p-s8{stroke:#fcca92}.p-s9{stroke:#ffe6b4}.p-sun{stroke:#fff7dc}.p-c0{stroke:#8a8fa3}.p-c1{stroke:#b99aa0}.p-c2{stroke:#eab198}.p-c3{stroke:#ffdcb3}.p-h0{stroke:#b3a7a4}.p-h1{stroke:#98989e}.p-v0{stroke:#4a6a80}.p-v1{stroke:#5b7b8c}.p-v2{stroke:#7d8e97}.p-v3{stroke:#c49d8f}.p-n0{stroke:#234a55}.p-n1{stroke:#356261}.p-n2{stroke:#6b7f68}.p-n3{stroke:#d9ab83}.p-b0{stroke:#a09aa2}.p-b1{stroke:#7c8796}.p-b2{stroke:#4d6a80}.p-b3{stroke:#34536c}.p-b4{stroke:#234058}.p-b5{stroke:#f3b98e}.p-b6{stroke:#6f8b9a}.p-b7{stroke:#ffe3a6}.p-w0{stroke:#f3c398}.p-w1{stroke:#cdb7a2}.p-w2{stroke:#93aba8}.p-w3{stroke:#5f919b}.p-w4{stroke:#3f7388}.p-w5{stroke:#2d5971}.p-w6{stroke:#21445f}.p-g0{stroke:#ffd9a0}.p-g1{stroke:#fff3cf}.p-k0{stroke:#fbf3e2}.p-k1{stroke:#d3cdc8}.p-k2{stroke:#1e3a55}.p-k3{stroke:#2c8a8c}.p-k4{stroke:#e26d52}.p-t0{stroke:#2b2530}.p-t1{stroke:#4d3a3c}.p-t2{stroke:#8f6450}.p-l0{stroke:#122f35}.p-l1{stroke:#1f4a45}.p-l2{stroke:#3b6a52}.p-l3{stroke:#7d9160}.p-r0{stroke:#8d2233}.p-r1{stroke:#cf3540}.p-r2{stroke:#f4685a}.p-r3{stroke:#ffcf7d}:root[data-theme=dark] .p-s0{stroke:#0b1626}:root[data-theme=dark] .p-s1{stroke:#0f2133}:root[data-theme=dark] .p-s2{stroke:#153042}:root[data-theme=dark] .p-s3{stroke:#20424f}:root[data-theme=dark] .p-s4{stroke:#39535a}:root[data-theme=dark] .p-s5{stroke:#665d60}:root[data-theme=dark] .p-s6{stroke:#93675d}:root[data-theme=dark] .p-s7{stroke:#ba755a}:root[data-theme=dark] .p-s8{stroke:#d99463}:root[data-theme=dark] .p-s9{stroke:#efbd7f}:root[data-theme=dark] .p-sun{stroke:#ffe3ac}:root[data-theme=dark] .p-c0{stroke:#28384c}:root[data-theme=dark] .p-c1{stroke:#4b4858}:root[data-theme=dark] .p-c2{stroke:#87605f}:root[data-theme=dark] .p-c3{stroke:#c98a69}:root[data-theme=dark] .p-h0{stroke:#4c515d}:root[data-theme=dark] .p-h1{stroke:#3b4755}:root[data-theme=dark] .p-v0{stroke:#172c3f}:root[data-theme=dark] .p-v1{stroke:#1f394b}:root[data-theme=dark] .p-v2{stroke:#2f4a59}:root[data-theme=dark] .p-v3{stroke:#76605f}:root[data-theme=dark] .p-n0{stroke:#0c1f2b}:root[data-theme=dark] .p-n1{stroke:#14303a}:root[data-theme=dark] .p-n2{stroke:#2b4746}:root[data-theme=dark] .p-n3{stroke:#8f6a58}:root[data-theme=dark] .p-b0{stroke:#35424f}:root[data-theme=dark] .p-b1{stroke:#25364a}:root[data-theme=dark] .p-b2{stroke:#182b3f}:root[data-theme=dark] .p-b3{stroke:#112133}:root[data-theme=dark] .p-b4{stroke:#0c1928}:root[data-theme=dark] .p-b5{stroke:#a06d58}:root[data-theme=dark] .p-b6{stroke:#2b4456}:root[data-theme=dark] .p-b7{stroke:#ffc873}:root[data-theme=dark] .p-w0{stroke:#a8705c}:root[data-theme=dark] .p-w1{stroke:#6a5b60}:root[data-theme=dark] .p-w2{stroke:#3b515b}:root[data-theme=dark] .p-w3{stroke:#234453}:root[data-theme=dark] .p-w4{stroke:#183546}:root[data-theme=dark] .p-w5{stroke:#102738}:root[data-theme=dark] .p-w6{stroke:#0b1b2a}:root[data-theme=dark] .p-g0{stroke:#e0a06b}:root[data-theme=dark] .p-g1{stroke:#ffdb9c}:root[data-theme=dark] .p-k0{stroke:#a9b2b5}:root[data-theme=dark] .p-k1{stroke:#6f7f8a}:root[data-theme=dark] .p-k2{stroke:#0a1624}:root[data-theme=dark] .p-k3{stroke:#1f6668}:root[data-theme=dark] .p-k4{stroke:#b4513f}:root[data-theme=dark] .p-t0{stroke:#0c0d16}:root[data-theme=dark] .p-t1{stroke:#1b1a24}:root[data-theme=dark] .p-t2{stroke:#4a3636}:root[data-theme=dark] .p-l0{stroke:#07131a}:root[data-theme=dark] .p-l1{stroke:#0d222a}:root[data-theme=dark] .p-l2{stroke:#173638}:root[data-theme=dark] .p-l3{stroke:#33524a}:root[data-theme=dark] .p-r0{stroke:#4f1726}:root[data-theme=dark] .p-r1{stroke:#8c2833}:root[data-theme=dark] .p-r2{stroke:#c44a43}:root[data-theme=dark] .p-r3{stroke:#dd9c5a}</style><g transform="translate(0 .5)"><path class="p-g0" d="m294 45h2m11 0h2m30 0h2m12 0h2m25 0h2m22 0h2m-112 2h2m12 0h2m29 0h2m12 0h2m24 0h2m24 0h2m-113 2h2m11 0h2m31 0h2m11 0h2m25 0h2m23 0h2m-112 2h2m11 0h2m30 0h2m10 0h2m25 0h2m24 0h2"/><path class="p-s0" d="m0 0h480m-480 1h480m-480 1h480m-480 1h204m3 0h9m3 0h3m3 0h3m3 0h3m3 0h3m3 0h3m3 0h3m3 0h3m3 0h3m3 0h3m3 0h3m3 0h3m3 0h3m3 0h3m3 0h3m3 0h3m3 0h3m3 0h9m1 0h155m-480 1h178m2 0h9m3 0h3m3 0h3m3 0h3m3 0h3m3 0h3m3 0h3m3 0h3m9 0h3m9 0h3m9 0h3m9 0h3m9 0h3m3 0h3m3 0h3m3 0h3m3 0h3m3 0h3m3 0h3m3 0h3m3 0h9m2 0h133m-480 1h42m3 0h9m3 0h9m3 0h9m3 0h4m2 0h3m3 0h3m3 0h3m3 0h3m3 0h3m3 0h3m3 0h3m3 0h3m3 0h3m3 0h3m3 0h3m9 0h3m201 0h3m9 0h3m3 0h3m3 0h3m3 0h3m3 0h3m3 0h3m3 0h3m3 0h3m3 0h3m3 0h3m3 0h3m3 0h9m3 0h9m3 0h9m3 0h3m-480 1h3m3 0h3m3 0h3m3 0h3m3 0h3m3 0h3m3 0h3m3 0h3m3 0h3m3 0h3m3 0h3m3 0h3m3 0h3m3 0h3m3 0h3m3 0h3m3 0h1m5 0h3m9 0h3m297 0h3m9 0h3m3 0h3m3 0h3m3 0h3m3 0h3m3 0h3m3 0h3m3 0h3m3 0h3"/><path class="p-s1" d="m204 3h3m9 0h3m3 0h3m3 0h3m3 0h3m3 0h3m3 0h3m3 0h3m3 0h3m3 0h3m3 0h3m3 0h3m3 0h3m3 0h3m3 0h3m3 0h3m3 0h3m3 0h3m9 0h1m-147 1h2m9 0h3m3 0h3m3 0h3m3 0h3m3 0h3m3 0h3m3 0h3m3 0h9m3 0h9m3 0h9m3 0h9m3 0h9m3 0h3m3 0h3m3 0h3m3 0h3m3 0h3m3 0h3m3 0h3m3 0h3m9 0h2m-305 1h3m9 0h3m9 0h3m9 0h3m4 0h2m3 0h3m3 0h3m3 0h3m3 0h3m3 0h3m3 0h3m3 0h3m3 0h3m3 0h3m3 0h3m3 0h9m3 0h201m3 0h9m3 0h3m3 0h3m3 0h3m3 0h3m3 0h3m3 0h3m3 0h3m3 0h3m3 0h3m3 0h3m3 0h3m9 0h3m9 0h3m9 0h3m-474 1h3m3 0h3m3 0h3m3 0h3m3 0h3m3 0h3m3 0h3m3 0h3m3 0h3m3 0h3m3 0h3m3 0h3m3 0h3m3 0h3m3 0h3m3 0h3m1 0h5m3 0h9m3 0h297m3 0h9m3 0h3m3 0h3m3 0h3m3 0h3m3 0h3m3 0h3m3 0h3m3 0h3m3 0h3m-480 1h480m-480 1h480m-480 1h234m3 0h3m3 0h3m3 0h3m3 0h3m3 0h3m3 0h3m3 0h3m3 0h3m3 0h9m3 0h183m-480 1h197m1 0h9m3 0h3m3 0h3m3 0h3m3 0h3m3 0h3m45 0h3m9 0h3m3 0h3m3 0h3m3 0h3m3 0h9m1 0h152m-480 1h134m1 0h9m3 0h3m3 0h3m3 0h3m3 0h3m3 0h3m3 0h3m165 0h3m3 0h3m3 0h3m3 0h3m3 0h3m3 0h3m1 0h5m3 0h93m-480 1h105m3 0h9m3 0h3m3 0h3m3 0h3m3 0h3m3 0h3m3 0h3m3 0h3m201 0h3m9 0h3m3 0h3m3 0h3m3 0h3m3 0h3m3 0h3m3 0h9m3 0h60m-477 1h3m3 0h3m3 0h3m9 0h3m9 0h3m9 0h3m9 0h3m393 0h3m9 0h3"/><path class="p-s2" d="m234 9h3m3 0h3m3 0h3m3 0h3m3 0h3m3 0h3m3 0h3m3 0h3m3 0h3m9 0h3m-100 1h1m9 0h3m3 0h3m3 0h3m3 0h3m3 0h3m3 0h45m3 0h9m3 0h3m3 0h3m3 0h3m3 0h3m9 0h1m-194 1h1m9 0h3m3 0h3m3 0h3m3 0h3m3 0h3m3 0h3m3 0h165m3 0h3m3 0h3m3 0h3m3 0h3m3 0h3m3 0h1m5 0h3m-282 1h3m9 0h3m3 0h3m3 0h3m3 0h3m3 0h3m3 0h3m3 0h3m3 0h201m3 0h9m3 0h3m3 0h3m3 0h3m3 0h3m3 0h3m3 0h3m9 0h3m-420 1h3m3 0h3m3 0h3m3 0h9m3 0h9m3 0h9m3 0h9m3 0h393m3 0h9m3 0h6m-480 1h480m-480 1h216m3 0h3m3 0h3m3 0h3m3 0h3m45 0h3m3 0h3m3 0h3m3 0h3m1 0h5m1 0h167m-480 1h201m3 0h3m3 0h3m3 0h3m83 0h1m4 0h2m3 0h3m3 0h3m3 0h156m-480 1h162m3 0h3m3 0h3m3 0h3m3 0h3m153 0h3m3 0h3m3 0h3m3 0h3m2 0h4m3 0h111m-480 1h135m3 0h3m3 0h3m3 0h3m3 0h3m3 0h3m201 0h3m3 0h3m3 0h3m3 0h3m3 0h90m-477 1h3m3 0h3m3 0h3m3 0h3m3 0h3m3 0h3m3 0h3m3 0h3m3 0h3m3 0h3m3 0h3m3 0h3m3 0h3m3 0h3m3 0h3m3 0h3m9 0h3m309 0h3m9 0h3m3 0h3m3 0h3m3 0h3m3 0h3m3 0h3m3 0h3m3 0h3m3 0h3m-480 1h3m3 0h3m3 0h3m3 0h3m3 0h3m9 0h3m9 0h3m9 0h3m405 0h3"/><path class="p-s3" d="m216 15h3m3 0h3m3 0h3m3 0h3m3 0h45m3 0h3m3 0h3m3 0h3m3 0h1m5 0h1m-112 1h3m3 0h3m3 0h3m3 0h83m1 0h4m2 0h3m3 0h3m3 0h3m-162 1h3m3 0h3m3 0h3m3 0h3m3 0h153m3 0h3m3 0h3m3 0h3m3 0h2m4 0h3m-234 1h3m3 0h3m3 0h3m3 0h3m3 0h3m3 0h201m3 0h3m3 0h3m3 0h3m3 0h3m-390 1h3m3 0h3m3 0h3m3 0h3m3 0h3m3 0h3m3 0h3m3 0h3m3 0h3m3 0h3m3 0h3m3 0h3m3 0h3m3 0h3m3 0h3m3 0h3m3 0h9m3 0h144m3 0h9m3 0h150m3 0h9m3 0h3m3 0h3m3 0h3m3 0h3m3 0h3m3 0h3m3 0h3m3 0h3m-474 1h3m3 0h3m3 0h3m3 0h3m3 0h9m3 0h9m3 0h9m3 0h174m3 0h3m3 0h3m3 0h3m9 0h3m5 0h1m3 0h3m3 0h3m3 0h180m3 0h9m-480 1h206m1 0h3m3 0h3m3 0h1m85 0h1m3 0h3m3 0h3m3 0h159m-480 1h195m3 0h3m118 0h2m3 0h3m3 0h150m-480 1h156m3 0h3m3 0h3m3 0h3m3 0h3m165 0h3m3 0h3m3 0h3m3 0h117m-480 1h141m3 0h4m2 0h3m3 0h3m3 0h3m3 0h1m191 0h3m3 0h3m3 0h3m2 0h4m3 0h96m-480 1h42m3 0h9m3 0h9m3 0h3m3 0h3m3 0h3m3 0h3m3 0h3m3 0h3m3 0h3m3 0h3m3 0h1m5 0h3m273 0h3m5 0h1m3 0h3m3 0h3m3 0h3m3 0h3m3 0h3m3 0h3m3 0h3m3 0h9m3 0h9m3 0h3m-480 1h3m3 0h3m3 0h3m3 0h3m3 0h3m3 0h3m3 0h3m3 0h3m3 0h3m3 0h3m3 0h3m3 0h3m9 0h3m357 0h3m9 0h3m9 0h3m3 0h3m3 0h3"/><path class="p-s4" d="m252 19h3m9 0h3m-30 1h3m3 0h3m3 0h3m3 0h9m3 0h5m1 0h3m3 0h3m3 0h3m-82 1h1m3 0h3m3 0h3m1 0h85m1 0h3m3 0h3m3 0h3m-126 1h3m3 0h118m2 0h3m3 0h3m-174 1h3m3 0h3m3 0h3m3 0h3m3 0h165m3 0h3m3 0h3m3 0h3m-222 1h3m4 0h2m3 0h3m3 0h3m3 0h3m1 0h80m3 0h3m3 0h3m3 0h3m3 0h3m3 0h84m3 0h3m3 0h3m3 0h2m4 0h3m-342 1h3m9 0h3m9 0h3m3 0h3m3 0h3m3 0h3m3 0h3m3 0h3m3 0h3m3 0h3m3 0h3m1 0h5m3 0h97m2 0h3m3 0h3m57 0h3m3 0h102m3 0h5m1 0h3m3 0h3m3 0h3m3 0h3m3 0h3m3 0h3m3 0h3m3 0h3m9 0h3m9 0h3m-474 1h3m3 0h3m3 0h3m3 0h3m3 0h3m3 0h3m3 0h3m3 0h3m3 0h3m3 0h3m3 0h3m3 0h9m3 0h134m1 0h3m3 0h2m82 0h3m1 0h128m3 0h9m3 0h9m3 0h3m3 0h3m3 0h3m-480 1h193m2 0h3m3 0h3m117 0h3m3 0h153m-480 1h189m3 0h3m131 0h1m3 0h3m3 0h144m-480 1h162m3 0h3m3 0h3m177 0h3m3 0h3m2 0h118m-480 1h147m3 0h3m3 0h3m3 0h3m201 0h3m3 0h3m3 0h102m-480 1h60m3 0h9m3 0h9m3 0h3m3 0h3m3 0h3m3 0h3m3 0h3m3 0h3m285 0h3m3 0h3m3 0h3m3 0h3m3 0h3m3 0h3m3 0h3m3 0h9m3 0h21m-480 1h3m3 0h3m3 0h3m3 0h3m3 0h3m3 0h3m3 0h3m3 0h3m3 0h3m3 0h3m3 0h3m3 0h3m3 0h3m3 0h3m3 0h3m3 0h3m3 0h3m321 0h3m9 0h3m3 0h3m3 0h3m3 0h3m3 0h3m3 0h3m3 0h3m3 0h3"/><path class="p-s5" d="m249 24h3m3 0h3m3 0h3m3 0h3m3 0h3m-53 1h2m3 0h3m3 0h57m3 0h3m-82 1h1m3 0h3m2 0h82m3 0h1m-117 1h2m3 0h3m3 0h117m3 0h3m-138 1h3m3 0h56m1 0h3m3 0h3m3 0h3m3 0h3m1 0h52m1 0h3m3 0h3m-174 1h3m3 0h3m3 0h60m3 0h2m47 0h2m3 0h60m3 0h3m3 0h2m-215 1h3m3 0h3m3 0h3m3 0h61m2 0h3m63 0h3m2 0h67m3 0h3m3 0h3m-318 1h3m9 0h3m9 0h3m3 0h3m3 0h3m3 0h3m3 0h3m3 0h3m3 0h96m93 0h3m2 0h91m3 0h3m3 0h3m3 0h3m3 0h3m3 0h3m3 0h3m3 0h3m9 0h3m-456 1h3m3 0h3m3 0h3m3 0h3m3 0h3m3 0h3m3 0h3m3 0h3m3 0h3m3 0h3m3 0h3m3 0h3m3 0h3m3 0h3m3 0h3m3 0h3m3 0h108m3 0h2m100 0h3m3 0h102m3 0h9m3 0h3m3 0h3m3 0h3m3 0h3m3 0h3m3 0h3m3 0h3m3 0h3m-480 1h192m3 0h3m129 0h3m3 0h147m-480 1h183m3 0h3m143 0h1m3 0h3m3 0h138m-480 1h157m2 0h3m3 0h3m3 0h1m181 0h1m3 0h3m3 0h117m-480 1h153m3 0h3m3 0h1m197 0h3m3 0h3m3 0h108m-480 1h90m3 0h5m1 0h3m3 0h3m3 0h3m3 0h3m3 0h3m273 0h3m3 0h3m3 0h3m3 0h3m3 0h3m3 0h9m3 0h39m-480 1h3m3 0h3m3 0h3m3 0h3m3 0h3m3 0h3m3 0h3m3 0h3m3 0h3m3 0h3m3 0h3m3 0h3m3 0h3m3 0h3m3 0h3m3 0h3m9 0h3m321 0h3m3 0h3m3 0h3m3 0h3m3 0h3m3 0h3m3 0h3m3 0h3m3 0h3"/><path class="p-s6" d="m251 28h1m3 0h3m3 0h3m3 0h3m3 0h1m-40 1h3m2 0h47m2 0h3m-65 1h2m3 0h63m3 0h2m-83 1h93m3 0h2m-107 1h3m2 0h37m3 0h3m10 0h2m3 0h3m3 0h36m3 0h3m-126 1h3m3 0h42m45 0h42m3 0h3m-150 1h3m3 0h43m2 0h3m52 0h2m2 0h39m1 0h3m3 0h3m-185 1h2m3 0h3m3 0h3m1 0h52m1 0h3m69 0h3m3 0h50m1 0h3m3 0h3m-210 1h3m3 0h3m1 0h57m2 0h2m76 0h3m2 0h55m3 0h3m3 0h3m-282 1h3m5 0h1m3 0h3m3 0h3m3 0h3m3 0h3m3 0h84m3 0h1m97 0h1m3 0h84m3 0h3m3 0h3m3 0h3m3 0h3m3 0h3m9 0h3m-438 1h3m3 0h3m3 0h3m3 0h3m3 0h3m3 0h3m3 0h3m3 0h3m3 0h3m3 0h3m3 0h3m3 0h3m3 0h3m3 0h3m3 0h3m3 0h9m3 0h102m3 0h1m107 0h108m3 0h3m3 0h3m3 0h3m3 0h3m3 0h3m3 0h3m3 0h3m3 0h3m3 0h3m-480 1h192m3 0h2m131 0h2m3 0h3m1 0h143m-480 1h185m1 0h3m3 0h2m142 0h3m1 0h140m-480 1h162m3 0h3m3 0h3m177 0h3m3 0h3m1 0h119m-480 1h147m3 0h3m3 0h3m3 0h3m197 0h1m3 0h3m3 0h3m3 0h102m-480 1h84m3 0h9m3 0h3m3 0h3m3 0h3m3 0h3m3 0h2m4 0h3m261 0h3m4 0h2m3 0h3m3 0h3m3 0h3m3 0h3m3 0h3m3 0h9m3 0h33"/><path class="p-s7" d="m249 32h3m3 0h5m7 0h3m3 0h3m-36 1h18m9 0h18m-53 1h2m3 0h20m11 0h21m2 0h2m-69 1h1m3 0h25m2 0h1m13 0h28m3 0h3m-83 1h2m2 0h25m3 0h1m23 0h24m3 0h2m-95 1h3m1 0h32m33 0h3m1 0h28m1 0h3m-108 1h3m1 0h32m39 0h36m-126 1h3m2 0h37m3 0h1m49 0h1m3 0h37m2 0h3m3 0h1m-152 1h1m3 0h3m2 0h38m2 0h1m54 0h2m2 0h43m3 0h1m-178 1h3m3 0h3m3 0h49m2 0h3m69 0h3m1 0h50m3 0h3m3 0h1m-214 1h3m3 0h3m3 0h3m3 0h55m2 0h3m75 0h3m2 0h57m1 0h3m3 0h3m3 0h3m-294 1h3m9 0h3m3 0h3m3 0h3m3 0h3m3 0h3m2 0h4m3 0h79m2 0h3m93 0h3m3 0h78m3 0h4m2 0h3m3 0h3m3 0h3m3 0h3m3 0h3m3 0h3m9 0h3"/><path class="p-s8" d="m253 35h2m-6 1h3m1 0h3m13 0h7m-30 1h10m13 0h10m3 0h1m-40 1h13m13 0h13m-48 1h3m1 0h18m13 0h18m1 0h3m-59 1h2m1 0h21m13 0h20m2 0h2m-70 1h2m3 0h28m13 0h1m1 0h26m3 0h1m-81 1h2m3 0h30m15 0h30m3 0h2m-94 1h2m3 0h36m21 0h36m3 0h3"/><path class="p-s9" d="m270 41h1m-16 1h2m11 0h2m-18 1h6m9 0h6"/><path class="p-sun" d="m260 32h5m-7 1h9m-10 1h11m-12 1h13m-13 1h13m-13 1h13m-13 1h13m-13 1h13m-13 1h13m-13 1h13m-12 1h11m-10 1h9"/><path class="p-w0" d="m0 44h105m6 0h7m3 0h11m21 0h7m8 0h6m21 0h5m16 0h8m5 0h57m139 0h55m-476 1h8m7 0h5m3 0h45m14 0h5m157 0h41m133 0h14m3 0h32m8 0h1m-460 1h5m12 0h3m36 0h10m157 0h36m173 0h7m12 0h9m-235 1h35m-37 1h45m-51 1h45m-23 1h3m3 0h12m-28 1h15"/><path class="p-w1" d="m105 44h6m7 0h3m11 0h21m7 0h8m6 0h21m5 0h16m8 0h5m57 0h20m11 0h6m12 0h15m5 0h28m8 0h11m10 0h13m-425 1h4m8 0h7m5 0h3m45 0h14m9 0h8m4 0h4m38 0h9m6 0h12m23 0h35m5 0h9m48 0h9m71 0h4m2 0h3m7 0h5m39 0h3m32 0h8m-479 1h20m5 0h12m3 0h36m10 0h4m15 0h7m11 0h6m20 0h8m26 0h4m51 0h5m36 0h6m6 0h6m126 0h29m7 0h12m-466 1h23m7 0h48m197 0h5m141 0h4m5 0h34m7 0h4m-480 1h17m19 0h28m5 0h22m346 0h11m5 0h7m-460 1h10m32 0h12m44 0h6m15 0h12m11 0h9m58 0h7m10 0h11m206 0h6m13 0h10m7 0h1m-254 1h33m18 0h11m-58 1h3m3 0h2m26 0h18m-44 1h41m-22 1h7m-19 1h28m-39 1h19m4 0h9m-17 1h18m-7 2h9"/><path class="p-w2" d="m306 44h11m6 0h12m15 0h5m28 0h8m11 0h10m-321 1h4m8 0h4m4 0h38m9 0h6m12 0h23m35 0h5m50 0h5m11 0h2m2 0h22m3 0h5m2 0h12m2 0h14m16 0h7m20 0h10m-332 1h15m7 0h11m6 0h4m9 0h7m8 0h26m4 0h51m47 0h6m6 0h10m3 0h33m10 0h4m10 0h10m16 0h22m-415 1h5m23 0h7m48 0h10m13 0h4m8 0h14m11 0h28m38 0h4m10 0h22m40 0h9m2 0h3m8 0h1m2 0h4m14 0h8m22 0h10m4 0h7m2 0h1m10 0h5m33 0h5m34 0h7m-459 1h19m28 0h5m22 0h4m15 0h4m59 0h9m16 0h10m21 0h14m45 0h39m9 0h12m76 0h13m11 0h5m7 0h20m-470 1h32m12 0h44m6 0h15m12 0h11m9 0h58m7 0h10m56 0h11m79 0h8m10 0h15m2 0h7m11 0h18m6 0h13m10 0h7m-479 1h49m12 0h8m5 0h21m11 0h10m11 0h14m14 0h1m3 0h21m10 0h7m3 0h26m62 0h7m49 0h8m21 0h11m55 0h7m14 0h20m-454 1h21m15 0h6m10 0h10m6 0h12m10 0h41m25 0h13m13 0h22m8 0h11m33 0h13m2 0h11m2 0h2m27 0h1m2 0h3m13 0h14m66 0h10m16 0h16m-470 1h15m24 0h11m30 0h29m12 0h35m23 0h9m12 0h28m41 0h26m10 0h13m96 0h9m12 0h22m-467 1h9m212 0h36m7 0h32m4 0h30m3 0h8m116 0h20m-282 1h50m28 0h31m4 0h6m-48 1h44m-81 1h20m18 0h28m-44 1h26m-27 1h10m9 0h22m-52 1h43m-6 1h13m-50 1h9m11 2h25"/><path class="p-w3" d="m369 45h7m21 0h7m2 0h6m-279 1h9m165 0h3m33 0h10m4 0h10m10 0h16m22 0h8m-330 1h13m4 0h8m14 0h11m28 0h38m4 0h10m76 0h8m7 0h14m8 0h3m2 0h12m2 0h3m10 0h4m10 0h10m5 0h8m2 0h19m-331 1h15m4 0h59m9 0h16m10 0h21m98 0h9m12 0h76m-131 1h1m2 0h11m2 0h22m3 0h6m2 0h11m2 0h17m10 0h8m24 0h11m-376 1h12m8 0h5m21 0h11m10 0h11m14 0h14m1 0h3m21 0h10m7 0h3m62 0h3m30 0h36m3 0h10m8 0h21m11 0h55m7 0h14m-460 1h26m21 0h15m6 0h10m10 0h6m12 0h10m41 0h25m13 0h13m25 0h3m76 0h27m6 0h7m2 0h4m14 0h7m2 0h24m2 0h31m10 0h16m-464 1h10m15 0h24m11 0h30m29 0h12m35 0h23m9 0h12m95 0h10m13 0h2m3 0h74m11 0h6m9 0h12m22 0h13m-471 1h212m75 0h4m41 0h116m20 0h3m-480 1h8m18 0h16m9 0h30m12 0h34m8 0h60m109 0h4m6 0h16m3 0h147m-480 1h15m8 0h81m8 0h17m27 0h78m19 0h4m53 0h20m3 0h147m-480 1h68m17 0h36m9 0h20m16 0h13m25 0h25m66 0h35m3 0h3m17 0h38m50 0h22m-463 1h16m40 0h28m30 0h63m21 0h53m26 0h26m20 0h8m3 0h9m15 0h16m16 0h5m7 0h26m21 0h31m-445 1h12m57 0h5m38 0h9m12 0h10m24 0h21m7 0h20m41 0h39m3 0h6m49 0h22m33 0h19m-444 1h19m46 0h15m49 0h24m18 0h50m43 0h20m6 0h5m88 0h21m-209 1h63m146 0h14m-244 1h17m12 0h18m9 0h47m23 0h11m3 0h1m-97 1h61m10 0h14m-100 1h11m-3 2h10m27 0h31m-41 1h28m-54 1h11m13 0h14m-16 1h25"/><path class="p-w4" d="m407 52h11m-410 2h18m16 0h9m30 0h12m34 0h8m-120 1h8m81 0h8m17 0h27m-88 1h17m36 0h9m20 0h16m13 0h25m132 0h17m38 0h50m22 0h17m-464 1h40m28 0h30m63 0h21m105 0h20m20 0h15m16 0h16m5 0h7m26 0h21m-449 1h35m12 0h57m5 0h38m9 0h12m10 0h24m21 0h7m109 0h49m22 0h33m19 0h18m-480 1h18m19 0h8m16 0h22m15 0h49m24 0h18m113 0h6m5 0h31m11 0h46m21 0h58m-480 1h30m12 0h59m21 0h91m76 0h40m3 0h2m19 0h69m28 0h30m-480 1h17m23 0h35m22 0h14m12 0h69m17 0h12m74 0h23m15 0h38m19 0h18m24 0h6m22 0h6m2 0h12m-480 1h38m74 0h33m36 0h55m61 0h10m14 0h8m3 0h91m36 0h21m-470 1h21m62 0h19m43 0h12m34 0h20m11 0h27m25 0h21m26 0h10m62 0h21m-358 1h22m32 0h13m44 0h147m18 0h7m28 0h7m58 0h7m-420 1h28m67 0h16m21 0h68m10 0h27m31 0h25m27 0h22m60 0h15m-266 1h76m28 0h18m48 0h7m72 0h7m-195 1h13m14 0h44m-275 1h8m161 0h46m25 0h23m17 0h8m-262 1h8m134 0h98m144 0h8m-233 1h71m-225 1h8m162 0h56"/><path class="p-w5" d="m331 45h3m-3 4h3m-3 1h3m-4 2h3m-3 1h3m-3 1h3m-3 1h3m-288 4h16m283 0h11m-325 1h12m59 0h21m212 0h19m83 0h14m-433 1h23m35 0h22m14 0h12m248 0h19m18 0h24m6 0h22m6 0h2m-430 1h74m33 0h36m242 0h36m-459 1h10m21 0h62m19 0h43m12 0h34m104 0h26m10 0h62m21 0h56m-480 1h66m22 0h32m13 0h44m147 0h18m7 0h28m7 0h58m7 0h31m-480 1h29m28 0h67m16 0h21m161 0h27m22 0h60m15 0h34m-475 1h175m122 0h48m7 0h72m7 0h44m-480 1h7m36 0h13m11 0h30m18 0h30m34 0h51m82 0h26m92 0h22m11 0h17m-480 1h37m8 0h51m43 0h67m94 0h17m8 0h113m-427 1h21m26 0h5m8 0h52m22 0h24m28 0h8m98 0h18m22 0h104m8 0h25m-480 1h16m26 0h12m15 0h45m74 0h34m71 0h49m21 0h47m46 0h24m-329 1h50m14 0h23m56 0h41m18 0h16"/><path class="p-w6" d="m330 56h3m-2 1h3m-4 1h3m-4 2h3m-3 1h3m-3 1h3m-332 4h5m2 1h36m13 0h11m30 0h18m30 0h34m159 0h92m22 0h11m-367 1h43m299 0h42m-480 1h11m21 0h26m65 0h22m24 0h28m124 0h22m-327 1h26m12 0h15m45 0h74m154 0h21m47 0h46m-456 1h68m8 0h75m50 0h14m120 0h18m16 0h111"/><g class="p-cloud"><path class="p-c0" d="m224 6h3m1 0h2m-5 1h7m1 0h4m1 0h2m-29 1h4m1 0h2m8 0h20m2 0h1m-36 1h41m-110 1h1m-4 1h4m1 0h2m-6 1h8m254 0h2m-277 1h3m2 0h1m7 0h11m1 0h2m-26 1h8m5 0h19m234 0h2m-268 1h11m1 0h23m1 0h2m226 0h2m1 0h1m-285 1h5m2 0h1m10 0h43m2 0h1m212 0h1m2 0h5m-283 1h14m2 0h1m2 0h13m1 0h37m198 0h1m3 0h2m1 0h7m-279 1h19m3 0h1m13 0h1m7 0h30m185 0h2m1 0h18m15 0h4m-42 1h24m8 0h9m16 0h1m2 0h4m-74 1h23m1 0h11m1 0h16m8 0h13m-79 1h17m5 0h1m13 0h1m7 0h33"/><path class="p-c1" d="m226 4h4m2 0h1m-8 1h11m2 0h2m-95 1h1m81 0h1m2 0h16m2 0h1m43 0h22m-170 1h4m65 0h7m12 0h1m4 0h1m2 0h16m-113 1h8m1 0h2m61 0h1m2 0h8m20 0h2m1 0h8m143 0h2m1 0h2m-263 1h14m242 0h8m-275 1h3m8 0h2m1 0h13m2 0h1m231 0h2m2 0h11m-277 1h10m5 0h1m2 0h13m1 0h2m226 0h17m-277 1h12m8 0h16m2 0h2m215 0h1m2 0h16m2 0h1m-275 1h2m1 0h7m11 0h1m2 0h16m2 0h1m207 0h2m1 0h17m-285 1h1m20 0h5m19 0h12m2 0h1m203 0h16m2 0h1m17 0h2m1 0h3m-308 1h14m13 0h1m23 0h1m2 0h16m190 0h2m2 0h16m2 0h1m13 0h2m1 0h10m-305 1h2m1 0h10m43 0h2m1 0h14m1 0h2m178 0h17m1 0h2m12 0h2m1 0h17m-296 1h2m1 0h2m51 0h10m176 0h12m1 0h3m2 0h1m9 0h2m1 0h17m16 0h1m-71 1h2m1 0h9m2 0h1m18 0h15m12 0h2m1 0h10m-82 1h1m2 0h16m24 0h8m12 0h13m1 0h2m-326 1h44m203 0h9m35 0h1m16 0h8"/><path class="p-c2" d="m233 2h1m-6 1h11m-86 1h1m76 0h2m1 0h8m4 0h1m-99 1h9m2 0h2m76 0h2m2 0h13m141 0h1m-249 1h16m84 0h2m1 0h8m131 0h2m2 0h9m-253 1h15m57 0h5m31 0h2m42 0h26m60 0h17m-252 1h1m2 0h10m220 0h16m2 0h1m-270 1h9m14 0h9m218 0h15m-264 1h8m16 0h2m1 0h13m208 0h10m2 0h2m-256 1h1m20 0h1m2 0h14m204 0h8m-224 1h2m2 0h9m93 0h34m70 0h9m1 0h2m-262 1h1m45 0h2m1 0h5m2 0h1m189 0h10m2 0h1m17 0h2m1 0h14m-301 1h12m44 0h2m1 0h13m180 0h10m19 0h17m2 0h1m-291 1h2m54 0h10m2 0h30m144 0h4m2 0h2m20 0h12m2 0h1m-222 1h1m2 0h1m174 0h3m25 0h7m2 0h1m-49 1h12m26 0h2m2 0h1m17 0h16m-79 1h9m2 0h1m49 0h8m2 0h1m-73 1h1m1 0h2m57 0h3m-278 2h58m154 2h50m-306 5h40"/><path class="p-c3" d="m156 5h2m95 0h1m-32 1h1m167 0h2m-253 2h1m28 1h1m5 1h2m204 1h1m-7 1h2m34 0h1m-129 1h18m104 0h1m-215 1h1m15 2h42m118 0h1m59 0h1m-141 5h26m72 3h46m-226 2h30m-122 3h20m276 1h34"/></g><path class="p-b0" d="m295 31h4m44 0h1m49 0h5m-103 1h3m14 0h3m54 0h3m1 0h1m19 0h3m-110 1h5m4 0h2m15 0h2m55 0h3m21 0h3m-110 1h3m6 0h2m15 0h2m75 0h1m12 0h15m-131 1h3m6 0h2m31 0h1m60 0h1m12 0h6m2 0h5m2 0h8m-139 1h3m6 0h2m102 0h9m2 0h5m2 0h6m-137 1h3m110 0h1m2 0h6m2 0h5m2 0h6m-137 1h3m14 0h1m25 0h1m3 0h3m71 0h1m2 0h5m2 0h6m-137 1h3m45 0h1m72 0h1m2 0h5m2 0h6m-137 1h3m45 0h1m83 0h5m-137 1h3m45 0h1m83 0h5m-137 1h3m129 0h5m-136 1h1m131 0h4"/><path class="p-b1" d="m350 22h5m-5 1h5m-7 1h6m-6 1h6m-6 1h1m1 0h1m1 0h1m-5 1h6m-6 1h1m1 0h1m1 0h1m-5 1h6m-49 1h5m38 0h1m1 0h1m1 0h1m-48 1h5m38 0h6m-56 1h1m6 0h1m1 0h1m1 0h1m33 0h1m4 0h1m1 0h1m1 0h1m43 0h2m-93 1h5m4 0h1m28 0h1m4 0h6m19 0h1m22 0h2m-109 1h2m14 0h1m1 0h1m1 0h1m4 0h1m8 0h3m17 0h1m4 0h1m1 0h1m1 0h1m17 0h3m18 0h6m-108 1h2m14 0h5m13 0h3m22 0h6m16 0h3m18 0h6m11 0h2m5 0h2m-128 1h2m14 0h1m1 0h1m1 0h1m13 0h1m1 0h1m2 0h1m19 0h1m1 0h1m1 0h1m17 0h1m1 0h1m18 0h1m1 0h1m1 0h1m12 0h2m5 0h2m6 0h2m-136 1h2m14 0h5m13 0h3m2 0h1m19 0h6m16 0h3m18 0h6m3 0h2m6 0h2m5 0h2m6 0h2m-136 1h2m14 0h1m1 0h1m1 0h1m13 0h1m1 0h1m2 0h1m19 0h1m1 0h1m1 0h1m17 0h1m1 0h1m18 0h1m1 0h1m1 0h1m12 0h2m5 0h2m6 0h2m-136 1h2m12 0h1m1 0h5m13 0h3m2 0h1m6 0h1m12 0h6m16 0h3m18 0h6m11 0h2m5 0h2m6 0h2m-136 1h2m12 0h1m1 0h1m1 0h1m1 0h1m13 0h1m1 0h1m2 0h1m6 0h1m12 0h1m1 0h1m1 0h1m17 0h1m1 0h1m18 0h1m1 0h1m1 0h1m27 0h2m-136 1h2m12 0h1m1 0h5m13 0h3m2 0h1m6 0h1m12 0h6m16 0h3m18 0h6m26 0h2m-136 1h2m12 0h1m1 0h1m1 0h1m1 0h1m13 0h1m1 0h1m9 0h1m12 0h1m1 0h1m1 0h1m17 0h1m1 0h1m18 0h1m1 0h1m1 0h1m27 0h2m-120 1h3m1 0h1m13 0h1m24 0h2m1 0h2m17 0h3m18 0h1m2 0h2m27 0h2"/><path class="p-b2" d="m331 2h1m-1 1h1m-1 1h1m-1 2h1m-1 1h1m-1 1h1m-1 1h1m-1 1h1m-1 1h1m-1 1h1m-2 1h2m-2 1h2m-5 1h5m-4 1h1m1 0h1m-3 1h4m-3 1h3m-2 1h2m-1 1h1m-1 1h1m-1 1h1m-1 1h1m22 1h2m-25 1h1m22 0h2m-25 1h1m22 0h2m-25 1h1m22 0h2m-25 1h1m22 0h2m-19 1h4m13 0h2m16 0h1m-63 1h2m19 0h1m5 0h4m13 0h2m16 0h1m-63 1h2m19 0h1m5 0h1m1 0h1m14 0h2m16 0h1m2 0h6m-70 1h1m19 0h1m5 0h4m13 0h2m1 0h3m12 0h1m2 0h6m-71 1h2m19 0h1m5 0h1m1 0h1m14 0h2m1 0h3m12 0h1m2 0h1m1 0h1m1 0h1m-69 1h1m14 0h2m9 0h4m13 0h2m1 0h1m1 0h1m13 0h1m1 0h6m16 0h2m-89 1h1m1 0h2m12 0h2m3 0h1m5 0h1m1 0h1m14 0h2m1 0h3m13 0h1m1 0h1m1 0h1m1 0h1m17 0h2m-87 1h2m13 0h1m3 0h1m5 0h4m13 0h2m1 0h1m1 0h1m15 0h6m16 0h2m-107 1h4m14 0h1m1 0h1m13 0h2m3 0h1m5 0h1m1 0h1m14 0h2m1 0h3m13 0h1m1 0h1m1 0h1m1 0h1m17 0h2m-107 1h4m16 0h2m13 0h1m3 0h1m5 0h4m13 0h2m1 0h1m1 0h1m15 0h6m16 0h2m1 0h5m-113 1h1m1 0h1m15 0h1m1 0h1m13 0h2m2 0h2m5 0h1m1 0h1m14 0h2m1 0h3m13 0h1m1 0h1m1 0h1m1 0h1m17 0h2m1 0h5m-113 1h4m16 0h2m13 0h1m2 0h2m5 0h4m13 0h2m1 0h1m1 0h1m15 0h6m16 0h2m1 0h1m1 0h1m1 0h1m-113 1h1m1 0h1m15 0h1m1 0h1m13 0h2m2 0h2m5 0h1m1 0h1m14 0h2m1 0h3m13 0h1m1 0h1m1 0h1m1 0h1m17 0h2m1 0h5m-113 1h4m16 0h2m13 0h1m1 0h3m5 0h4m13 0h2m1 0h1m1 0h1m15 0h6m16 0h2m1 0h1m1 0h1m1 0h1m-113 1h3m17 0h2m12 0h2m1 0h3m5 0h2m15 0h2m2 0h2m15 0h1m1 0h3m17 0h1m4 0h3"/><path class="p-b3" d="m330 5h3m-13 19h2m17 0h1m-22 1h4m17 0h1m26 0h3m-53 1h6m17 0h1m24 0h5m-53 1h4m19 0h1m22 0h7m-53 1h4m19 0h1m22 0h5m-51 1h1m24 0h2m19 0h5m-51 1h4m21 0h2m19 0h1m-63 1h2m14 0h1m24 0h2m19 0h5m14 0h2m-83 1h2m14 0h4m21 0h2m17 0h1m1 0h1m18 0h2m-85 1h3m15 0h1m24 0h2m17 0h1m1 0h5m14 0h2m-85 1h3m15 0h4m21 0h2m19 0h1m18 0h2m3 0h3m-91 1h1m15 0h1m1 0h1m24 0h2m1 0h3m13 0h1m1 0h5m14 0h2m3 0h3m-91 1h3m13 0h1m1 0h4m21 0h2m1 0h3m15 0h1m18 0h2m1 0h4m-92 1h1m1 0h1m15 0h1m1 0h1m24 0h2m1 0h1m15 0h1m1 0h5m14 0h2m1 0h4m-92 1h1m1 0h3m13 0h1m1 0h4m21 0h2m1 0h3m15 0h1m18 0h2m1 0h1m20 0h2m-111 1h1m1 0h1m15 0h1m1 0h1m24 0h2m1 0h1m15 0h1m1 0h5m14 0h2m1 0h4m17 0h2m-111 1h1m1 0h3m13 0h1m1 0h4m21 0h2m1 0h3m15 0h1m18 0h2m1 0h1m21 0h1m1 0h8m-120 1h1m1 0h1m15 0h1m1 0h1m24 0h2m1 0h1m15 0h1m1 0h5m14 0h2m1 0h4m17 0h2m1 0h8m-120 1h1m1 0h3m13 0h1m1 0h4m21 0h2m1 0h3m15 0h1m18 0h2m1 0h1m21 0h1m1 0h1m-110 1h2m17 0h2m21 0h1m3 0h2m13 0h1m2 0h1m1 0h1m15 0h1m2 0h1m1 0h1m25 0h1"/><path class="p-b4" d="m332 8h1m-1 1h1m-1 1h1m-1 1h1m-1 1h1m-1 1h2m-2 1h4m-4 1h5m-5 1h1m1 0h1m1 0h1m-5 1h4m-4 1h3m-3 1h2m-2 1h1m-1 1h1m-1 1h1m-1 1h1m-1 1h1m-1 1h1m-1 1h1m-13 1h2m10 0h1m-13 1h2m10 0h1m34 0h2m-49 1h2m10 0h1m34 0h2m-49 1h2m10 0h1m34 0h2m-49 1h2m10 0h1m34 0h2m-49 1h2m10 0h1m34 0h2m-68 1h2m17 0h2m10 0h1m34 0h2m-68 1h2m17 0h2m10 0h1m34 0h2m-68 1h2m17 0h2m10 0h1m34 0h2m-68 1h2m17 0h2m10 0h1m34 0h2m19 0h2m-89 1h2m17 0h2m10 0h1m34 0h2m19 0h2m-89 1h2m17 0h2m10 0h1m34 0h2m19 0h2m-89 1h2m17 0h2m10 0h2m33 0h2m19 0h2m-89 1h2m17 0h2m10 0h2m33 0h2m19 0h2m26 0h2m-116 1h1m17 0h2m10 0h2m33 0h2m19 0h2m26 0h2m-117 1h2m17 0h2m10 0h3m32 0h2m19 0h2m26 0h2m-116 1h1m17 0h1m11 0h3m32 0h1m21 0h1m27 0h1m-134 1h142"/><path class="p-b5" d="m330 8h1m-1 1h1m-1 1h1m-1 1h1m-1 1h1m-2 1h1m-4 2h1m-1 1h1m0 1h1m0 1h1m0 1h1m0 1h1m-1 1h1m-1 1h1m18 0h1m-20 1h1m18 0h1m-31 1h1m10 0h1m16 0h1m-31 1h1m12 0h1m16 0h1m17 0h1m-51 1h1m14 0h1m16 0h1m15 0h1m-49 1h1m14 0h1m16 0h1m13 0h1m-47 1h1m14 0h1m16 0h1m13 0h1m-47 1h1m14 0h1m5 0h1m10 0h1m13 0h1m-58 1h1m10 0h1m14 0h1m5 0h1m10 0h1m13 0h1m-63 1h1m4 0h1m10 0h1m14 0h1m5 0h1m10 0h1m13 0h1m12 0h1m-76 1h1m4 0h1m10 0h1m14 0h1m5 0h1m10 0h1m8 0h1m4 0h1m12 0h1m-78 1h1m6 0h1m10 0h1m14 0h1m5 0h1m10 0h1m8 0h1m4 0h1m12 0h1m-78 1h1m6 0h1m10 0h1m6 0h1m7 0h1m5 0h1m10 0h1m8 0h1m4 0h1m7 0h1m4 0h1m10 0h1m4 0h1m-94 1h1m6 0h1m6 0h1m3 0h1m6 0h1m7 0h1m5 0h1m6 0h1m3 0h1m8 0h1m4 0h1m7 0h1m4 0h1m10 0h1m4 0h1m-94 1h1m6 0h1m6 0h1m3 0h1m6 0h1m7 0h1m5 0h1m6 0h1m3 0h1m8 0h1m4 0h1m7 0h1m4 0h1m8 0h1m6 0h1m-100 1h1m5 0h1m6 0h1m6 0h1m3 0h1m6 0h1m7 0h1m5 0h1m6 0h1m3 0h1m8 0h1m4 0h1m7 0h1m4 0h1m8 0h1m6 0h1m-100 1h1m5 0h1m6 0h1m6 0h1m3 0h1m6 0h1m7 0h1m5 0h1m6 0h1m3 0h1m8 0h1m4 0h1m7 0h1m4 0h1m8 0h1m6 0h1m8 0h1m-109 1h1m5 0h1m6 0h1m6 0h1m3 0h1m6 0h1m6 0h1m6 0h1m6 0h1m3 0h1m8 0h1m4 0h1m7 0h1m4 0h1m8 0h1m6 0h1m8 0h1m-109 1h1m5 0h1m6 0h1m6 0h1m3 0h1m6 0h1m6 0h1m6 0h1m6 0h1m3 0h1m8 0h1m4 0h1m7 0h1m4 0h1m8 0h1m6 0h1m8 0h1m7 0h1m-117 1h1m5 0h1m6 0h1m6 0h1m3 0h1m6 0h1m6 0h1m6 0h1m6 0h1m3 0h1m8 0h1m4 0h1m7 0h1m4 0h1m8 0h1m6 0h1m8 0h1m7 0h1m-210 1h1m3 0h1m2 0h1m4 0h1m4 0h1m7 0h1m3 0h1m2 0h1m5 0h1m54 0h1m5 0h1m6 0h1m6 0h1m3 0h1m6 0h1m5 0h1m7 0h1m6 0h1m3 0h1m8 0h1m4 0h1m7 0h1m4 0h1m8 0h1m6 0h1m8 0h1m7 0h1m-111 1h1m13 0h1m3 0h1m6 0h1m5 0h1m7 0h1m6 0h1m12 0h1m4 0h1m12 0h1m24 0h1m7 0h1"/><path class="p-b6" d="m331 24h1m17 2h1m3 0h1m-3 2h1m1 0h1m-36 1h2m11 0h1m17 1h1m3 0h1m9 0h2m1 0h1m-49 1h2m18 0h1m1 0h1m-35 1h1m1 0h1m40 0h1m1 0h1m1 0h1m9 0h4m-50 1h3m18 0h1m1 0h1m-33 1h1m1 0h1m20 0h1m17 0h1m1 0h1m1 0h1m6 0h1m2 0h4m-68 1h2m16 0h3m20 0h1m35 0h1m1 0h1m1 0h1m-75 1h1m1 0h1m1 0h1m13 0h1m1 0h1m22 0h1m1 0h1m1 0h1m4 0h1m1 0h1m2 0h4m4 0h1m1 0h1m18 0h1m1 0h1m-95 1h1m12 0h1m3 0h3m18 0h1m1 0h1m4 0h2m29 0h1m1 0h1m1 0h1m-75 1h1m1 0h1m1 0h1m13 0h1m1 0h1m24 0h1m1 0h1m6 0h1m2 0h4m4 0h1m1 0h1m11 0h3m6 0h1m1 0h1m-104 1h1m1 0h1m3 0h2m12 0h1m3 0h2m19 0h1m1 0h1m5 0h1m29 0h1m1 0h1m1 0h1m-75 1h1m1 0h1m1 0h1m13 0h1m24 0h1m1 0h1m1 0h1m4 0h1m1 0h1m2 0h2m1 0h1m6 0h1m11 0h2m5 0h1m1 0h1m1 0h1m4 0h1m1 0h1m1 0h1m-113 1h1m1 0h1m3 0h2m12 0h1m3 0h3m20 0h1m4 0h2m29 0h1m1 0h1m1 0h1m-75 1h1m3 0h1m13 0h1m1 0h1m22 0h1m1 0h1m1 0h1m4 0h1m1 0h1m2 0h2m1 0h1m4 0h1m1 0h1m11 0h2m5 0h1m1 0h1m1 0h1m4 0h1m1 0h1m1 0h1m3 0h7"/><path class="p-b7" d="m327 16h1m1 0h1m1 0h1m1 0h1m1 0h1m15 10h1m-3 2h1m-33 1h1m33 1h1m13 0h1m-49 1h1m-8 1h1m65 1h1m1 0h1m1 0h1m-75 1h1m51 0h1m-21 1h1m57 1h1m-98 1h1m49 1h1m8 0h1m33 0h1m-74 1h1m25 0h1m-20 1h1m38 0h1m5 0h1m15 0h1m-87 1h1m36 0h1m-31 1h1m56 0h1m21 0h1m-93 1h1m12 0h1m12 0h1m18 0h1m12 0h1m12 0h1m13 0h1m12 0h1m11 0h1m10 0h1"/><path class="p-h0" d="m3 38h18m23 0h24m-68 1h73m210 0h3m-286 1h77m201 0h8m-286 1h81m160 0h2m31 0h12"/><path class="p-h1" d="m0 42h81m163 0h4m21 0h17m-286 1h73m179 0h34"/><path class="p-k0" d="m327 14h3m-133 28h1m3 0h1m2 0h1m4 0h1m4 0h1m7 0h1m3 0h1m2 0h1m5 0h1"/><path class="p-k4" d="m331 1h1m-135 40h1m3 0h1m2 0h1m4 0h1m4 0h1m7 0h1m3 0h1m2 0h1m5 0h1"/><path class="p-n0" d="m215 36h2m-8 1h1m3 0h1m1 0h3m-15 1h2m1 0h1m1 0h1m1 0h1m2 0h1m1 0h1m-15 1h2m2 0h3m1 0h1m2 0h4m-19 1h1m1 0h1m5 0h5m2 0h4m1 0h1m-22 1h1m2 0h2m2 0h1m1 0h2m1 0h1m3 0h1m3 0h2m-26 1h1m1 0h1m5 0h1m6 0h1m3 0h3m3 0h1m-28 1h1m1 0h1m4 0h1m1 0h5m1 0h1m1 0h4m1 0h2m1 0h1m72 0h1m7 0h1m6 0h2m5 0h1m5 0h2m6 0h2m9 0h1m3 0h1m2 0h1m1 0h1m17 0h1m5 0h1m4 0h1m2 0h1m5 0h1m4 0h1m2 0h1m5 0h1m1 0h1m1 0h2m4 0h1m1 0h2m1 0h1m1 0h2m-227 1h57"/><path class="p-n1" d="m212 36h1m4 0h2m-14 1h1m4 0h3m1 0h1m3 0h2m-15 1h1m1 0h1m1 0h1m1 0h2m1 0h1m1 0h12m-28 1h1m2 0h2m3 0h1m1 0h2m4 0h15m-35 1h1m1 0h1m1 0h5m5 0h2m4 0h1m1 0h18m-42 1h2m2 0h1m3 0h1m4 0h1m2 0h2m1 0h1m1 0h1m2 0h4m1 0h3m1 0h2m1 0h5m1 0h2m-47 1h1m1 0h1m1 0h2m2 0h1m3 0h1m2 0h1m1 0h1m7 0h1m1 0h4m2 0h2m2 0h1m2 0h4m2 0h4m-50 1h1m1 0h4m1 0h1m5 0h1m1 0h1m4 0h1m2 0h1m1 0h28m42 0h1m2 0h3m6 0h1m2 0h1m12 0h1m32 0h1m2 0h1m6 0h1m6 0h1m4 0h1m13 0h1m1 0h1m2 0h1m3 0h1m17 0h1m4 0h1m2 0h1"/><path class="p-n3" d="m220 37h8m0 1h3m0 1h5m0 1h2m0 1h3m0 1h3m0 1h1m0 1h2"/><path class="p-v0" d="m159 30h2m-3 1h4m-7 1h5m2 0h1m-9 1h5m3 0h1m-19 1h4m6 0h4m4 0h3m-23 1h5m5 0h6m4 0h4m-26 1h5m7 0h5m5 0h5m-41 1h7m6 0h5m7 0h5m4 0h1m1 0h1m2 0h3m7 0h4m-62 1h1m7 0h7m5 0h7m6 0h6m3 0h4m3 0h3m7 0h4m-70 1h7m7 0h7m5 0h7m7 0h5m3 0h4m5 0h2m9 0h3m9 0h2m-93 1h4m6 0h8m5 0h7m6 0h7m5 0h7m4 0h4m5 0h4m8 0h2m10 0h2m-98 1h7m6 0h8m5 0h7m7 0h7m4 0h8m2 0h6m6 0h3m9 0h3m9 0h2m-113 1h7m6 0h7m6 0h8m5 0h7m6 0h8m3 0h9m3 0h7m6 0h3m9 0h2m-103 1h7m5 0h8m6 0h8m4 0h8m6 0h8m4 0h8m3 0h8m6 0h4m8 0h3"/><path class="p-v1" d="m162 31h1m-9 1h1m5 0h2m1 0h3m-14 1h2m5 0h3m1 0h4m3 0h1m-21 1h4m4 0h4m3 0h2m4 0h2m-26 1h5m6 0h4m4 0h3m2 0h4m2 0h2m-44 1h5m5 0h7m5 0h5m5 0h2m3 0h9m-48 1h6m5 0h7m5 0h4m1 0h1m1 0h2m3 0h2m3 0h2m4 0h2m4 0h5m-72 1h7m7 0h5m7 0h6m6 0h3m4 0h3m3 0h2m2 0h3m4 0h2m4 0h8m-86 1h2m7 0h7m7 0h5m7 0h7m5 0h3m4 0h5m2 0h2m3 0h4m3 0h2m4 0h3m2 0h4m-93 1h6m8 0h5m7 0h6m7 0h5m7 0h4m4 0h5m4 0h2m2 0h4m2 0h3m4 0h3m2 0h3m-106 1h5m7 0h6m8 0h5m7 0h7m7 0h4m8 0h2m6 0h1m1 0h4m3 0h2m2 0h5m3 0h2m4 0h3m-104 1h6m7 0h6m8 0h5m7 0h6m8 0h3m9 0h3m7 0h6m3 0h2m2 0h5m2 0h3m4 0h1m-118 1h7m7 0h5m8 0h6m8 0h4m8 0h6m8 0h4m8 0h3m8 0h6m4 0h2m3 0h3m3 0h4"/><path class="p-v2" d="m163 31h4m-1 1h3m-2 1h3m-3 1h4m-2 1h2m8 0h2m-12 1h3m9 0h2m-13 1h3m8 0h4m-14 1h2m9 0h4m8 0h5m-28 1h3m9 0h4m9 0h4m-27 1h2m9 0h4m-25 1h1m9 0h2m10 0h4m-15 1h2m10 0h4m-15 1h3m10 0h2"/><path class="p-v3" d="m158 30h1m5 0h3m-11 1h2m9 0h2m0 1h2m0 1h2m0 1h2m2 0h4m-6 1h2m4 0h2m0 1h7m0 1h9m0 1h4m42 5h7m0 1h3"/><g class="p-glint"><path class="p-g0" d="m255 44h4m-2 1h1m49 1h3m-73 1h3m16 1h1m12 1h2m3 0h4m-28 2h1m27 0h2m-9 1h2m156 0h3m-186 1h2m1 0h4m19 0h2m-98 1h2m97 0h4m-102 1h3m93 0h1m4 0h3m-31 1h4m21 0h6m0 1h9m27 0h2m-89 1h1m6 0h3m107 0h2m-113 1h2m7 0h5m27 0h3m-34 1h4m27 1h7m5 1h5m-70 1h3m16 0h6m32 0h2m-84 1h3m39 0h8m131 0h1m-150 1h6m27 0h2m13 0h7m3 0h5m-51 1h2m-75 1h1m72 0h3m168 0h3m-334 1h1m204 0h9m125 0h2m-142 1h6m30 0h1m-111 1h3m12 0h6m-27 1h5"/><path class="p-g1" d="m264 45h4m-12 2h3m4 0h1m2 0h1m-12 2h2m2 1h4m-8 1h4m3 0h1m-8 1h3m7 0h6m-18 1h5m8 0h5m-3 1h1m-12 1h4m-7 1h1m4 0h6m-11 1h2m2 1h5m-3 1h2m1 0h6m-10 1h2m4 3h3m-15 1h5m1 0h3m4 1h7m-13 1h8m-22 1h10m11 0h8m-13 1h6m6 0h5m-31 3h8"/></g><g class="p-glint"><path class="p-g0" d="m252 44h2m16 0h3m-3 1h1m-17 1h3m11 1h1m1 0h3m143 0h2m-164 1h4m13 0h2m-1 1h3m12 0h1m87 0h1m38 0h3m-24 1h2m-126 1h2m77 0h1m-80 1h5m115 0h1m-309 1h1m70 0h1m82 0h2m14 1h3m17 0h1m-45 1h4m13 0h2m37 0h5m-13 1h3m-43 1h1m2 1h2m39 0h5m-179 1h2m127 0h6m3 0h1m1 0h3m26 0h2m12 0h1m-89 1h1m20 0h4m59 0h1m-57 1h4m50 0h6m-71 1h6m16 0h1m1 0h5m55 0h5m-60 1h5m7 0h1m27 1h2m96 0h2m-96 1h3m-70 1h5m62 0h1m25 0h5m-39 1h7m-45 1h5m-29 1h1m9 1h2m7 1h4m36 0h2"/><path class="p-g1" d="m262 44h3m-7 1h2m-1 1h6m1 0h1m0 1h1m-12 2h1m4 0h7m-10 1h3m2 0h7m-13 1h4m5 2h1m-13 1h5m4 0h4m2 0h2m-4 1h2m-6 1h3m2 0h5m-13 1h8m1 0h4m-19 1h4m11 0h5m-22 1h2m4 0h5m0 1h2m-16 1h7m3 0h4m1 0h1m2 0h6m-8 1h2m-8 1h1m-2 2h8m-2 1h5m-17 1h1m16 1h7m-31 1h6m1 0h4m-1 1h5"/></g><g class="p-glint"><path class="p-g0" d="m266 44h3m-13 1h1m10 0h3m-178 1h2m173 0h2m3 0h1m166 0h1m-186 1h2m15 0h3m36 0h3m-70 1h2m26 0h3m99 0h2m-265 1h1m135 0h4m27 0h3m-28 1h4m17 0h4m127 0h3m-234 1h3m71 0h3m24 0h3m-40 1h2m42 0h1m12 0h2m-190 1h2m140 0h5m32 0h2m89 0h1m-130 1h5m22 0h3m11 0h1m-10 1h1m11 0h3m89 0h3m-301 1h3m103 0h1m55 0h4m111 0h3m-250 1h1m129 0h7m18 0h2m7 0h1m-86 1h2m80 0h3m61 1h2m-99 6h1m132 0h2m-161 1h3m-58 1h1m60 0h2m184 0h2m-227 1h3m-15 1h3m92 0h3m20 0h1m14 0h7m105 0h2m-208 1h3m4 0h9m16 0h3m59 0h8m-31 1h9"/><path class="p-g1" d="m261 44h3m-5 1h4m2 0h2m-8 1h8m-10 1h2m-3 1h4m2 0h7m-9 1h4m-7 1h3m3 0h3m-10 1h1m7 0h4m-9 1h2m2 1h5m-5 1h5m-3 1h1m1 0h5m-13 1h4m-4 2h4m2 0h4m4 1h1m-19 1h4m4 0h3m-15 2h1m2 1h6m-8 1h4m2 0h8m-17 1h2m6 3h7m7 2h3m-25 1h9"/></g><g class="p-bob"><path class="p-k0" d="m140 42h1m-20 1h1m17 0h2m-21 1h2m17 0h2m-21 1h2m16 0h3m253 0h1m-276 1h3m184 0h1m86 0h2m-89 1h1m86 0h2m-90 1h2m85 0h3m-90 1h2m-3 1h3m-3 1h3m-4 1h4"/><path class="p-k1" d="m141 44h1m-20 1h1m18 0h1m-20 1h1m184 1h1m87 0h1m-89 1h1m87 0h1m-89 1h2m-2 1h2m-2 1h3m-3 1h3m-7 4h7m-6 2h4"/><path class="p-k2" d="m139 46h2m-21 1h2m271 2h2m-89 4h1m-4 1h7m-6 1h5"/></g><g class="p-ferry"><g class="p-bob"><path class="p-b3" d="m220 50h2m1 0h2m1 0h2m-12 2h2m1 0h2m1 0h2m1 0h2m1 0h2m1 0h2m1 0h2m-23 2h3m1 0h3m1 0h3m1 0h3m1 0h3m1 0h3m1 0h3"/><path class="p-b7" d="m222 50h1m2 0h1m-8 2h1m2 0h1m2 0h1m2 0h1m2 0h1m2 0h1m2 0h1m-21 2h1m3 0h1m3 0h1m3 0h1m3 0h1m3 0h1"/><path class="p-k0" d="m220 49h12m-13 1h1m8 0h2m-14 1h22m-23 1h1m-2 1h26m-28 1h1m-5 1h34m10 3h3m-51 1h41m19 0h3m17 0h4m-16 1h2"/><path class="p-k1" d="m232 49h1m-3 1h2m5 2h2m1 1h1m-1 1h2m0 1h1m5 3h2m30 0h1m-25 1h3m9 0h3m5 0h4m-71 1h42m9 0h4m24 0h3"/><path class="p-k2" d="m226 46h1m-3 1h1m1 0h1m-3 1h1m1 0h1m-19 9h35m-34 1h6m3 0h16m2 0h6"/><path class="p-k3" d="m207 56h36"/><path class="p-k4" d="m229 48h1"/><path class="p-w6" d="m211 61h26"/></g></g><g class="p-birds"><g class="p-glide"><path class="p-k2" d="m252 19h1m3 0h1m-51 1h1m3 0h1m42 0h1m1 0h1m-49 1h1m1 0h1m44 0h1m-47 1h1m62 0h1m3 0h1m-62 1h1m3 0h1m53 0h1m1 0h1m-60 1h1m1 0h1m55 0h1m-58 1h1m45 1h1m3 0h1m10 0h1m3 0h1m-19 1h1m1 0h1m12 0h1m1 0h1m-17 1h1m14 0h1"/></g><g class="p-wing"><path class="p-k2" d="m253 20h3m-49 1h3m42 0h1m3 0h1m-51 1h1m3 0h1m61 1h3m-60 1h3m53 0h1m3 0h1m-62 1h1m3 0h1m44 2h3m12 0h3m-19 1h1m3 0h1m10 0h1m3 0h1"/></g></g><path class="p-l0" d="m20 2h2m34 0h2m414 0h4m-464 1h4m4 0h4m32 0h2m414 0h4m-460 1h2m1 0h1m32 0h4m382 0h2m4 0h3m29 0h2m1 0h1m-464 1h2m34 0h4m380 0h4m3 0h4m29 0h4m-464 1h1m7 0h4m28 0h4m376 0h11m25 0h8m-471 1h1m14 0h4m28 0h4m8 0h3m365 0h10m26 0h8m-472 1h3m13 0h7m1 0h1m19 0h7m373 0h11m1 0h1m26 0h1m4 0h4m-480 1h1m8 0h1m1 0h1m4 0h1m7 0h10m18 0h6m6 0h3m1 0h2m399 0h3m4 0h4m-468 1h5m7 0h8m22 0h4m3 0h7m396 0h16m-468 1h5m6 0h9m28 0h2m1 0h1m1 0h3m389 0h3m4 0h16m-480 1h8m4 0h5m6 0h1m4 0h8m30 0h2m380 0h20m4 0h8m-480 1h8m6 0h2m1 0h7m4 0h8m412 0h20m1 0h10m-467 1h3m3 0h18m4 0h4m3 0h1m394 0h2m4 0h4m4 0h6m14 0h3m-467 1h3m3 0h19m3 0h4m1 0h3m395 0h1m4 0h4m3 0h6m-461 1h4m4 0h8m5 0h17m2 0h4m4 0h1m11 0h1m384 0h14m-459 1h4m4 0h8m8 0h4m4 0h3m2 0h9m2 0h4m8 0h4m386 0h2m-452 1h2m6 0h8m4 0h4m3 0h1m8 0h12m4 0h1m422 0h1m-476 1h1m1 0h1m5 0h8m4 0h4m13 0h11m4 0h4m8 0h2m2 0h4m401 0h4m-471 1h14m20 0h19m4 0h4m1 0h7m-68 1h13m22 0h23m3 0h8m-76 1h1m6 0h5m8 0h1m25 0h2m8 0h15m405 0h4m-480 1h2m1 0h1m2 0h2m12 0h4m35 0h13m402 0h6m-466 1h1m5 0h4m36 0h12m8 0h8m381 0h3m3 0h5m-466 1h2m4 0h4m37 0h13m2 0h1m3 0h8m382 0h9m-471 1h1m5 0h3m3 0h12m36 0h11m2 0h3m4 0h2m-82 1h4m2 0h18m4 0h1m45 0h3m3 0h5m-93 1h7m1 0h4m3 0h7m2 0h8m53 0h9m-94 1h12m6 0h14m-28 1h7m8 0h1m1 0h11m-32 1h1m3 0h8m-12 1h4m-4 1h4m8 0h1m-13 1h10m-6 30h1m3 1h1m23 0h1m432 0h1m1 0h1m-458 1h4m2 0h4m14 0h2m428 0h1m7 0h1m1 0h1m1 0h1m1 0h1m-437 2h3m410 0h1m-2 1h1m-405 1h1m399 0h3m-399 1h3m2 0h1m1 0h1m1 0h1m2 0h1m1 0h5m4 0h1m2 0h1m353 0h1m1 0h1m1 0h5m1 0h1m2 0h1"/><path class="p-l1" d="m20 0h11m5 0h4m428 0h4m-457 1h1m1 0h14m5 0h4m20 0h1m1 0h4m393 0h1m8 0h6m-466 1h4m2 0h6m2 0h6m441 0h3m-471 1h1m6 0h1m1 0h2m4 0h4m4 0h6m24 0h1m385 0h5m24 0h3m4 0h1m-477 1h2m5 0h1m5 0h3m5 0h1m1 0h11m6 0h6m10 0h3m17 0h2m351 0h6m2 0h1m2 0h4m28 0h4m-476 1h3m12 0h1m8 0h10m6 0h6m10 0h4m1 0h2m11 0h5m350 0h7m4 0h3m13 0h3m12 0h5m-476 1h4m1 0h2m21 0h4m4 0h1m7 0h3m6 0h3m4 0h4m1 0h6m1 0h8m350 0h2m3 0h1m18 0h18m-472 1h9m19 0h4m5 0h5m2 0h4m5 0h3m4 0h8m3 0h8m352 0h5m18 0h18m-472 1h4m16 0h1m2 0h1m7 0h1m5 0h3m4 0h6m10 0h19m375 0h6m3 0h1m1 0h6m1 0h4m-475 1h3m10 0h2m20 0h4m4 0h1m1 0h1m1 0h1m1 0h1m10 0h3m3 0h1m2 0h7m378 0h14m3 0h4m-476 1h2m2 0h4m24 0h11m25 0h4m372 0h8m4 0h8m-464 1h8m24 0h11m399 0h10m3 0h2m3 0h4m-456 1h1m15 0h4m8 0h8m2 0h2m8 0h4m384 0h4m20 0h4m-464 1h6m10 0h4m8 0h12m1 0h1m6 0h5m5 0h2m374 0h6m20 0h1m-469 1h12m24 0h4m4 0h3m6 0h8m7 0h3m370 0h1m2 0h4m4 0h4m-456 1h12m25 0h3m4 0h1m7 0h10m6 0h3m373 0h4m4 0h3m18 0h3m1 0h1m1 0h1m-476 1h4m8 0h5m17 0h2m4 0h4m3 0h9m1 0h2m1 0h8m400 0h4m-472 1h4m8 0h8m22 0h2m4 0h8m4 0h8m400 0h4m-474 1h6m8 0h4m28 0h4m1 0h21m394 0h7m-471 1h4m8 0h4m28 0h4m4 0h8m2 0h2m4 0h3m10 0h2m377 0h9m-449 1h4m31 0h4m4 0h1m7 0h1m6 0h5m383 0h10m-460 1h9m36 0h3m8 0h1m3 0h10m378 0h12m-468 1h1m4 0h1m1 0h1m1 0h7m43 0h6m3 0h4m383 0h9m-452 1h4m6 0h1m37 0h11m1 0h2m381 0h7m-474 1h6m18 0h1m3 0h7m1 0h4m32 0h8m8 0h3m5 0h1m370 0h2m3 0h3m-475 1h8m16 0h3m1 0h12m34 0h2m1 0h3m8 0h3m5 0h2m-98 1h4m5 0h5m4 0h2m12 0h1m3 0h4m44 0h4m2 0h2m-92 1h6m6 0h2m18 0h4m1 0h2m46 0h3m6 0h2m-89 1h1m4 0h3m7 0h2m8 0h3m1 0h1m-25 1h6m14 0h1m-33 1h4m7 0h5m-15 1h3m8 0h4m-12 1h11m-11 1h7m447 25h2m-4 1h1m1 0h2m-400 1h2m392 0h1m1 0h4m-460 1h2m56 0h1m1 0h2m374 0h2m17 0h4m-459 1h3m1 0h1m51 0h1m1 0h4m14 0h2m356 0h1m1 0h2m18 0h3m-459 1h5m1 0h3m22 0h1m25 0h4m13 0h1m1 0h2m354 0h1m1 0h4m18 0h3m6 0h7m-470 1h2m1 0h5m1 0h1m1 0h5m1 0h1m10 0h6m1 0h1m20 0h3m11 0h1m1 0h4m355 0h4m20 0h2m1 0h3m1 0h11m1 0h4m-475 1h3m1 0h11m10 0h2m1 0h9m16 0h3m12 0h4m357 0h3m21 0h1m1 0h5m1 0h1m1 0h12m-466 1h2m17 0h1m2 0h6m1 0h2m14 0h2m13 0h3m357 0h3m18 0h2m1 0h1m1 0h4m9 0h1m1 0h1m1 0h1m-440 1h7m1 0h2m12 0h1m13 0h3m358 0h2m18 0h5m-415 1h7m8 0h1m14 0h2m359 0h1m12 0h6m1 0h2m-413 1h7m2 0h5m2 0h9m1 0h2m1 0h1m1 0h1m1 0h3m353 0h3m1 0h2m1 0h2m4 0h7m-406 1h2m1 0h26m1 0h3m1 0h2m343 0h23m-398 1h2m3 0h2m1 0h1m1 0h1m1 0h2m1 0h1m5 0h4m1 0h2m1 0h3m1 0h1m339 0h1m1 0h7m1 0h1m1 0h1m5 0h1m1 0h2m1 0h1"/><path class="p-l2" d="m458 0h3m5 0h2m10 0h1m-445 1h2m8 0h3m19 0h2m392 0h2m4 0h1m-439 1h3m3 0h14m16 0h1m1 0h4m1 0h1m366 0h5m16 0h1m1 0h2m-456 1h1m22 0h5m1 0h11m8 0h1m11 0h1m6 0h1m357 0h2m4 0h2m22 0h2m-453 1h2m24 0h1m1 0h1m11 0h1m22 0h2m2 0h1m376 0h1m6 0h3m4 0h3m-17 1h1m5 0h5m2 0h3m-439 1h1m1 0h1m5 0h4m388 0h3m-403 1h1m10 0h1m-40 1h4m32 0h1m405 0h2m3 0h3m6 0h3m1 0h1m-461 1h4m32 0h1m403 0h11m-453 1h2m438 0h2m8 0h4m-401 1h5m381 0h1m10 0h3m-444 1h1m43 0h1m4 0h1m380 0h3m-389 1h1m10 1h2m-2 1h2m404 0h1m-401 1h2m2 0h1m392 0h3m-400 1h2m5 0h1m1 0h1m387 0h3m-387 1h1m-65 2h3m4 0h1m1 0h1m1 0h1m44 0h1m387 0h5m-435 1h1m41 0h2m386 0h3m-455 1h1m14 0h1m6 0h2m40 0h3m4 0h7m375 0h1m-459 1h7m13 0h2m5 0h3m45 0h1m2 0h5m4 0h1m-90 1h8m11 0h3m7 0h1m-28 1h6m13 0h1m-24 1h4m25 0h3m-30 1h2m-8 33h2m0 1h3m-2 1h1m1 0h5m21 0h2m432 0h7m7 0h1m-475 1h1m3 0h12m11 0h6m423 0h4m7 0h8m-470 1h1m1 0h1m5 0h1m1 0h1m15 0h1m1 0h4m421 0h1m11 0h1m-434 1h3m410 0h3m-416 1h1m2 0h3m405 0h2m2 0h1m-413 1h1m2 0h4m397 0h6m-403 1h8m2 0h13m3 0h3m349 0h6m2 0h11m-397 1h2m5 0h2m9 0h1m2 0h1m1 0h1m5 0h3m343 0h7m6 0h1m2 0h4m-366 1h1m2 0h2m339 0h2m-343 1h1m1 0h3m333 0h3m1 0h1"/><path class="p-l3" d="m40 1h3m406 7h2m-377 8h1m387 44h1m-3 1h2m-398 1h1m395 0h1m-399 1h2m376 0h1m19 0h1m-399 1h1m17 0h1m357 0h2m-378 1h1m15 0h2m358 0h1m-361 1h1m359 0h1m-361 1h1"/><path class="p-r0" d="m34 0h2m436 0h1m-8 1h1m10 0h1m-444 1h1m429 0h1m-27 1h1m18 0h1m-395 1h1m372 0h1m20 0h1m4 0h1m6 0h1m9 0h1m-473 1h1m3 0h1m25 0h1m23 0h1m5 0h1m2 0h1m3 0h1m385 0h1m6 0h1m-463 1h1m4 0h1m29 0h1m10 0h1m13 0h1m6 0h1m-53 1h1m3 0h1m24 0h1m3 0h1m-39 1h2m2 0h1m2 0h1m14 0h1m13 0h1m-39 1h2m20 0h1m-15 1h1m2 0h1m36 0h1m-50 1h1m34 0h1m5 0h1m-44 1h1m9 0h1m2 0h1m21 0h1m3 0h1m5 1h1m-3 1h1m-36 1h1m33 0h1m13 0h1m-17 1h1m13 0h1m404 1h1m-4 1h2m-389 1h1m5 0h1m392 0h2m-403 1h1m4 0h1m-3 1h1m-76 1h1m1 0h1m27 0h1m-33 1h1m1 0h1m25 0h1m1 0h1m61 0h1m-3 1h1m-74 1h1m-3 1h1m77 0h1m-3 1h1m366 26h1m-399 2h1m397 0h1m-23 1h1m-377 1h1m15 0h1m359 1h1m-361 1h1"/><path class="p-r1" d="m33 0h1m427 0h1m2 0h2m7 0h1m1 0h1m-444 1h1m424 0h1m4 0h3m9 0h2m2 0h1m-448 1h2m27 0h1m373 0h1m1 0h1m18 0h1m1 0h1m8 0h1m9 0h1m2 0h1m-476 1h1m53 0h1m2 0h2m1 0h1m6 0h1m363 0h2m17 0h2m1 0h2m1 0h1m3 0h1m2 0h2m8 0h3m-478 1h1m2 0h2m2 0h1m25 0h1m12 0h1m10 0h3m3 0h2m1 0h1m3 0h2m362 0h1m20 0h1m1 0h2m4 0h3m-465 1h3m2 0h2m8 0h1m2 0h1m12 0h2m2 0h1m7 0h1m2 0h2m12 0h3m1 0h2m1 0h3m387 0h1m6 0h1m-461 1h2m3 0h1m6 0h2m1 0h1m14 0h2m8 0h3m1 0h1m-42 1h1m2 0h3m1 0h1m3 0h2m10 0h1m1 0h1m14 0h2m-41 1h3m2 0h2m4 0h1m11 0h2m6 0h1m8 0h1m-35 1h1m1 0h1m2 0h1m12 0h1m5 0h2m16 0h1m-52 1h1m1 0h1m8 0h1m1 0h2m20 0h1m1 0h1m1 0h1m1 0h1m1 0h1m6 0h2m-51 1h2m7 0h1m2 0h1m22 0h2m2 0h4m-42 1h1m6 0h2m1 0h2m23 0h1m3 0h2m2 0h2m8 0h1m-13 1h3m9 0h1m-48 1h1m31 0h1m1 0h1m10 0h1m2 0h2m-51 1h2m32 0h2m11 0h3m-15 1h1m414 0h1m1 0h1m8 0h1m1 0h1m-403 1h1m387 0h1m1 0h2m9 0h1m1 0h1m-406 1h1m2 0h3m3 0h1m379 0h2m2 0h1m10 0h2m-405 1h3m2 0h4m395 0h1m-478 1h1m75 0h3m-81 1h1m2 0h3m23 0h1m1 0h1m1 0h1m-33 1h3m1 0h1m24 0h1m1 0h2m57 0h1m1 0h1m-89 1h1m11 0h1m13 0h1m1 0h1m58 0h2m-79 1h1m2 0h2m73 0h1m-78 1h3m72 0h1m2 0h2m-4 1h3m365 26h1m0 1h1m-400 1h1m397 0h1m-398 1h1m374 0h1m22 0h1m-400 1h1m15 0h1m360 0h1m-377 1h1m15 0h1m358 0h1m-361 1h1m360 0h1m-361 1h1"/><path class="p-r2" d="m31 0h1m425 0h1m4 0h2m10 0h1m1 0h1m2 0h1m-449 1h1m1 0h1m27 0h1m374 0h1m19 0h1m10 0h1m9 0h1m1 0h1m-475 1h1m53 0h1m1 0h1m3 0h1m6 0h1m362 0h1m18 0h1m1 0h1m3 0h1m4 0h1m1 0h1m9 0h2m-476 1h1m1 0h1m43 0h1m9 0h2m2 0h1m1 0h1m4 0h1m1 0h1m361 0h1m24 0h1m5 0h2m-464 1h2m3 0h1m1 0h1m11 0h1m11 0h1m1 0h1m10 0h1m1 0h1m13 0h2m2 0h1m1 0h3m386 0h1m-452 1h1m5 0h2m7 0h1m14 0h1m1 0h1m7 0h2m2 0h1m-41 1h1m1 0h1m4 0h1m2 0h1m13 0h1m-25 1h2m3 0h1m1 0h1m1 0h1m13 0h1m14 0h1m-31 1h1m13 0h1m7 0h1m1 0h1m-34 1h1m7 0h1m2 0h1m1 0h1m21 0h1m3 0h1m8 0h1m1 0h1m-52 1h1m7 0h1m26 0h1m3 0h1m1 0h1m1 0h2m-46 1h1m8 0h1m1 0h2m1 0h1m20 0h1m3 0h1m5 0h1m10 0h1m-14 1h2m11 0h1m-15 1h1m11 0h1m1 0h1m-50 1h1m1 0h1m31 0h1m12 0h2m-16 1h1m418 0h1m10 0h1m-402 1h1m388 0h1m12 0h1m-405 1h1m1 0h1m2 0h1m382 0h1m1 0h1m10 0h1m1 0h1m-404 1h2m3 0h1m1 0h1m1 0h1m391 0h2m-475 1h1m75 0h1m-79 1h1m1 0h1m1 0h1m27 0h1m-33 1h2m27 0h1m1 0h1m60 0h1m-76 1h1m10 0h1m1 0h1m60 0h1m-77 1h1m1 0h1m72 0h1m-76 1h2m76 0h1m-3 1h2"/><path class="p-r3" d="m32 0h1m422 0h1m21 0h1m-419 1h1m374 0h1m20 0h1m2 0h1m-456 1h1m54 0h1m3 0h2m6 0h1m366 0h1m20 0h1m5 0h1m3 0h1m-467 1h1m3 0h1m2 0h1m25 0h1m11 0h1m18 0h1m1 0h2m3 0h1m387 0h1m-444 1h1m1 0h1m17 0h1m7 0h1m3 0h1m-40 1h2m6 0h2m2 0h1m-14 1h1m3 0h2m1 0h1m5 0h1m9 0h1m18 0h1m-17 1h1m5 0h1m16 1h1m-52 1h1m11 0h1m22 0h1m3 0h1m3 0h1m-41 1h1m6 0h1m27 0h1m7 1h1m7 0h1m-2 1h2m2 0h1m-50 1h1m31 0h1m12 0h1m3 0h1m-15 1h1m413 1h1m10 0h1m-402 1h1m388 0h1m3 0h1m8 0h1m-404 1h1m3 0h1m4 0h1m-3 1h1m-81 1h1m-2 1h1m3 0h1m24 0h1m1 0h1m-26 1h1m27 0h1m56 0h1m-76 1h1m77 0h1m-80 1h1m3 0h1m71 1h1m3 0h1"/><path class="p-t0" d="m445 8h1m23 6h1m0 1h2m-445 4h1m23 3h1m-2 1h1m-1 1h2m-3 1h1m-2 1h1m18 0h1m-20 1h2m16 0h1m-20 1h1m15 0h3m-19 1h1m14 0h2m-32 1h1m13 0h2m11 0h3m-32 1h4m11 0h1m12 0h1m-29 1h4m10 0h3m7 0h4m-29 1h5m9 0h5m3 0h3m-44 1h2m17 0h5m8 0h9m-41 1h1m17 0h6m7 0h11m-41 1h1m15 0h6m7 0h9m-37 1h3m12 0h5m8 0h6m-34 1h4m10 0h6m7 0h5m-31 1h4m8 0h6m7 0h5m-29 1h4m7 0h5m7 0h5m-27 1h4m5 0h7m5 0h6m-26 1h4m3 0h8m4 0h6m-24 1h5m2 0h6m3 0h7m-21 1h5m1 0h4m3 0h7m-19 1h5m1 0h3m2 0h6m-16 1h5m1 0h1m2 0h6m-14 1h13m-12 1h12m-12 1h12m-12 1h11m-11 1h9m-8 1h7m-7 1h7m-7 1h7m-7 1h8m-7 1h8m-9 1h9m-9 1h9m-10 1h10m-10 1h9m-10 1h10m-10 1h9m-10 1h10m-31 1h2m19 0h9m-30 1h5m15 0h10m-30 1h10m10 0h13m432 0h7m7 0h1m-480 1h38m422 0h20m-480 1h42m416 0h22m-480 1h45m410 0h25m-480 1h48m405 0h27m-480 1h52m397 0h31"/><path class="p-t1" d="m470 14h2m-444 4h1m-1 1h1m23 3h1m-2 1h1m-2 2h2m-3 1h1m17 1h1m-20 1h1m-1 1h1m-1 1h1m13 0h2m-18 1h2m11 0h1m-2 1h1m-5 1h1m-4 1h2m-42 1h1m0 1h1m2 1h1m4 5h1m1 1h1m3 3h1m434 8h1m-430 1h1m30 1h1m396 0h1m-22 1h1m20 0h1m-399 1h1m16 0h1m380 0h1m-399 1h1m375 0h1m21 0h1m-399 1h1m15 0h1m359 0h1m21 0h1m-399 1h1m15 0h1m359 0h1m20 0h1m-398 1h1m15 0h1m359 0h1m20 0h1m-399 1h1m16 0h1m359 0h1m20 0h1m-399 1h1m16 0h1m358 0h1m21 0h1m-399 1h1m15 0h1m359 0h1m21 0h1m-399 1h1m15 0h1m359 0h1m21 0h1m-399 1h1m15 0h1m359 0h1m-377 1h1m15 0h1m359 0h1m-361 1h1m359 0h1m-361 1h1"/><path class="p-t2" d="m443 8h1m-415 10h1m-1 1h1m23 3h1m-2 1h1m-1 1h1m-3 2h1m-1 1h1m-2 1h1m16 0h1m-18 1h1m14 0h1m-32 1h1m26 1h1m-14 1h1m11 0h1m-49 1h1m43 0h1m-44 1h1m-1 1h1m0 1h1m2 2h1m0 1h1m0 1h1m11 0h1m-12 1h1m1 1h1m1 1h1m0 1h1m0 1h1m2 1h1m2 8h1"/></g></svg></div>
+<div id="browse" class="toolbar js">
+<nav aria-label="Reading list"><button aria-pressed="true">All Stories</button><button>Reddit</button><button>X</button><button>Saved</button></nav>
+<div class="tools"><input id="search" type="search" placeholder="Search stories" aria-label="Search stories and sources">
+<button id="compact" aria-pressed="false">Headlines</button></div>
+</div>
+<div class="layout">
+<aside class="js"><strong>Sections</strong><div id="topics"><button>Top Stories</button><button>New Zealand</button><button>World</button><button>Markets</button><button>AI</button><button>Software &amp; Data</button><button>Science</button><button>Discoveries</button></div>
+<a href="#top">Back to top ↑</a></aside>
 <main>
-<article id="story-d93ec90c0e172376">
+<div id="empty" role="status" hidden></div>
+<article id="story-d93ec90c0e172376" data-topic="World" data-group="Top Stories" data-social="" data-origin=""><div class="byline"><b>World</b><a href="https://www.aljazeera.com/news/2027/1/1/explosions-heard-in-tehran-mashhad-and-other-iranian-cities?traffic_source=rss">Al Jazeera</a><span>1 min read</span></div>
 <h2><a href="../archive/848da188-83f6-4576-bda8-2d69f7781de9.html#story-d93ec90c0e172376">US strikes Iran as explosions reported across the country</a></h2>
 <p>President Donald Trump confirmed the US had struck Iran in a &quot;missile, aerial, and drone attack&quot; on Friday night, saying &quot;the long wait is over&quot; as explosions were reported across Iran, Jerusalem and Tel Aviv. British Prime Minister Andy Burnham pressed for alternatives to military action in a phone call with Trump, Downing Street said. BBC News was told British bases were not used in the strikes.</p>
-<p><small>Sources: <a href="https://www.aljazeera.com/news/2027/1/1/explosions-heard-in-tehran-mashhad-and-other-iranian-cities?traffic_source=rss">al-jazeera-english</a>, <a href="https://www.bbc.co.uk/news/articles/cv4gg681zw37o?at_medium=RSS&amp;at_campaign=rss">bbc-world</a></small></p>
+<p><small>Sources: <a href="https://www.aljazeera.com/news/2027/1/1/explosions-heard-in-tehran-mashhad-and-other-iranian-cities?traffic_source=rss">Al Jazeera</a>, <a href="https://www.bbc.co.uk/news/articles/cv4gg681zw37o?at_medium=RSS&amp;at_campaign=rss">BBC News</a></small></p>
 <h3>What is new</h3>
 <p>The strikes mark a reversal from just one day earlier, when Trump said there was &quot;nothing imminent&quot; planned against Iran after reports he was weighing renewed combat operations. He described the Friday actions as similar to those that had &quot;rarely been seen in the Modern Day Military Era.&quot;</p>
-<p><small>Sources: <a href="https://www.bbc.co.uk/news/articles/cv4gg681zw37o?at_medium=RSS&amp;at_campaign=rss">bbc-world</a></small></p>
+<p><small>Sources: <a href="https://www.bbc.co.uk/news/articles/cv4gg681zw37o?at_medium=RSS&amp;at_campaign=rss">BBC News</a></small></p>
 <h3>Why it matters</h3>
 <p>The Foreign Office temporarily withdrew staff from the British embassy in Iran as a &quot;precautionary measure,&quot; saying they would continue operating remotely. Travel advice against going to Iran was already in place.</p>
-<p><small>Sources: <a href="https://www.bbc.co.uk/news/articles/cv4gg681zw37o?at_medium=RSS&amp;at_campaign=rss">bbc-world</a></small></p>
+<p><small>Sources: <a href="https://www.bbc.co.uk/news/articles/cv4gg681zw37o?at_medium=RSS&amp;at_campaign=rss">BBC News</a></small></p>
 <h3>Did the UK participate in the strikes?</h3>
 <p>No. BBC News was told British bases were not used. The UK government had previously said British bases could only be used by the US for &quot;specific defensive operations.&quot; Burnham outlined to Trump how the ongoing conflict impacted people both at home and in the region, and underlined the need for restraint on all sides. The two leaders agreed to stay in close touch.</p>
-<p><small>Sources: <a href="https://www.bbc.co.uk/news/articles/cv4gg681zw37o?at_medium=RSS&amp;at_campaign=rss">bbc-world</a></small></p>
+<p><small>Sources: <a href="https://www.bbc.co.uk/news/articles/cv4gg681zw37o?at_medium=RSS&amp;at_campaign=rss">BBC News</a></small></p>
 </article>
-<article id="story-90c50baf442a8113">
+<article id="story-90c50baf442a8113" data-topic="World" data-group="Top Stories" data-social="" data-origin=""><div class="byline"><b>World</b><a href="https://arstechnica.com/ai/2027/01/physical-ais-big-year-came-with-flashing-warning-signs-for-robotmaxxing/">Ars Technica</a><span>2 min read</span></div>
 <h2><a href="../archive/848da188-83f6-4576-bda8-2d69f7781de9.html#story-90c50baf442a8113">Physical AI saw unprecedented deployments in 2026, with warning signs of limits</a></h2>
 <p>Robots and drones became far more commonplace through unprecedented deployments in 2026, from wartime missions in Ukraine to Amazon package sorting in suburban neighborhoods. Physical AI systems—including robotic arms, robotaxis, delivery drones, and autonomous naval vessels—expanded across land, sea, and air, with some becoming increasingly reliant on AI models to sense and respond to real-world conditions. Yet systems remain limited in complexity they can manage without human supervision, and dueling US-China restrictions are squeezing the robotics supply chain.</p>
-<p><small>Sources: <a href="https://arstechnica.com/ai/2027/01/physical-ais-big-year-came-with-flashing-warning-signs-for-robotmaxxing/">ars-technica</a></small></p>
+<p><small>Sources: <a href="https://arstechnica.com/ai/2027/01/physical-ais-big-year-came-with-flashing-warning-signs-for-robotmaxxing/">Ars Technica</a></small></p>
 <h3>What is new</h3>
 <p>Amazon now has over 1 million warehouse robots helping fulfill more than 75% of orders. Ukraine deployed potentially 50,000 ground robots in 2026. The US used physical AI against Iran, including drone boats and Reaper drones. Key limitations include battery life, cost, safety regulation, and scarce training data.</p>
-<p><small>Sources: <a href="https://arstechnica.com/ai/2027/01/physical-ais-big-year-came-with-flashing-warning-signs-for-robotmaxxing/">ars-technica</a></small></p>
+<p><small>Sources: <a href="https://arstechnica.com/ai/2027/01/physical-ais-big-year-came-with-flashing-warning-signs-for-robotmaxxing/">Ars Technica</a></small></p>
 <h3>Why it matters</h3>
 <p>Dueling US-China restrictions—FCC import bans on foreign drones and robots, Chinese export controls on robotics components—could significantly reshape the global supply chain, making physical AI deployments more costly and slower even if momentum carries forward.</p>
-<p><small>Sources: <a href="https://arstechnica.com/ai/2027/01/physical-ais-big-year-came-with-flashing-warning-signs-for-robotmaxxing/">ars-technica</a></small></p>
+<p><small>Sources: <a href="https://arstechnica.com/ai/2027/01/physical-ais-big-year-came-with-flashing-warning-signs-for-robotmaxxing/">Ars Technica</a></small></p>
 <h3>Why can&#x27;t physical AI systems operate fully autonomously?</h3>
 <p>Physical AI systems remain limited in the complexity they can manage without human supervision, especially when adapting to real-world uncertainty. Humanoid robots still lack general-purpose capabilities beyond specific tasks. Operations are further constrained by scarce training data, limited onboard computing power, battery life, and deployment costs. Safety concerns and regulations also restrict systems that interact with humans, which is why many battlefield drones still rely on remote human operators.</p>
-<p><small>Sources: <a href="https://arstechnica.com/ai/2027/01/physical-ais-big-year-came-with-flashing-warning-signs-for-robotmaxxing/">ars-technica</a></small></p>
+<p><small>Sources: <a href="https://arstechnica.com/ai/2027/01/physical-ais-big-year-came-with-flashing-warning-signs-for-robotmaxxing/">Ars Technica</a></small></p>
 </article>
-<article id="story-3a17bec7558dafc0">
+<article id="story-3a17bec7558dafc0" data-topic="World" data-group="Top Stories" data-social="" data-origin=""><div class="byline"><b>World</b><a href="https://www.aljazeera.com/news/liveblog/2027/1/2/iran-war-live-us-israel-launch-fresh-air-strikes-as-blasts-rock-iran?traffic_source=rss">Al Jazeera</a><span>1 min read</span></div>
 <h2><a href="../archive/848da188-83f6-4576-bda8-2d69f7781de9.html#story-3a17bec7558dafc0">US and Israel launch fresh air strikes on Iran</a></h2>
 <p>The US and Israel have launched fresh air strikes on Iran, with explosions rocking cities across the country, including Tehran. The new strikes come after US President Donald Trump had said there was &quot;nothing imminent&quot; planned against Iran, though he accused Tehran of &quot;misbehaving.&quot;</p>
-<p><small>Sources: <a href="https://www.aljazeera.com/news/liveblog/2027/1/2/iran-war-live-us-israel-launch-fresh-air-strikes-as-blasts-rock-iran?traffic_source=rss">al-jazeera-english</a>, <a href="https://www.bbc.co.uk/news/articles/ckeqqr4qwpv7o">www.bbc.co.uk</a></small></p>
+<p><small>Sources: <a href="https://www.aljazeera.com/news/liveblog/2027/1/2/iran-war-live-us-israel-launch-fresh-air-strikes-as-blasts-rock-iran?traffic_source=rss">Al Jazeera</a>, <a href="https://www.bbc.co.uk/news/articles/ckeqqr4qwpv7o">Www.Bbc.Co.Uk</a></small></p>
 <h3>What is new</h3>
 <p>Days earlier, Trump said &quot;nothing imminent&quot; was planned against Iran while accusing Tehran of &quot;misbehaving.&quot; Iranian Foreign Minister Abbas Araghchi warned forces were &quot;locked and loaded to confront any new aggression.&quot;</p>
-<p><small>Sources: <a href="https://www.bbc.co.uk/news/articles/ckeqqr4qwpv7o">www.bbc.co.uk</a></small></p>
+<p><small>Sources: <a href="https://www.bbc.co.uk/news/articles/ckeqqr4qwpv7o">Www.Bbc.Co.Uk</a></small></p>
 <h3>Why it matters</h3>
 <p>The US and Israel launched a joint attack on Iran in February that killed Supreme Leader Ayatollah Ali Khamenei and started a war that spread quickly across the Middle East and killed thousands of people. While all-out hostilities have ended, the US and Iran continue to exchange intermittent strikes.</p>
-<p><small>Sources: <a href="https://www.bbc.co.uk/news/articles/ckeqqr4qwpv7o">www.bbc.co.uk</a></small></p>
+<p><small>Sources: <a href="https://www.bbc.co.uk/news/articles/ckeqqr4qwpv7o">Www.Bbc.Co.Uk</a></small></p>
 <h3>Why are tensions flaring again?</h3>
 <p>The New York Times, Axios and Wall Street Journal reported Trump met his national security team to discuss resuming major combat operations. A preliminary agreement to end the war and reopen the Strait of Hormuz collapsed within weeks after Iran resumed missile and drone attacks on commercial vessels and the US reinstated its naval blockade. Diplomatic efforts have repeatedly stalled.</p>
-<p><small>Sources: <a href="https://www.bbc.co.uk/news/articles/ckeqqr4qwpv7o">www.bbc.co.uk</a></small></p>
+<p><small>Sources: <a href="https://www.bbc.co.uk/news/articles/ckeqqr4qwpv7o">Www.Bbc.Co.Uk</a></small></p>
 </article>
-<article id="story-9b51a4ebdec8eec8">
+<article id="story-9b51a4ebdec8eec8" data-topic="AI" data-group="Top Stories" data-social="" data-origin=""><div class="byline"><b>AI</b><a href="https://huggingface.co/papers/2612.47935">Hugging Face Papers</a><span>1 min read</span></div>
 <h2><a href="../archive/848da188-83f6-4576-bda8-2d69f7781de9.html#story-9b51a4ebdec8eec8">Reflex-RUA pairs fast and slow policies for efficient robot control</a></h2>
 <p>Reflex-RUA is a hierarchical Robot Use Agent that pairs a fast world-action model (System 1) with a slow VLM-driven branch (System 2) to cut the cost of calling large vision-language models at every control step. A mixture-of-policies routes routine tasks to the fast branch and escalates to the slow branch for errors or precision-critical steps. On RoboDojo, the Turbo variant achieves 80.1% success and cuts API cost by 86.9% over RoboProbe.</p>
-<p><small>Sources: <a href="https://huggingface.co/papers/2612.47935">hugging-face-daily-papers</a></small></p>
+<p><small>Sources: <a href="https://huggingface.co/papers/2612.47935">Hugging Face Papers</a></small></p>
 <h3>What is new</h3>
 <p>The report adds detailed results: Reflex-RUA-Turbo scores 83.5 progress (86.9% cost cut over RoboProbe, 31.9% over HexaShell); Reflex-RUA-Flash reaches 71.5% success and 77.6 progress, cutting API cost 69.7% and runtime 31.6% vs HexaShell. The fast model, ReflexWAM, is trained on 1.56M fine-grained subtasks.</p>
-<p><small>Sources: <a href="https://huggingface.co/papers/2612.47935">hugging-face-daily-papers</a></small></p>
+<p><small>Sources: <a href="https://huggingface.co/papers/2612.47935">Hugging Face Papers</a></small></p>
 <h3>Why it matters</h3>
 <p>Existing hierarchical RUAs still face instruction mismatch, frequent and costly VLM verification, and poor failure recovery in novel scenes; Reflex-RUA&#x27;s three core designs—mixture-of-policies, a learnable wrapper of two lightweight VLMs, and offline recursive co-evolution—address these issues.</p>
-<p><small>Sources: <a href="https://huggingface.co/papers/2612.47935">hugging-face-daily-papers</a></small></p>
+<p><small>Sources: <a href="https://huggingface.co/papers/2612.47935">Hugging Face Papers</a></small></p>
 <h3>How does Reflex-RUA decide when to use the fast branch versus the slow branch?</h3>
 <p>Reflex-RUA offers two modes. In Reflex-RUA-Turbo, System 2 decides when to use each branch for peak accuracy. Reflex-RUA-Flash defaults to the fast branch and turns to the slow branch only upon execution errors, failures, or stalls. A fast judge monitors execution on the fly and wakes System 2 only when needed, while an advisor supplies in-distribution subtask phrasing to prevent costly retries.</p>
-<p><small>Sources: <a href="https://huggingface.co/papers/2612.47935">hugging-face-daily-papers</a></small></p>
+<p><small>Sources: <a href="https://huggingface.co/papers/2612.47935">Hugging Face Papers</a></small></p>
 </article>
-<article id="story-d5dd302ba0deefcd">
+<article id="story-d5dd302ba0deefcd" data-topic="World" data-group="World" data-social="" data-origin=""><div class="byline"><b>World</b><a href="https://www.aljazeera.com/news/2027/1/1/rescues-continue-as-72-die-in-two-avalanches-in-indian-administered-kashmir?traffic_source=rss">Al Jazeera</a><span>1 min read</span></div>
 <h2><a href="../archive/848da188-83f6-4576-bda8-2d69f7781de9.html#story-d5dd302ba0deefcd">Avalanche death toll in Indian-administered Kashmir rises to 72</a></h2>
 <p>Police said on Friday that 72 people had been killed in avalanches across Indian-administered Kashmir, including 47 in GG Sheikh village in the Gurez Valley, with 10 still missing. The same BBC article reports the official death toll at 40. The Indian army, air force, police and local administration have launched rescue operations, evacuating more than 100 people.</p>
-<p><small>Sources: <a href="https://www.bbc.co.uk/news/articles/cmx22q790zl6o?at_medium=RSS&amp;at_campaign=rss">bbc-world</a></small></p>
+<p><small>Sources: <a href="https://www.bbc.co.uk/news/articles/cmx22q790zl6o?at_medium=RSS&amp;at_campaign=rss">BBC News</a></small></p>
 <h3>What is new</h3>
 <p>The death toll has risen to 72 from two avalanches across the region, up from the at least 40 killed in a single avalanche reported earlier. A second avalanche is now reported, and 10 people remain missing.</p>
-<p><small>Sources: <a href="https://www.bbc.co.uk/news/articles/cmx22q790zl6o?at_medium=RSS&amp;at_campaign=rss">bbc-world</a></small></p>
+<p><small>Sources: <a href="https://www.bbc.co.uk/news/articles/cmx22q790zl6o?at_medium=RSS&amp;at_campaign=rss">BBC News</a></small></p>
 <h3>Why it matters</h3>
 <p>The army reopened a road to the village on Friday, raising hopes that relief supplies and further assistance could reach those stranded. The air force has been airlifting people to safety.</p>
-<p><small>Sources: <a href="https://www.bbc.co.uk/news/articles/cmx22q790zl6o?at_medium=RSS&amp;at_campaign=rss">bbc-world</a></small></p>
+<p><small>Sources: <a href="https://www.bbc.co.uk/news/articles/cmx22q790zl6o?at_medium=RSS&amp;at_campaign=rss">BBC News</a></small></p>
 <h3>Why did it take days for outside help to reach the avalanche victims?</h3>
 <p>Villagers spent four days digging through snow before news reached authorities. Abdul Qayoom, a local health worker, said mobile networks were disrupted by heavy snowfall and roads were blocked, preventing anyone from contacting the administration. He eventually reached a spot with signal on Thursday and called the local lawmaker. Divisional commissioner Anshul Garg said poor connectivity had delayed information reaching officials.</p>
-<p><small>Sources: <a href="https://www.bbc.co.uk/news/articles/cmx22q790zl6o?at_medium=RSS&amp;at_campaign=rss">bbc-world</a></small></p>
+<p><small>Sources: <a href="https://www.bbc.co.uk/news/articles/cmx22q790zl6o?at_medium=RSS&amp;at_campaign=rss">BBC News</a></small></p>
 </article>
-<article id="story-bf6b4fe2b6402173">
+<article id="story-bf6b4fe2b6402173" data-topic="World" data-group="World" data-social="" data-origin=""><div class="byline"><b>World</b><a href="https://www.bbc.co.uk/news/videos/c6pww7z5782ko?at_medium=RSS&amp;at_campaign=rss">BBC News</a><span>1 min read</span></div>
 <h2><a href="../archive/848da188-83f6-4576-bda8-2d69f7781de9.html#story-bf6b4fe2b6402173">BBC correspondent visits destroyed Havana shipyard</a></h2>
 <p>BBC correspondent Will Grant has gone inside the Cuban military facility and naval shipyard in Havana, days after a US strike destroyed the site.</p>
-<p><small>Sources: <a href="https://www.bbc.co.uk/news/videos/c6pww7z5782ko?at_medium=RSS&amp;at_campaign=rss">bbc-world</a></small></p>
+<p><small>Sources: <a href="https://www.bbc.co.uk/news/videos/c6pww7z5782ko?at_medium=RSS&amp;at_campaign=rss">BBC News</a></small></p>
 </article>
-<article id="story-289a1e2c94f9391d">
+<article id="story-289a1e2c94f9391d" data-topic="AI" data-group="AI" data-social="" data-origin=""><div class="byline"><b>AI</b><a href="https://huggingface.co/papers/2612.51119">Hugging Face Papers</a><span>1 min read</span></div>
 <h2><a href="../archive/848da188-83f6-4576-bda8-2d69f7781de9.html#story-289a1e2c94f9391d">RoboITT turns robot failures into training data via proactive and reactive takeovers</a></h2>
 <p>A new post-training method, RoboITT, replays failed robot trials at two points: a proactive takeover teaches prevention before the first visible error, and a reactive takeover teaches recovery at error onset. Across 50 RoboTwin 2.0 tasks, two rounds raise π_{0.5} success from 70.68% to 83.28% on Clean and from 43.74% to 57.14% on Random.</p>
-<p><small>Sources: <a href="https://huggingface.co/papers/2612.51119">hugging-face-daily-papers</a></small></p>
+<p><small>Sources: <a href="https://huggingface.co/papers/2612.51119">Hugging Face Papers</a></small></p>
 <h3>What is new</h3>
 <p>The report adds physical task results: average success rises from 14% to 67% in Round 1 and to 84% in Round 2 across five physical tasks.</p>
-<p><small>Sources: <a href="https://huggingface.co/papers/2612.51119">hugging-face-daily-papers</a></small></p>
+<p><small>Sources: <a href="https://huggingface.co/papers/2612.51119">Hugging Face Papers</a></small></p>
 </article>
-<article id="story-130e2e8a80394542">
+<article id="story-130e2e8a80394542" data-topic="AI" data-group="AI" data-social="" data-origin=""><div class="byline"><b>AI</b><a href="https://huggingface.co/papers/2612.47348">Hugging Face Papers</a><span>1 min read</span></div>
 <h2><a href="../archive/848da188-83f6-4576-bda8-2d69f7781de9.html#story-130e2e8a80394542">CausalMix benchmarks hybrid causal discovery with language models</a></h2>
 <p>CausalMix is a simulation and evaluation suite that benchmarks hybrid causal discovery—combining LLM prior knowledge with numerical data—for graph recovery. It varies one source while holding the other fixed to measure each contribution. Seven LLMs were benchmarked on 31 causal graphs.</p>
-<p><small>Sources: <a href="https://huggingface.co/papers/2612.47348">hugging-face-daily-papers</a></small></p>
+<p><small>Sources: <a href="https://huggingface.co/papers/2612.47348">Hugging Face Papers</a></small></p>
 <h3>What is new</h3>
 <p>Adding samples to metadata raises GPT-6-Astra&#x27;s mean directed-edge F1 from 53.32% to 62.63%, above GIES&#x27;s 59.48%. On large graphs, accuracy drops sharply. When relationships change but names stay fixed, GPT-6-Astra recovers only 52.13% of new edges.</p>
-<p><small>Sources: <a href="https://huggingface.co/papers/2612.47348">hugging-face-daily-papers</a></small></p>
+<p><small>Sources: <a href="https://huggingface.co/papers/2612.47348">Hugging Face Papers</a></small></p>
 <h3>Why it matters</h3>
 <p>The findings motivate four open problems in building models that can reason over large datasets and recognize when numerical evidence warrants revising prior knowledge.</p>
-<p><small>Sources: <a href="https://huggingface.co/papers/2612.47348">hugging-face-daily-papers</a></small></p>
+<p><small>Sources: <a href="https://huggingface.co/papers/2612.47348">Hugging Face Papers</a></small></p>
 <h3>How does GPT-6-Astra compare to classical methods at different graph sizes?</h3>
 <p>GPT-6-Astra leads on small graphs and rivals classical methods on mid-sized graphs. On the 21 graphs where both methods use the same full sample budget, it trails GIES with metadata alone (59.18% vs. 69.61%) but outperforms it with samples (74.65%). Its accuracy drops sharply on large graphs, where only one of 11 full-budget prompts fits its context window.</p>
-<p><small>Sources: <a href="https://huggingface.co/papers/2612.47348">hugging-face-daily-papers</a></small></p>
+<p><small>Sources: <a href="https://huggingface.co/papers/2612.47348">Hugging Face Papers</a></small></p>
 </article>
-<article id="story-5f757b2fb0948242">
+<article id="story-5f757b2fb0948242" data-topic="AI" data-group="AI" data-social="" data-origin=""><div class="byline"><b>AI</b><a href="https://latent.space/p/ainews-grok-5/">Latent Space</a><span>1 min read</span></div>
 <h2><a href="../archive/848da188-83f6-4576-bda8-2d69f7781de9.html#story-5f757b2fb0948242">Grok 5 takes #1 on FrontierRSI benchmark</a></h2>
 <p>On December 31, 2026, SpaceX Super Intelligence&#x27;s Grok 5 took the #1 overall spot on the FrontierRSI benchmark, beating Google DeepMind&#x27;s Gemini 4 Neon. The model, a 1.8 trillion parameter looped transformer trained on 100 trillion tokens using 220,000 NVIDIA GPUs over 11 days, had been announced the same day.</p>
-<p><small>Sources: <a href="https://latent.space/p/ainews-grok-5/">latent-space</a>, <a href="https://simonwillison.net/2026/Dec/31/grok-5-river-1/">simonwillison.net</a></small></p>
+<p><small>Sources: <a href="https://latent.space/p/ainews-grok-5/">Latent Space</a>, <a href="https://simonwillison.net/2026/Dec/31/grok-5-river-1/">Simonwillison.Net</a></small></p>
 <h3>What is new</h3>
 <p>Grok 5 has taken #1 overall on the FrontierRSI benchmark, per latent-space. The published story&#x27;s own title, however, describes it as #3 overall with #1 in knowledge work and AI research — the two descriptions of its ranking do not match.</p>
-<p><small>Sources: <a href="https://latent.space/p/ainews-grok-5/">latent-space</a></small></p>
+<p><small>Sources: <a href="https://latent.space/p/ainews-grok-5/">Latent Space</a></small></p>
 <h3>Why it matters</h3>
 <p>The #1 FrontierRSI ranking puts SpaceX Super Intelligence back on the frontier, according to the source&#x27;s headline, which also notes the model ranked #1 in knowledge work and AI research specifically.</p>
-<p><small>Sources: <a href="https://latent.space/p/ainews-grok-5/">latent-space</a></small></p>
+<p><small>Sources: <a href="https://latent.space/p/ainews-grok-5/">Latent Space</a></small></p>
 <h3>How was Grok 5 trained?</h3>
 <p>Grok 5 was the first model built on SpaceX Super Intelligence&#x27;s new C++ stack, trained on 220,000 NVIDIA GPUs over 11 days. Each GB300 NVL72 rack is rated for 136 kilowatts; during training the median rack ran at 86% of rated power, with the next model already at 91%. Artificial Analysis scored Grok 5 at 60, equal to Gemini 4 Neon and 25 points above the previous Grok 4.7.</p>
-<p><small>Sources: <a href="https://simonwillison.net/2026/Dec/31/grok-5-river-1/">simonwillison.net</a></small></p>
+<p><small>Sources: <a href="https://simonwillison.net/2026/Dec/31/grok-5-river-1/">Simonwillison.Net</a></small></p>
 </article>
-<article id="story-6dc02791863df1cd">
+<article id="story-6dc02791863df1cd" data-topic="World" data-group="World" data-social="" data-origin=""><div class="byline"><b>World</b><a href="https://www.aljazeera.com/news/2027/1/1/uk-migrant-crossings-fall-to-lowest-level-in-six-years-in-2026?traffic_source=rss">Al Jazeera</a><span>1 min read</span></div>
 <h2><a href="../archive/848da188-83f6-4576-bda8-2d69f7781de9.html#story-6dc02791863df1cd">UK migrant crossings fall to lowest level in six years</a></h2>
 <p>About 25,600 people crossed the English Channel in small boats in 2026, a 38 percent drop from 2025, according to Al Jazeera. The decline comes as smugglers shift to larger boats and new routes.</p>
-<p><small>Sources: <a href="https://www.aljazeera.com/news/2027/1/1/uk-migrant-crossings-fall-to-lowest-level-in-six-years-in-2026?traffic_source=rss">al-jazeera-english</a></small></p>
+<p><small>Sources: <a href="https://www.aljazeera.com/news/2027/1/1/uk-migrant-crossings-fall-to-lowest-level-in-six-years-in-2026?traffic_source=rss">Al Jazeera</a></small></p>
 <h3>Why did crossings fall?</h3>
 <p>Smugglers are increasingly using larger boats and new routes, which appears to have contributed to the sharp decline in small-boat crossings across the Channel.</p>
-<p><small>Sources: <a href="https://www.aljazeera.com/news/2027/1/1/uk-migrant-crossings-fall-to-lowest-level-in-six-years-in-2026?traffic_source=rss">al-jazeera-english</a></small></p>
+<p><small>Sources: <a href="https://www.aljazeera.com/news/2027/1/1/uk-migrant-crossings-fall-to-lowest-level-in-six-years-in-2026?traffic_source=rss">Al Jazeera</a></small></p>
 </article>
-<article id="story-8fb9dccb4d3cc310">
+<article id="story-8fb9dccb4d3cc310" data-topic="World" data-group="World" data-social="" data-origin=""><div class="byline"><b>World</b><a href="https://www.aljazeera.com/video/newsfeed/2027/1/2/explosions-reported-in-tel-aviv-and-jerusalem?traffic_source=rss">Al Jazeera</a><span>1 min read</span></div>
 <h2><a href="../archive/848da188-83f6-4576-bda8-2d69f7781de9.html#story-8fb9dccb4d3cc310">Explosions reported in Tel Aviv and Jerusalem</a></h2>
 <p>Loud explosions have been heard in Tel Aviv and Jerusalem after the US and Israel resumed strikes on Iran.</p>
-<p><small>Sources: <a href="https://www.aljazeera.com/video/newsfeed/2027/1/2/explosions-reported-in-tel-aviv-and-jerusalem?traffic_source=rss">al-jazeera-english</a></small></p>
+<p><small>Sources: <a href="https://www.aljazeera.com/video/newsfeed/2027/1/2/explosions-reported-in-tel-aviv-and-jerusalem?traffic_source=rss">Al Jazeera</a></small></p>
 </article>
-<article id="story-ff1dbcb694b6d329">
+<article id="story-ff1dbcb694b6d329" data-topic="World" data-group="World" data-social="" data-origin=""><div class="byline"><b>World</b><a href="https://www.aljazeera.com/news-analysis/2027/1/1/did-iran-supply-cuba-with-drones-what-we-know-about-us-claims?traffic_source=rss">Al Jazeera</a><span>1 min read</span></div>
 <h2><a href="../archive/848da188-83f6-4576-bda8-2d69f7781de9.html#story-ff1dbcb694b6d329">Claims link Iran to Cuba&#x27;s drone programme</a></h2>
 <p>Claims linking Iran to a Cuban drone programme date back to a July 2025 State Department report.</p>
-<p><small>Sources: <a href="https://www.aljazeera.com/news-analysis/2027/1/1/did-iran-supply-cuba-with-drones-what-we-know-about-us-claims?traffic_source=rss">al-jazeera-english</a></small></p>
+<p><small>Sources: <a href="https://www.aljazeera.com/news-analysis/2027/1/1/did-iran-supply-cuba-with-drones-what-we-know-about-us-claims?traffic_source=rss">Al Jazeera</a></small></p>
 </article>
-<article id="story-a382208372554409">
+<article id="story-a382208372554409" data-topic="Science" data-group="Science" data-social="" data-origin=""><div class="byline"><b>Science</b><a href="https://arstechnica.com/science/2027/01/exotic-quantum-vortexes-can-be-modeled-with-soap-bubbles/">Ars Technica</a><span>1 min read</span></div>
 <h2><a href="../archive/848da188-83f6-4576-bda8-2d69f7781de9.html#story-a382208372554409">Soap film recreates quantum-fluid wave patterns</a></h2>
 <p>Tsinghua University researchers Yu Zhao and Haitao Xu recreated waves normally seen in quantum fluids using a soap film between two nylon wires. The ripples matched the distinctive Bogoliubov-Čerenkov pattern observed in ultracold-atom systems, because the same math governs small waves in both media. The study, published in Science Advances, suggests an inexpensive tabletop experiment could guide physicists studying harder-to-access quantum systems.</p>
-<p><small>Sources: <a href="https://arstechnica.com/science/2027/01/exotic-quantum-vortexes-can-be-modeled-with-soap-bubbles/">ars-technica</a></small></p>
+<p><small>Sources: <a href="https://arstechnica.com/science/2027/01/exotic-quantum-vortexes-can-be-modeled-with-soap-bubbles/">Ars Technica</a></small></p>
 <h3>Why it matters</h3>
 <p>If the predicted vortex-shedding interaction holds in quantum fluids, it would offer a new way to study quantum vortices—tiny whirlpools at the heart of quantum turbulence that are nearly identical, making them a simpler probe of messy motion that shapes everything from weather to airplane drag.</p>
-<p><small>Sources: <a href="https://arstechnica.com/science/2027/01/exotic-quantum-vortexes-can-be-modeled-with-soap-bubbles/">ars-technica</a></small></p>
+<p><small>Sources: <a href="https://arstechnica.com/science/2027/01/exotic-quantum-vortexes-can-be-modeled-with-soap-bubbles/">Ars Technica</a></small></p>
 <h3>Why does a soap film produce the same wave patterns as a quantum fluid?</h3>
 <p>Two forces in the soap film mirror the two behaviors in a quantum fluid. Detergent molecules on the film&#x27;s surfaces act like elasticity: when the film stretches, they thin out, raising surface tension and carrying long waves at a single speed—just as sound does in a quantum fluid. Surface tension itself drives short waves, moving them faster the shorter they get, the opposite of deep water but the same as short waves in a quantum fluid. Together, the equations become nearly identical.</p>
-<p><small>Sources: <a href="https://arstechnica.com/science/2027/01/exotic-quantum-vortexes-can-be-modeled-with-soap-bubbles/">ars-technica</a></small></p>
+<p><small>Sources: <a href="https://arstechnica.com/science/2027/01/exotic-quantum-vortexes-can-be-modeled-with-soap-bubbles/">Ars Technica</a></small></p>
 </article>
-<article id="story-a912c12179556872">
+<article id="story-a912c12179556872" data-topic="Science" data-group="Science" data-social="" data-origin=""><div class="byline"><b>Science</b><a href="https://arstechnica.com/science/2027/01/bacterial-debris-can-reset-cells-internal-clocks/">Ars Technica</a><span>1 min read</span></div>
 <h2><a href="../archive/848da188-83f6-4576-bda8-2d69f7781de9.html#story-a912c12179556872">Bacteria can reset cells&#x27; internal clocks</a></h2>
 <p>Biologists at the University of Edinburgh and UC Santa Cruz found that exposure to bacteria—dead or alive—shifted the circadian clocks of mouse cells by up to 12 hours. Human, plant, and algal cells also responded, though less dramatically. The team suggests microbes may be an unrecognized timekeeping signal.</p>
-<p><small>Sources: <a href="https://arstechnica.com/science/2027/01/bacterial-debris-can-reset-cells-internal-clocks/">ars-technica</a></small></p>
+<p><small>Sources: <a href="https://arstechnica.com/science/2027/01/bacterial-debris-can-reset-cells-internal-clocks/">Ars Technica</a></small></p>
 <h3>Why it matters</h3>
 <p>When dead bacteria were added to cells every 24 hours, their circadian rhythm held and stayed in sync for up to four doses. Once stopped, the rhythm faded. The team argues daily bacterial changes could help keep cells on schedule, especially where light and temperature offer little information.</p>
-<p><small>Sources: <a href="https://arstechnica.com/science/2027/01/bacterial-debris-can-reset-cells-internal-clocks/">ars-technica</a></small></p>
+<p><small>Sources: <a href="https://arstechnica.com/science/2027/01/bacterial-debris-can-reset-cells-internal-clocks/">Ars Technica</a></small></p>
 <h3>How did bacteria shift the clocks without taking over the dishes?</h3>
 <p>The team boiled bacteria to prevent overgrowth, then tested ten species from pneumonia-causing pathogens to soil bacteria—all shifted the clock. Live E. coli for just two hours produced similar shifts. The signal survived boiling and passed through a fine filter, suggesting small molecules. Immune sensors and purified cell walls didn&#x27;t reproduce the effect. A stress enzyme, p38, was involved, and cells used existing proteins rather than switching on new genes.</p>
-<p><small>Sources: <a href="https://arstechnica.com/science/2027/01/bacterial-debris-can-reset-cells-internal-clocks/">ars-technica</a></small></p>
+<p><small>Sources: <a href="https://arstechnica.com/science/2027/01/bacterial-debris-can-reset-cells-internal-clocks/">Ars Technica</a></small></p>
 </article>
-<article id="story-e788a77c3bab89f5">
+<article id="story-e788a77c3bab89f5" data-topic="World" data-group="World" data-social="" data-origin=""><div class="byline"><b>World</b><a href="https://www.bbc.co.uk/news/articles/c94ggked2rzjo?at_medium=RSS&amp;at_campaign=rss">BBC News</a><span>1 min read</span></div>
 <h2><a href="../archive/848da188-83f6-4576-bda8-2d69f7781de9.html#story-e788a77c3bab89f5">Cuba says drones in struck naval facility were for defensive use</a></h2>
 <p>Cuba&#x27;s head of the military complex said the naval facility struck by the US housed up to 30 aerial and 50 naval drones, none of which were intended for offensive use.</p>
-<p><small>Sources: <a href="https://www.bbc.co.uk/news/articles/c94ggked2rzjo?at_medium=RSS&amp;at_campaign=rss">bbc-world</a></small></p>
+<p><small>Sources: <a href="https://www.bbc.co.uk/news/articles/c94ggked2rzjo?at_medium=RSS&amp;at_campaign=rss">BBC News</a></small></p>
 </article>
-<article id="story-99f54b9ab3574dd1">
+<article id="story-99f54b9ab3574dd1" data-topic="World" data-group="World" data-social="" data-origin=""><div class="byline"><b>World</b><a href="https://www.bbc.co.uk/news/articles/cmzxx0gyj8k0o?at_medium=RSS&amp;at_campaign=rss">BBC News</a><span>1 min read</span></div>
 <h2><a href="../archive/848da188-83f6-4576-bda8-2d69f7781de9.html#story-99f54b9ab3574dd1">Israeli attacks kill 20 Palestinians in Gaza on New Year&#x27;s Day</a></h2>
 <p>Twenty Palestinians were killed by Israeli air strikes and artillery attacks in Gaza as the new year began on 1 January 2027, according to medical sources. Seven members of one family, including two children and a woman, were killed by shelling on a home in Gaza City minutes after 2027 started. The Israeli military said it had targeted more than five &quot;terrorists&quot; across the Strip.</p>
-<p><small>Sources: <a href="https://www.bbc.co.uk/news/articles/cmzxx0gyj8k0o?at_medium=RSS&amp;at_campaign=rss">bbc-world</a></small></p>
+<p><small>Sources: <a href="https://www.bbc.co.uk/news/articles/cmzxx0gyj8k0o?at_medium=RSS&amp;at_campaign=rss">BBC News</a></small></p>
 <h3>What is new</h3>
 <p>The BBC&#x27;s toll rose from 13 to 20 killed. The Israeli military said it targeted more than five &quot;terrorists&quot;, including a sniper it said had infiltrated Israeli territory during the Hamas-led attacks on 7 October 2023, and identified five men killed as members of Hamas&#x27;s military wing.</p>
-<p><small>Sources: <a href="https://www.bbc.co.uk/news/articles/cmzxx0gyj8k0o?at_medium=RSS&amp;at_campaign=rss">bbc-world</a></small></p>
+<p><small>Sources: <a href="https://www.bbc.co.uk/news/articles/cmzxx0gyj8k0o?at_medium=RSS&amp;at_campaign=rss">BBC News</a></small></p>
 <h3>Why it matters</h3>
 <p>Gaza&#x27;s health ministry has said more than 75,000 Palestinians, mostly civilians, had been killed by the Israeli military in Gaza, including more than 1,800 since a US-brokered ceasefire came into force last October.</p>
-<p><small>Sources: <a href="https://www.bbc.co.uk/news/articles/cmzxx0gyj8k0o?at_medium=RSS&amp;at_campaign=rss">bbc-world</a></small></p>
+<p><small>Sources: <a href="https://www.bbc.co.uk/news/articles/cmzxx0gyj8k0o?at_medium=RSS&amp;at_campaign=rss">BBC News</a></small></p>
 <h3>Who were the members of the family killed in the Gaza City home?</h3>
 <p>Among those killed was Walid al-Khalili, a paramedic with the Palestinian Medical Relief Society, a non-profit operating in northern Gaza. His friend Khalil Abu Shamala described his death alongside his wife, children and other relatives as &quot;a particularly painful end to the year.&quot; Al-Shifa Hospital received seven bodies, including two children. Rescue teams could not reach the home for hours due to the intensity of bombardment.</p>
-<p><small>Sources: <a href="https://www.bbc.co.uk/news/articles/cmzxx0gyj8k0o?at_medium=RSS&amp;at_campaign=rss">bbc-world</a></small></p>
+<p><small>Sources: <a href="https://www.bbc.co.uk/news/articles/cmzxx0gyj8k0o?at_medium=RSS&amp;at_campaign=rss">BBC News</a></small></p>
 </article>
-<article id="story-f596f94b721e36f9">
+<article id="story-f596f94b721e36f9" data-topic="Software &amp; Data" data-group="Software &amp; Data" data-social="" data-origin=""><div class="byline"><b>Software &amp; Data</b><a href="https://news.ycombinator.com/item?id=51150413">Hacker News</a><span>1 min read</span></div>
 <h2><a href="../archive/848da188-83f6-4576-bda8-2d69f7781de9.html#story-f596f94b721e36f9">Travis CI shutting down by July 2027</a></h2>
 <p>Travis CI has notified customers that it will discontinue its online CI/CD platform. The service will no longer be available after June 30, 2027, according to a notification shared on Hacker News. The company cited a significantly changed competitive landscape as the reason for the decision. Service continues as normal until the shutdown date.</p>
-<p><small>Sources: <a href="https://news.ycombinator.com/item?id=51150413">hacker-news</a></small></p>
+<p><small>Sources: <a href="https://news.ycombinator.com/item?id=51150413">Hacker News</a></small></p>
 <h3>Why is Travis CI shutting down?</h3>
 <p>In its customer notification, Travis CI stated that the competitive landscape has changed significantly, leading to the difficult decision to discontinue the online CI/CD platform. The company thanked its developer community for years of support and described the decision as difficult.</p>
-<p><small>Sources: <a href="https://news.ycombinator.com/item?id=51150413">hacker-news</a></small></p>
+<p><small>Sources: <a href="https://news.ycombinator.com/item?id=51150413">Hacker News</a></small></p>
 </article>
-<article id="story-18c592b8675b4cea">
+<article id="story-18c592b8675b4cea" data-topic="AI" data-group="AI" data-social="" data-origin=""><div class="byline"><b>AI</b><a href="https://huggingface.co/papers/2612.48539">Hugging Face Papers</a><span>1 min read</span></div>
 <h2><a href="../archive/848da188-83f6-4576-bda8-2d69f7781de9.html#story-18c592b8675b4cea">ReconViaGen-Agent improves open-weight VLM scene reconstruction by offloading rigid objects to a 3D model</a></h2>
 <p>ReconViaGen-Agent is a framework that improves the scene reconstruction capability of open-weight vision-language models without changing their weights. It delegates rigid free-form objects to a dedicated 3D model, freeing the VLM to focus on room structure, objects with moving parts, materials and lighting. On ScanNet++ rooms, it improves rendering quality and depth accuracy of both DeepSeek-V4.1-Flash and Mistral 5 Flash.</p>
-<p><small>Sources: <a href="https://huggingface.co/papers/2612.48539">hugging-face-daily-papers</a></small></p>
+<p><small>Sources: <a href="https://huggingface.co/papers/2612.48539">Hugging Face Papers</a></small></p>
 <h3>How does the framework learn accurate object placement?</h3>
 <p>The authors constructed ReconSceneNet, pairing real RGB-D observations with complete meshes and geometrically verified poses for 61,062 object instances from over 1,000 indoor scenes. They used it to fine-tune the pose branch of ReconViaGen-Occ, an object model that generates posed meshes from RGB-D views and achieves state-of-the-art surface accuracy on SCANnotate++ and ADT Static. Geometric alignment then refines mesh poses, and a coding agent builds the rest of the scene with per-object error feedback.</p>
-<p><small>Sources: <a href="https://huggingface.co/papers/2612.48539">hugging-face-daily-papers</a></small></p>
+<p><small>Sources: <a href="https://huggingface.co/papers/2612.48539">Hugging Face Papers</a></small></p>
 </article>
-<article id="story-7e14658f84098b32">
+<article id="story-7e14658f84098b32" data-topic="AI" data-group="AI" data-social="" data-origin=""><div class="byline"><b>AI</b><a href="https://huggingface.co/papers/2612.49350">Hugging Face Papers</a><span>1 min read</span></div>
 <h2><a href="../archive/848da188-83f6-4576-bda8-2d69f7781de9.html#story-7e14658f84098b32">PAVE improves medical image self-supervised learning and adds multi-modal variant</a></h2>
 <p>PAVE (Paired Asymmetric Views for Efficient continued SSL) eliminates local crops from DINOv3&#x27;s multi-crop recipe for continued self-supervised learning on high-resolution medical images, pairing a masked global view with an overlapping full-context view. Under frozen probing, it outperforms the DINOv3 recipe on all four single-modality benchmarks spanning MRI, CT, ultrasound, and chest X-ray.</p>
-<p><small>Sources: <a href="https://huggingface.co/papers/2612.49350">hugging-face-daily-papers</a></small></p>
+<p><small>Sources: <a href="https://huggingface.co/papers/2612.49350">Hugging Face Papers</a></small></p>
 <h3>What is new</h3>
 <p>A PAVE-MoE variant, trained jointly on 65 datasets, surpasses four modality-specific PAVE encoders with 47.5% fewer total parameters and outperforms the DINOv3 recipe on seven of eight benchmarks, including all six segmentation tasks.</p>
-<p><small>Sources: <a href="https://huggingface.co/papers/2612.49350">hugging-face-daily-papers</a></small></p>
+<p><small>Sources: <a href="https://huggingface.co/papers/2612.49350">Hugging Face Papers</a></small></p>
 <h3>Why it matters</h3>
 <p>PAVE cuts peak GPU memory by 60% and step time by 22% at 768×768. Cross-modal anatomical correspondence emerges from within-modality SSL losses alone, with deep-layer CT routing profiles most closely matching MRI counterparts for 8 of 11 AMOS22 abdominal structures.</p>
-<p><small>Sources: <a href="https://huggingface.co/papers/2612.49350">hugging-face-daily-papers</a></small></p>
+<p><small>Sources: <a href="https://huggingface.co/papers/2612.49350">Hugging Face Papers</a></small></p>
 <h3>How does PAVE-MoE handle multiple imaging modalities?</h3>
 <p>PAVE-MoE mitigates cross-modal interference by progressively shifting expert routing from modality identity to token content. Trained jointly on 65 datasets, one PAVE-MoE encoder surpasses four modality-specific PAVE encoders with 47.5% fewer parameters in total.</p>
-<p><small>Sources: <a href="https://huggingface.co/papers/2612.49350">hugging-face-daily-papers</a></small></p>
+<p><small>Sources: <a href="https://huggingface.co/papers/2612.49350">Hugging Face Papers</a></small></p>
 </article>
-<article id="story-2f336f3d4dd2e1cc">
+<article id="story-2f336f3d4dd2e1cc" data-topic="AI" data-group="AI" data-social="" data-origin=""><div class="byline"><b>AI</b><a href="https://huggingface.co/papers/2612.49288">Hugging Face Papers</a><span>1 min read</span></div>
 <h2><a href="../archive/848da188-83f6-4576-bda8-2d69f7781de9.html#story-2f336f3d4dd2e1cc">MatDuet generates editable procedural materials from images and text</a></h2>
 <p>MatDuet generates executable procedural shader programs from a material image or text prompt. A finetuned video generator acts as a virtual gonioreflectometer, producing an 81-frame sequence under prescribed illuminations and viewpoints. A coding agent then writes Blender programs, and a differentiable renderer fits continuous parameters. Across synthetic, authored, and real materials, MatDuet reduces LPIPS by 9.3–26.1% relative to the strongest baseline on each dataset.</p>
-<p><small>Sources: <a href="https://huggingface.co/papers/2612.49288">hugging-face-daily-papers</a></small></p>
+<p><small>Sources: <a href="https://huggingface.co/papers/2612.49288">Hugging Face Papers</a></small></p>
 <h3>How does MatDuet combine discrete and continuous optimization?</h3>
 <p>MatDuet alternates between a coding agent and a differentiable renderer. The agent writes an executable Blender program and declares its continuous parameters. The renderer fits those parameters to the virtual gonioreflectometer relightings while holding the program fixed. The resulting program, rendered images, matching scores, and visual critique are fed back to the coding agent, so fitting residuals guide subsequent program revisions. The output is resolution-independent Blender source code whose structure and parameters remain available for rendering and editing.</p>
-<p><small>Sources: <a href="https://huggingface.co/papers/2612.49288">hugging-face-daily-papers</a></small></p>
+<p><small>Sources: <a href="https://huggingface.co/papers/2612.49288">Hugging Face Papers</a></small></p>
 </article>
-<article id="story-5ab48edf0fa639f3">
+<article id="story-5ab48edf0fa639f3" data-topic="AI" data-group="AI" data-social="" data-origin=""><div class="byline"><b>AI</b><a href="https://huggingface.co/papers/2612.39189">Hugging Face Papers</a><span>1 min read</span></div>
 <h2><a href="../archive/848da188-83f6-4576-bda8-2d69f7781de9.html#story-5ab48edf0fa639f3">MetaEnv adapts environments to suit AI agents</a></h2>
 <p>A new paper introduces Agentic World Optimization, a paradigm that adapts human-oriented environments to better support AI agents rather than forcing agents to adapt to the world. The authors present MetaEnv, a framework that uses shared human-centered conventions to transfer adaptation experience across environments, achieving state-of-the-art performance across diverse benchmarks.</p>
-<p><small>Sources: <a href="https://huggingface.co/papers/2612.39189">hugging-face-daily-papers</a></small></p>
+<p><small>Sources: <a href="https://huggingface.co/papers/2612.39189">Hugging Face Papers</a></small></p>
 <h3>Why it matters</h3>
 <p>MetaEnv consistently achieves state-of-the-art performance compared with a range of baselines across a diverse set of benchmarks spanning various real-world scenarios.</p>
-<p><small>Sources: <a href="https://huggingface.co/papers/2612.39189">hugging-face-daily-papers</a></small></p>
+<p><small>Sources: <a href="https://huggingface.co/papers/2612.39189">Hugging Face Papers</a></small></p>
 <h3>How does MetaEnv transfer experience across environments?</h3>
 <p>MetaEnv draws on adaptation experience at two levels: it distills general principles reflecting differences between agents and humans in capabilities and constraints, and retrieves environment-specific experiences based on similarity to the target environment. It then combines this experience with local exploration to construct environment-specific adapters.</p>
-<p><small>Sources: <a href="https://huggingface.co/papers/2612.39189">hugging-face-daily-papers</a></small></p>
+<p><small>Sources: <a href="https://huggingface.co/papers/2612.39189">Hugging Face Papers</a></small></p>
 </article>
-<article id="story-9e49e62697cb5455">
+<article id="story-9e49e62697cb5455" data-topic="AI" data-group="AI" data-social="" data-origin=""><div class="byline"><b>AI</b><a href="https://huggingface.co/papers/2612.48314">Hugging Face Papers</a><span>1 min read</span></div>
 <h2><a href="../archive/848da188-83f6-4576-bda8-2d69f7781de9.html#story-9e49e62697cb5455">UniPR proposes a unified programmatic representation for omni-modal understanding and generation</a></h2>
 <p>A new paper introduces UniPR, a Unified Programmatic Representation that expresses omni-modal content as one executable program shared by understanding and generation. Its declarative layer specifies facts, entities, relations and timed events, while its realization layer renders content in each modality through code. The system is training-free and uses a single pretrained multimodal model.</p>
-<p><small>Sources: <a href="https://huggingface.co/papers/2612.48314">hugging-face-daily-papers</a></small></p>
+<p><small>Sources: <a href="https://huggingface.co/papers/2612.48314">Hugging Face Papers</a></small></p>
 <h3>Why it matters</h3>
 <p>Experiments show UniPR matches systems with dedicated generative models in semantic quality, achieves stronger synergy than existing unified models, and preserves content across modalities, turns, inputs and time. Executable programs make multimodal generation transparent, controllable and editable.</p>
-<p><small>Sources: <a href="https://huggingface.co/papers/2612.48314">hugging-face-daily-papers</a></small></p>
+<p><small>Sources: <a href="https://huggingface.co/papers/2612.48314">Hugging Face Papers</a></small></p>
 <h3>How does UniPR bridge the gap between understanding and generation?</h3>
 <p>UniPR decompiles inputs into a unified executable program, compiles that program into omni-modal outputs, and revises it across turns—all using one pretrained multimodal model without additional training. The declarative layer captures facts, entities, relations and timed events, while the realization layer renders them per modality through code, keeping understanding and generation semantically aligned.</p>
-<p><small>Sources: <a href="https://huggingface.co/papers/2612.48314">hugging-face-daily-papers</a></small></p>
+<p><small>Sources: <a href="https://huggingface.co/papers/2612.48314">Hugging Face Papers</a></small></p>
 </article>
-<article id="story-31e254262fefa20c">
+<article id="story-31e254262fefa20c" data-topic="AI" data-group="AI" data-social="reddit" data-origin="reddit"><div class="byline"><b>AI</b><a href="https://www.reddit.com/r/LocalLLaMA/comments/1yz4nkc/i_got_fullparameter_llm_training_working_on_my/">r/LocalLLaMA</a><span>Reddit discussion</span><span>1 min read</span></div>
 <h2><a href="../archive/848da188-83f6-4576-bda8-2d69f7781de9.html#story-31e254262fefa20c">Full-parameter LLM training demonstrated on a Galaxy S25+ via Vulkan</a></h2>
 <p>A developer released v0.3.0 of Hierarchos-Native, a Rust/Vulkan framework that trains transformer models without Python, PyTorch or CUDA. The project demonstrated full-parameter training of SmolLM2-135M-Instruct (134.5 million parameters) directly on a Samsung Galaxy S25+ with its Adreno 830 GPU, achieving a 20.83-second training step at sequence length 128 with 3,806 MiB peak memory. Trained weights were exported as SafeTensors and loaded in Hugging Face Transformers on a desktop.</p>
-<p><small>Sources: <a href="https://www.reddit.com/r/LocalLLaMA/comments/1yz4nkc/i_got_fullparameter_llm_training_working_on_my/">reddit-localllama</a>, <a href="https://www.reddit.com/r/MachineLearning/comments/1yz5ivb/p_hierarchosnative_fullparameter_transformer/">reddit-machinelearning</a></small></p>
+<p><small>Sources: <a href="https://www.reddit.com/r/LocalLLaMA/comments/1yz4nkc/i_got_fullparameter_llm_training_working_on_my/">r/LocalLLaMA</a>, <a href="https://www.reddit.com/r/MachineLearning/comments/1yz5ivb/p_hierarchosnative_fullparameter_transformer/">r/MachineLearning</a></small></p>
 <h3>Why it matters</h3>
 <p>The developer is interested in the potential for local personalization, small specialized models and making training more accessible to people who don&#x27;t own dedicated GPUs, though notes phones remain memory-constrained and doesn&#x27;t suggest replacing a training rig with a smartphone.</p>
-<p><small>Sources: <a href="https://www.reddit.com/r/LocalLLaMA/comments/1yz4nkc/i_got_fullparameter_llm_training_working_on_my/">reddit-localllama</a>, <a href="https://www.reddit.com/r/MachineLearning/comments/1yz5ivb/p_hierarchosnative_fullparameter_transformer/">reddit-machinelearning</a></small></p>
+<p><small>Sources: <a href="https://www.reddit.com/r/LocalLLaMA/comments/1yz4nkc/i_got_fullparameter_llm_training_working_on_my/">r/LocalLLaMA</a>, <a href="https://www.reddit.com/r/MachineLearning/comments/1yz5ivb/p_hierarchosnative_fullparameter_transformer/">r/MachineLearning</a></small></p>
 <h3>How was numerical correctness of the Vulkan backend validated?</h3>
 <p>The Android backend passed 7,091 comparisons across 77 passing profiles in a strict numerical validation suite. A known inherited desktop GPT-2 padded-logits discrepancy of approximately 2.086 × 10⁻⁷ against a strict threshold of 2 × 10⁻⁷ remains, also reproducing on the preceding v0.2.8 baseline. PyTorch, Transformers and PEFT were used separately for reference validation and interoperability testing.</p>
-<p><small>Sources: <a href="https://www.reddit.com/r/MachineLearning/comments/1yz5ivb/p_hierarchosnative_fullparameter_transformer/">reddit-machinelearning</a></small></p>
+<p><small>Sources: <a href="https://www.reddit.com/r/MachineLearning/comments/1yz5ivb/p_hierarchosnative_fullparameter_transformer/">r/MachineLearning</a></small></p>
 </article>
-<article id="story-6e519adc67347378">
+<article id="story-6e519adc67347378" data-topic="Software &amp; Data" data-group="Software &amp; Data" data-social="reddit" data-origin="reddit"><div class="byline"><b>Software &amp; Data</b><a href="https://www.reddit.com/r/LocalLLaMA/comments/1yyjmtf/deepseek_v41_flash_1214_552b_unsloth_q2_at_50/">r/LocalLLaMA</a><span>Reddit discussion</span><span>1 min read</span></div>
 <h2><a href="../archive/848da188-83f6-4576-bda8-2d69f7781de9.html#story-6e519adc67347378">Delta Inference Engine 1.0 released, runs DeepSeek V4.1 Flash 552B on consumer hardware</a></h2>
 <p>Delta Inference Engine 1.0 has been released by Reddit user musicurgy. The engine runs DeepSeek V4.1 Flash 1214 (552B parameters, Unsloth Q2 quantization) at 50 tokens per second on a single RTX 3090 with 192GB RAM, and at 30 tokens per second with just 64GB RAM. It also runs on 12GB GPU cards.</p>
-<p><small>Sources: <a href="https://www.reddit.com/r/LocalLLaMA/comments/1yyjmtf/deepseek_v41_flash_1214_552b_unsloth_q2_at_50/">reddit-localllama</a></small></p>
+<p><small>Sources: <a href="https://www.reddit.com/r/LocalLLaMA/comments/1yyjmtf/deepseek_v41_flash_1214_552b_unsloth_q2_at_50/">r/LocalLLaMA</a></small></p>
 </article>
-<article id="story-803d3a2452acd5e5">
+<article id="story-803d3a2452acd5e5" data-topic="AI" data-group="AI" data-social="reddit" data-origin="reddit"><div class="byline"><b>AI</b><a href="https://www.reddit.com/r/MachineLearning/comments/1yyknzn/i_trained_an_interactive_hollow_knight_diffusion/">r/MachineLearning</a><span>Reddit discussion</span><span>1 min read</span></div>
 <h2><a href="../archive/848da188-83f6-4576-bda8-2d69f7781de9.html#story-803d3a2452acd5e5">Reddit user trains interactive Hollow Knight diffusion world model from scratch</a></h2>
 <p>A Reddit user (gamajuice1) trained a 56-million-parameter interactive diffusion world model entirely on approximately 3 million frames of self-recorded Hollow Knight gameplay, paired with corresponding player inputs. The model generates gameplay in response to movement, jump, dash, attack, and environment interactions, with no pretrained weights, LoRA, or fine-tuning of an existing video generation model.</p>
-<p><small>Sources: <a href="https://www.reddit.com/r/MachineLearning/comments/1yyknzn/i_trained_an_interactive_hollow_knight_diffusion/">reddit-machinelearning</a></small></p>
+<p><small>Sources: <a href="https://www.reddit.com/r/MachineLearning/comments/1yyknzn/i_trained_an_interactive_hollow_knight_diffusion/">r/MachineLearning</a></small></p>
 </article>
-<article id="story-83e23eeac0876d41">
+<article id="story-83e23eeac0876d41" data-topic="AI" data-group="AI" data-social="reddit" data-origin="reddit"><div class="byline"><b>AI</b><a href="https://www.reddit.com/r/MachineLearning/comments/1yz87j5/we_built_a_small_language_model_for_compression/">r/MachineLearning</a><span>Reddit discussion</span><span>1 min read</span></div>
 <h2><a href="../archive/848da188-83f6-4576-bda8-2d69f7781de9.html#story-83e23eeac0876d41">Small language model built for compression outperforms libzstd in most cases</a></h2>
 <p>A Reddit user (Muted_Masterpiece342) shared a small language model designed for file compression, built to fit inside CPU cache and work across Windows, Mac, and Linux. The model, with roughly 371,000 parameters and formally verified proofs in Lean, performs as well as libzstd at worst and better in most cases, while using a smaller binary and less RAM.</p>
-<p><small>Sources: <a href="https://www.reddit.com/r/MachineLearning/comments/1yz87j5/we_built_a_small_language_model_for_compression/">reddit-machinelearning</a></small></p>
+<p><small>Sources: <a href="https://www.reddit.com/r/MachineLearning/comments/1yz87j5/we_built_a_small_language_model_for_compression/">r/MachineLearning</a></small></p>
 <h3>Why it matters</h3>
 <p>The author hopes to see more &quot;strange, weird, and powerful&quot; use cases for self-trained models in the near future.</p>
-<p><small>Sources: <a href="https://www.reddit.com/r/MachineLearning/comments/1yz87j5/we_built_a_small_language_model_for_compression/">reddit-machinelearning</a></small></p>
+<p><small>Sources: <a href="https://www.reddit.com/r/MachineLearning/comments/1yz87j5/we_built_a_small_language_model_for_compression/">r/MachineLearning</a></small></p>
 <h3>Why build a new compression model when large language-model compressors already exist?</h3>
 <p>The author was inspired by mammoth models that take 3–5 days or longer to compress and uncompress data but aren&#x27;t usable for most real-world use cases. The goal was a model that fits in CPU cache and handles all major filetypes across platforms.</p>
-<p><small>Sources: <a href="https://www.reddit.com/r/MachineLearning/comments/1yz87j5/we_built_a_small_language_model_for_compression/">reddit-machinelearning</a></small></p>
+<p><small>Sources: <a href="https://www.reddit.com/r/MachineLearning/comments/1yz87j5/we_built_a_small_language_model_for_compression/">r/MachineLearning</a></small></p>
 </article>
-<article id="story-79ef88b3e27390d4">
+<article id="story-79ef88b3e27390d4" data-topic="New Zealand" data-group="New Zealand" data-social="" data-origin=""><div class="byline"><b>New Zealand</b><a href="https://www.rnz.co.nz/news/political/3373089/the-new-mps-in-town-opportunity-s-daniel-eb">Rnz Politics</a><span>1 min read</span></div>
 <h2><a href="../archive/848da188-83f6-4576-bda8-2d69f7781de9.html#story-79ef88b3e27390d4">Opportunity deputy leader Daniel Eb reflects on New Zealand childhood</a></h2>
 <p>Daniel Eb, the deputy leader of Opportunity, says his New Zealand childhood was a gift.</p>
-<p><small>Sources: <a href="https://www.rnz.co.nz/news/political/3373089/the-new-mps-in-town-opportunity-s-daniel-eb">rnz-politics</a></small></p>
+<p><small>Sources: <a href="https://www.rnz.co.nz/news/political/3373089/the-new-mps-in-town-opportunity-s-daniel-eb">Rnz Politics</a></small></p>
 </article>
-<article id="story-c34bfade4eae047f">
+<article id="story-c34bfade4eae047f" data-topic="World" data-group="World" data-social="" data-origin=""><div class="byline"><b>World</b><a href="https://www.aljazeera.com/news/2027/1/1/venezuelan-opposition-leader-machado-calls-for-protests-demanding-elections?traffic_source=rss">Al Jazeera</a><span>1 min read</span></div>
 <h2><a href="../archive/848da188-83f6-4576-bda8-2d69f7781de9.html#story-c34bfade4eae047f">Venezuelan opposition leader Machado calls for protests demanding elections</a></h2>
 <p>Venezuelan opposition leader Maria Corina Machado is seeking to pressure the country&#x27;s interim government to commit to a presidential vote.</p>
-<p><small>Sources: <a href="https://www.aljazeera.com/news/2027/1/1/venezuelan-opposition-leader-machado-calls-for-protests-demanding-elections?traffic_source=rss">al-jazeera-english</a></small></p>
+<p><small>Sources: <a href="https://www.aljazeera.com/news/2027/1/1/venezuelan-opposition-leader-machado-calls-for-protests-demanding-elections?traffic_source=rss">Al Jazeera</a></small></p>
 </article>
-<article id="story-75cdb697dea27f6b">
+<article id="story-75cdb697dea27f6b" data-topic="World" data-group="World" data-social="" data-origin=""><div class="byline"><b>World</b><a href="https://www.aljazeera.com/news/2027/1/1/celebration-and-fear-collide-on-cubas-revolutionary-anniversary?traffic_source=rss">Al Jazeera</a><span>1 min read</span></div>
 <h2><a href="../archive/848da188-83f6-4576-bda8-2d69f7781de9.html#story-75cdb697dea27f6b">Cubans mark revolution anniversary amid hardship</a></h2>
 <p>Cubans marked the anniversary of the 1959 revolution amid economic hardship, US sanctions and fears of further attacks.</p>
-<p><small>Sources: <a href="https://www.aljazeera.com/news/2027/1/1/celebration-and-fear-collide-on-cubas-revolutionary-anniversary?traffic_source=rss">al-jazeera-english</a></small></p>
+<p><small>Sources: <a href="https://www.aljazeera.com/news/2027/1/1/celebration-and-fear-collide-on-cubas-revolutionary-anniversary?traffic_source=rss">Al Jazeera</a></small></p>
 </article>
-<article id="story-7cf2b3f50c3bc363">
+<article id="story-7cf2b3f50c3bc363" data-topic="World" data-group="World" data-social="" data-origin=""><div class="byline"><b>World</b><a href="https://www.bbc.co.uk/news/articles/cm2kkvd35dldo?at_medium=RSS&amp;at_campaign=rss">BBC News</a><span>1 min read</span></div>
 <h2><a href="../archive/848da188-83f6-4576-bda8-2d69f7781de9.html#story-7cf2b3f50c3bc363">Rose Bowl game postponed for first time as tornado and heavy rain slam Los Angeles</a></h2>
 <p>The Rose Bowl, one of college football&#x27;s most-watched annual games, has been postponed for the first time in its history and moved to Saturday, along with the Rose Parade, as a powerful storm clobbering the Los Angeles area brought powerful winds, heavy rain and a tornado. Organisers said the safety of everyone involved was paramount.</p>
-<p><small>Sources: <a href="https://www.bbc.co.uk/news/articles/cw622g1xkmn2o?at_medium=RSS&amp;at_campaign=rss">bbc-world</a></small></p>
+<p><small>Sources: <a href="https://www.bbc.co.uk/news/articles/cw622g1xkmn2o?at_medium=RSS&amp;at_campaign=rss">BBC News</a></small></p>
 <h3>What is new</h3>
 <p>The Rose Bowl game itself has now been postponed, moved to Saturday, alongside the previously announced Rose Parade postponement. Organisers said significant rainfall and flooding made postponement &quot;the responsible decision&quot;.</p>
-<p><small>Sources: <a href="https://www.bbc.co.uk/news/articles/cw622g1xkmn2o?at_medium=RSS&amp;at_campaign=rss">bbc-world</a></small></p>
+<p><small>Sources: <a href="https://www.bbc.co.uk/news/articles/cw622g1xkmn2o?at_medium=RSS&amp;at_campaign=rss">BBC News</a></small></p>
 <h3>Why it matters</h3>
 <p>The storm has caused evacuations, water rescues, the collapse of a beach pier, and forced the cancellation of several New Year&#x27;s celebrations across the region, including Los Angeles&#x27; flagship event at Gloria Molina Grand Park.</p>
-<p><small>Sources: <a href="https://www.bbc.co.uk/news/articles/cw622g1xkmn2o?at_medium=RSS&amp;at_campaign=rss">bbc-world</a></small></p>
+<p><small>Sources: <a href="https://www.bbc.co.uk/news/articles/cw622g1xkmn2o?at_medium=RSS&amp;at_campaign=rss">BBC News</a></small></p>
 <h3>How close did the tornado come to the Rose Bowl?</h3>
 <p>The NWS confirmed a tornado rated F0 hit Altadena, roughly 15 miles (24 km) northeast of Los Angeles, at speeds of at least 75mph (120km/h). The Rose Bowl stadium is only around 5 miles (8km) from where the tornado struck. Officials warned a second tornado could hit the area before the storm ends.</p>
-<p><small>Sources: <a href="https://www.bbc.co.uk/news/articles/cw622g1xkmn2o?at_medium=RSS&amp;at_campaign=rss">bbc-world</a></small></p>
+<p><small>Sources: <a href="https://www.bbc.co.uk/news/articles/cw622g1xkmn2o?at_medium=RSS&amp;at_campaign=rss">BBC News</a></small></p>
 </article>
-<article id="story-0600fb86569774d1">
+<article id="story-0600fb86569774d1" data-topic="AI" data-group="AI" data-social="" data-origin=""><div class="byline"><b>AI</b><a href="https://news.ycombinator.com/item?id=51147014">Hacker News</a><span>1 min read</span></div>
 <h2><a href="../archive/848da188-83f6-4576-bda8-2d69f7781de9.html#story-0600fb86569774d1">Hacker News discussion on avoiding AI vendor lock-in</a></h2>
 <p>A new Hacker News post asks what tools and models developers are using to avoid AI vendor lock-in. The author cites AI coding agents becoming &quot;irreplaceable critical business infrastructure,&quot; Anthropic&#x27;s &quot;recent fall from grace&quot; as a lesson in single-vendor risk, rapid model turnover, talk of banning open-weight models, and the specter of bankruptcies if the AI bubble pops.</p>
-<p><small>Sources: <a href="https://news.ycombinator.com/item?id=51147014">hacker-news</a></small></p>
+<p><small>Sources: <a href="https://news.ycombinator.com/item?id=51147014">Hacker News</a></small></p>
 <h3>Why is avoiding AI vendor lock-in a concern now?</h3>
 <p>The post points to several factors: AI coding agents have become critical infrastructure, making single-vendor dependence risky—a lesson reinforced by Anthropic&#x27;s &quot;recent fall from grace.&quot; The market is volatile, with more capable models introduced every few weeks, debate over banning open-weight models, and the possibility of mass bankruptcies if the AI bubble bursts.</p>
-<p><small>Sources: <a href="https://news.ycombinator.com/item?id=51147014">hacker-news</a></small></p>
+<p><small>Sources: <a href="https://news.ycombinator.com/item?id=51147014">Hacker News</a></small></p>
 </article>
-<article id="story-4aab2efad56414a7">
+<article id="story-4aab2efad56414a7" data-topic="AI" data-group="AI" data-social="" data-origin=""><div class="byline"><b>AI</b><a href="https://huggingface.co/papers/2612.41929">Hugging Face Papers</a><span>1 min read</span></div>
 <h2><a href="../archive/848da188-83f6-4576-bda8-2d69f7781de9.html#story-4aab2efad56414a7">ACGaussian compresses semantic 3D Gaussian splatting features</a></h2>
 <p>ACGaussian is a post-hoc codec that compresses semantic features in 3D Gaussian Splatting without altering geometry or the rendering interface. It uses a regional sharing strategy to identify shared 3D regions and a pointwise autoencoder to project features into a low-dimensional latent space, then applies rate-distortion optimization to build a structured dictionary for efficient compression.</p>
-<p><small>Sources: <a href="https://huggingface.co/papers/2612.41929">hugging-face-daily-papers</a></small></p>
+<p><small>Sources: <a href="https://huggingface.co/papers/2612.41929">Hugging Face Papers</a></small></p>
 <h3>Why it matters</h3>
 <p>On the 3D-OVS benchmark, ACGaussian reduces a lifted 3DGS carrier from 625.9 MB to 0.8 MB while retaining an mIoU of 86.2, compared with 86.7 for the source field.</p>
-<p><small>Sources: <a href="https://huggingface.co/papers/2612.41929">hugging-face-daily-papers</a></small></p>
+<p><small>Sources: <a href="https://huggingface.co/papers/2612.41929">Hugging Face Papers</a></small></p>
 <h3>How does ACGaussian identify which Gaussians share features?</h3>
 <p>ACGaussian uses a regional sharing strategy that exploits training-view mask proposals and alpha contributions to identify 3D shared regions. The sharing is constrained by both 3D adjacency and mask proposal support, ensuring semantic consistency. An independent pointwise autoencoder then projects source features into a low-dimensional latent space before rate-distortion optimization constructs the final dictionary.</p>
-<p><small>Sources: <a href="https://huggingface.co/papers/2612.41929">hugging-face-daily-papers</a></small></p>
+<p><small>Sources: <a href="https://huggingface.co/papers/2612.41929">Hugging Face Papers</a></small></p>
 </article>
-<article id="story-72994ade6ad6d47e">
+<article id="story-72994ade6ad6d47e" data-topic="AI" data-group="AI" data-social="reddit" data-origin="reddit"><div class="byline"><b>AI</b><a href="https://www.reddit.com/r/LocalLLaMA/comments/1yyvl5x/running_oras_19bpw_muse_glimmer_15_30b_on_a_stock/">r/LocalLLaMA</a><span>Reddit discussion</span><span>1 min read</span></div>
 <h2><a href="../archive/848da188-83f6-4576-bda8-2d69f7781de9.html#story-72994ade6ad6d47e">Muse Glimmer 1.5 30B runs at 113 tok/s on an 8 GB RTX 4060 laptop</a></h2>
 <p>A Reddit user (yash456k) reports running Ora&#x27;s 1.9bpw Muse Glimmer 1.5 30B model on a stock 8 GB RTX 4060 laptop at 113 tok/s for coding tasks, with zero MiB spill and 153/164 on HumanEval+. The setup uses fused mixed-bitrate EXL3 CUDA kernels and a 439 MiB DFlash-2 drafter, packaged as Basalt-Ada v1.0 with a binary.</p>
-<p><small>Sources: <a href="https://www.reddit.com/r/LocalLLaMA/comments/1yyvl5x/running_oras_19bpw_muse_glimmer_15_30b_on_a_stock/">reddit-localllama</a></small></p>
+<p><small>Sources: <a href="https://www.reddit.com/r/LocalLLaMA/comments/1yyvl5x/running_oras_19bpw_muse_glimmer_15_30b_on_a_stock/">r/LocalLLaMA</a></small></p>
 </article>
-<article id="story-ba5b5fef3ac702d7">
+<article id="story-ba5b5fef3ac702d7" data-topic="AI" data-group="AI" data-social="reddit" data-origin="reddit"><div class="byline"><b>AI</b><a href="https://www.reddit.com/r/LocalLLaMA/comments/1yyov1o/mistral_5_nano_95b_moe_vs_muse_vs_qwen4_on_lcb_v6/">r/LocalLLaMA</a><span>Reddit discussion</span><span>1 min read</span></div>
 <h2><a href="../archive/848da188-83f6-4576-bda8-2d69f7781de9.html#story-ba5b5fef3ac702d7">Reddit user benchmarks Mistral 5 Nano, Muse, and Qwen4 on a single RTX 5080</a></h2>
 <p>A Reddit user (Significant-Pin5045) compared Mistral 5 Nano (95B MoE), Muse, and Qwen4 on the LCB v6 hard slice—50 problems, seed 42, temperature 0—running on one RTX 5080 16GB. Mistral achieved 88% quality but was 12x slower. The user concluded Muse is the current best model for a 16GB GPU + 32GB RAM setup.</p>
-<p><small>Sources: <a href="https://www.reddit.com/r/LocalLLaMA/comments/1yyov1o/mistral_5_nano_95b_moe_vs_muse_vs_qwen4_on_lcb_v6/">reddit-localllama</a></small></p>
+<p><small>Sources: <a href="https://www.reddit.com/r/LocalLLaMA/comments/1yyov1o/mistral_5_nano_95b_moe_vs_muse_vs_qwen4_on_lcb_v6/">r/LocalLLaMA</a></small></p>
 </article>
-<article id="story-1e3fd24cfd42e4cd">
+<article id="story-1e3fd24cfd42e4cd" data-topic="Software &amp; Data" data-group="Software &amp; Data" data-social="reddit" data-origin="reddit"><div class="byline"><b>Software &amp; Data</b><a href="https://www.reddit.com/r/LocalLLaMA/comments/1yz6lso/psa_new_r9700_owners_turning_off_ecc_memory/">r/LocalLLaMA</a><span>Reddit discussion</span><span>1 min read</span></div>
 <h2><a href="../archive/848da188-83f6-4576-bda8-2d69f7781de9.html#story-1e3fd24cfd42e4cd">Disabling ECC memory on AMD R9700 frees 2 GiB VRAM and boosts bandwidth</a></h2>
 <p>A Reddit user (fixingmybike) reports that turning off ECC memory on the AMD R9700 raises usable VRAM from 30,576 to 32,624 MiB (+2 GiB) and improves memory bandwidth: read speed rises from 553.7 to 640.7 GB/s (+15.7%), write from 513.0 to 582.5 GB/s (+13.6%), and copy from 469.3 to 557.8 GB/s (+18.9%). Bus efficiency climbs from 86.0% to 99.5%.</p>
-<p><small>Sources: <a href="https://www.reddit.com/r/LocalLLaMA/comments/1yz6lso/psa_new_r9700_owners_turning_off_ecc_memory/">reddit-localllama</a></small></p>
+<p><small>Sources: <a href="https://www.reddit.com/r/LocalLLaMA/comments/1yz6lso/psa_new_r9700_owners_turning_off_ecc_memory/">r/LocalLLaMA</a></small></p>
 <h3>Does disabling ECC affect token generation speed?</h3>
 <p>The post title claims 9–15% faster token generation with ECC off, consistent with the measured bandwidth gains: read improved 15.7%, write 13.6%, and copy 18.9% across tested group sizes. The usable memory increase of 2 GiB (30,576 → 32,624 MiB) also benefits workloads that need more VRAM.</p>
-<p><small>Sources: <a href="https://www.reddit.com/r/LocalLLaMA/comments/1yz6lso/psa_new_r9700_owners_turning_off_ecc_memory/">reddit-localllama</a></small></p>
+<p><small>Sources: <a href="https://www.reddit.com/r/LocalLLaMA/comments/1yz6lso/psa_new_r9700_owners_turning_off_ecc_memory/">r/LocalLLaMA</a></small></p>
 </article>
-<article id="story-331f8471d148fb76">
+<article id="story-331f8471d148fb76" data-topic="Software &amp; Data" data-group="Software &amp; Data" data-social="reddit" data-origin="reddit"><div class="byline"><b>Software &amp; Data</b><a href="https://www.reddit.com/r/LocalLLaMA/comments/1yz9wo3/someone_run_llm_without_cuda_python_and_its_even/">r/LocalLLaMA</a><span>Reddit discussion</span><span>1 min read</span></div>
 <h2><a href="../archive/848da188-83f6-4576-bda8-2d69f7781de9.html#story-331f8471d148fb76">Rust LLM runner claims faster inference without CUDA or Python</a></h2>
 <p>A Reddit user (MundanePercentage674) shared a project called Dyalith, an LLM runner written in pure Rust with zero CUDA dependencies and zero external crates. The post claims it runs faster than CUDA-based alternatives on hardware including four 2017-era Volta GPUs. A live demo video, GitHub repository, and verification proof were linked.</p>
-<p><small>Sources: <a href="https://www.reddit.com/r/LocalLLaMA/comments/1yz9wo3/someone_run_llm_without_cuda_python_and_its_even/">reddit-localllama</a></small></p>
+<p><small>Sources: <a href="https://www.reddit.com/r/LocalLLaMA/comments/1yz9wo3/someone_run_llm_without_cuda_python_and_its_even/">r/LocalLLaMA</a></small></p>
 </article>
-<article id="story-a748cfebe58dcd6f">
+<article id="story-a748cfebe58dcd6f" data-topic="AI" data-group="AI" data-social="reddit" data-origin="reddit"><div class="byline"><b>AI</b><a href="https://www.reddit.com/r/LocalLLaMA/comments/1yynmiz/difficulties_with_creating_a_creative_writing/">r/LocalLLaMA</a><span>Reddit discussion</span><span>1 min read</span></div>
 <h2><a href="../archive/848da188-83f6-4576-bda8-2d69f7781de9.html#story-a748cfebe58dcd6f">Reddit user describes struggles with LLM creative writing harness</a></h2>
 <p>A Reddit user (falconandeagle) spent a year building a creative writing harness using multiple open-source LLMs and found that the biggest bottleneck is the LLM judge. While judges can catch grammatical errors and common AI patterns, they consistently fail to identify &quot;fluent nonsense&quot; — sentences that are grammatically correct and stylistically sound but make no sense in context.</p>
-<p><small>Sources: <a href="https://www.reddit.com/r/LocalLLaMA/comments/1yynmiz/difficulties_with_creating_a_creative_writing/">reddit-localllama</a></small></p>
+<p><small>Sources: <a href="https://www.reddit.com/r/LocalLLaMA/comments/1yynmiz/difficulties_with_creating_a_creative_writing/">r/LocalLLaMA</a></small></p>
 <h3>Why it matters</h3>
 <p>The user notes that even SOTA API models like Astra, Fable and Carbon struggle to judge these issues — problems &quot;even a fifth grader will pick out ten out of ten&quot; — and questions what exactly has been automated when manual reading and correction is still required.</p>
-<p><small>Sources: <a href="https://www.reddit.com/r/LocalLLaMA/comments/1yynmiz/difficulties_with_creating_a_creative_writing/">reddit-localllama</a></small></p>
+<p><small>Sources: <a href="https://www.reddit.com/r/LocalLLaMA/comments/1yynmiz/difficulties_with_creating_a_creative_writing/">r/LocalLLaMA</a></small></p>
 <h3>What kind of &quot;fluent nonsense&quot; does the LLM produce?</h3>
 <p>In one example, a blackmail scene required photographs showing confidential information being exchanged. The LLM instead produced detailed, readable prose about finger-tapping in photographs and audio recordings — inventing forensic-level detail while completely overlooking whether the evidence was actually incriminating. The LLM judge flagged a minor continuity issue about finger counts but missed the fundamental failure of the scene.</p>
-<p><small>Sources: <a href="https://www.reddit.com/r/LocalLLaMA/comments/1yynmiz/difficulties_with_creating_a_creative_writing/">reddit-localllama</a></small></p>
+<p><small>Sources: <a href="https://www.reddit.com/r/LocalLLaMA/comments/1yynmiz/difficulties_with_creating_a_creative_writing/">r/LocalLLaMA</a></small></p>
 </article>
-<article id="story-c378fde403ea3578">
+<article id="story-c378fde403ea3578" data-topic="AI" data-group="AI" data-social="reddit" data-origin="reddit"><div class="byline"><b>AI</b><a href="https://www.reddit.com/r/LocalLLaMA/comments/1yyoqvv/qwen435b_rx_580_vulkan_inference_engine_harness/">r/LocalLLaMA</a><span>Reddit discussion</span><span>1 min read</span></div>
 <h2><a href="../archive/848da188-83f6-4576-bda8-2d69f7781de9.html#story-c378fde403ea3578">Qwen4Me: Vulkan inference engine for Qwen4-35B on AMD GPUs</a></h2>
 <p>A Reddit user (PomegranateGreen3698) shared Qwen4Me, a Vulkan-based inference engine for running Qwen4-35B-A3B on AMD GPUs. The project includes a harness with Bash, Read, Write, and Search tools, and an OpenAI-compatible endpoint. On dual RX 580 8GB cards, it achieves ~30 tok/s at IQ3 quantization. The author also reports it runs better than ROCm llama.cpp on a single RX 6600.</p>
-<p><small>Sources: <a href="https://www.reddit.com/r/LocalLLaMA/comments/1yyoqvv/qwen435b_rx_580_vulkan_inference_engine_harness/">reddit-localllama</a></small></p>
+<p><small>Sources: <a href="https://www.reddit.com/r/LocalLLaMA/comments/1yyoqvv/qwen435b_rx_580_vulkan_inference_engine_harness/">r/LocalLLaMA</a></small></p>
 <h3>What tools does the harness provide?</h3>
 <p>The harness (simple_harness.py --web) offers Bash, Read, Write, and Search capabilities, with the author using SearXNG in Docker for search. It connects to the engine&#x27;s OpenAI-compatible endpoint. The author notes prefill speed may need improvement for dual-GPU setups and that some bugs may remain.</p>
-<p><small>Sources: <a href="https://www.reddit.com/r/LocalLLaMA/comments/1yyoqvv/qwen435b_rx_580_vulkan_inference_engine_harness/">reddit-localllama</a></small></p>
+<p><small>Sources: <a href="https://www.reddit.com/r/LocalLLaMA/comments/1yyoqvv/qwen435b_rx_580_vulkan_inference_engine_harness/">r/LocalLLaMA</a></small></p>
 </article>
-<article id="story-e25dd8f09bd2bf9f">
+<article id="story-e25dd8f09bd2bf9f" data-topic="AI" data-group="AI" data-social="reddit" data-origin="reddit"><div class="byline"><b>AI</b><a href="https://www.reddit.com/r/LocalLLaMA/comments/1yyoi3e/my_pr_just_got_merged_into_basalt_automatic_lora/">r/LocalLLaMA</a><span>Reddit discussion</span><span>1 min read</span></div>
 <h2><a href="../archive/848da188-83f6-4576-bda8-2d69f7781de9.html#story-e25dd8f09bd2bf9f">Automatic LoRA routing merged into Basalt for local AI agents</a></h2>
 <p>A contributor&#x27;s pull request adding server-side LoRA adapter routing to Basalt has been merged. The feature lets a client keep a single model alias while Basalt automatically selects among registered LoRA adapters per request, based on configurable rules or explicit markers like [PLAN] and [CODE]. The contributor was experimenting with Qwen4-35B-A3B locally through Basalt with 25 registered adapters, using Claude Code and Pi as coding agents.</p>
-<p><small>Sources: <a href="https://www.reddit.com/r/LocalLLaMA/comments/1yyoi3e/my_pr_just_got_merged_into_basalt_automatic_lora/">reddit-localllama</a></small></p>
+<p><small>Sources: <a href="https://www.reddit.com/r/LocalLLaMA/comments/1yyoi3e/my_pr_just_got_merged_into_basalt_automatic_lora/">r/LocalLLaMA</a></small></p>
 <h3>How does the routing actually work without a separate classifier model?</h3>
 <p>The router is deterministic: it matches configurable keywords, phrases, or explicit markers (which take priority over automatic matching) to adapter mappings defined by the user. Markers are removed before inference. The coding agent itself decides which specialist to invoke by inserting markers when delegating subtasks, so no additional classifier or routing model is needed. The implementation supports OpenAI Chat Completions, Responses, and Anthropic Messages APIs, and has been independently tested across 1,596 streaming requests on two revisions using a mock inference engine.</p>
-<p><small>Sources: <a href="https://www.reddit.com/r/LocalLLaMA/comments/1yyoi3e/my_pr_just_got_merged_into_basalt_automatic_lora/">reddit-localllama</a></small></p>
+<p><small>Sources: <a href="https://www.reddit.com/r/LocalLLaMA/comments/1yyoi3e/my_pr_just_got_merged_into_basalt_automatic_lora/">r/LocalLLaMA</a></small></p>
 </article>
-<article id="story-77cd0c25e358300b">
+<article id="story-77cd0c25e358300b" data-topic="AI" data-group="AI" data-social="reddit" data-origin="reddit"><div class="byline"><b>AI</b><a href="https://www.reddit.com/r/LocalLLaMA/comments/1yz8o0i/new_to_local_ai_tried_glimmer_15_vs_qwen_38_on_my/">r/LocalLLaMA</a><span>Reddit discussion</span><span>1 min read</span></div>
 <h2><a href="../archive/848da188-83f6-4576-bda8-2d69f7781de9.html#story-77cd0c25e358300b">Reddit user compares Glimmer 1.5 and Qwen 3.8 on AMD W7900</a></h2>
 <p>A Reddit user new to local AI ran 16 tasks—coding fixes, tool calls, and screenshots—comparing Glimmer 1.5 and Swift Qwen 3.8 on a Radeon PRO W7900 (48 GB) via LM Studio on Windows. Qwen was faster overall and got all coding tasks right but missed two dashboard clicks. Glimmer completed all 16 tasks on the first try and felt quicker once DFlash 2 was enabled. The two setups used different quants and backends.</p>
-<p><small>Sources: <a href="https://www.reddit.com/r/LocalLLaMA/comments/1yz8o0i/new_to_local_ai_tried_glimmer_15_vs_qwen_38_on_my/">reddit-localllama</a></small></p>
+<p><small>Sources: <a href="https://www.reddit.com/r/LocalLLaMA/comments/1yz8o0i/new_to_local_ai_tried_glimmer_15_vs_qwen_38_on_my/">r/LocalLLaMA</a></small></p>
 <h3>Why it matters</h3>
 <p>The user&#x27;s 512K-context experiment made prompt caching click for them: after a 41-minute first tool call, follow-up turns took 28 and 35 seconds by reusing over 99% of the already-processed prompt.</p>
-<p><small>Sources: <a href="https://www.reddit.com/r/LocalLLaMA/comments/1yz8o0i/new_to_local_ai_tried_glimmer_15_vs_qwen_38_on_my/">reddit-localllama</a></small></p>
+<p><small>Sources: <a href="https://www.reddit.com/r/LocalLLaMA/comments/1yz8o0i/new_to_local_ai_tried_glimmer_15_vs_qwen_38_on_my/">r/LocalLLaMA</a></small></p>
 <h3>What did the user learn about using very large contexts?</h3>
 <p>After feeding roughly 480K tokens and waiting 41 minutes for the first tool call, the user&#x27;s next two turns took only 28 and 35 seconds because the model reused over 99% of the already-processed prompt. It handled two tool calls and an image, getting all five details checked. The user was left wondering what people actually use huge contexts for day to day.</p>
-<p><small>Sources: <a href="https://www.reddit.com/r/LocalLLaMA/comments/1yz8o0i/new_to_local_ai_tried_glimmer_15_vs_qwen_38_on_my/">reddit-localllama</a></small></p>
+<p><small>Sources: <a href="https://www.reddit.com/r/LocalLLaMA/comments/1yz8o0i/new_to_local_ai_tried_glimmer_15_vs_qwen_38_on_my/">r/LocalLLaMA</a></small></p>
 </article>
-<article id="story-f1b6b283ab713705">
+<article id="story-f1b6b283ab713705" data-topic="AI" data-group="AI" data-social="reddit" data-origin="reddit"><div class="byline"><b>AI</b><a href="https://www.reddit.com/r/LocalLLaMA/comments/1yz1fgs/benchmarks_from_the_100b200b_range/">r/LocalLLaMA</a><span>Reddit discussion</span><span>1 min read</span></div>
 <h2><a href="../archive/848da188-83f6-4576-bda8-2d69f7781de9.html#story-f1b6b283ab713705">Benchmarks collected for 100B–200B models</a></h2>
 <p>Reddit user parepeg compiled benchmarks for five recent models in the 100B–200B parameter range: InfiX-V1 Preview (209.6B total / 14.4B active), NemoChonk Nano (95.2B / 6.7B), Qwen3.8-Flash-Next (125B / 6B), Agnes-3.1-Pro (~147B language), and Hy 4.1 Flash (220B total, ~12B active). Sources include vendor/HF cards, Artificial Analysis, and ISTA-DASLab.</p>
-<p><small>Sources: <a href="https://www.reddit.com/r/LocalLLaMA/comments/1yz1fgs/benchmarks_from_the_100b200b_range/">reddit-localllama</a></small></p>
+<p><small>Sources: <a href="https://www.reddit.com/r/LocalLLaMA/comments/1yz1fgs/benchmarks_from_the_100b200b_range/">r/LocalLLaMA</a></small></p>
 <h3>Why it matters</h3>
 <p>Benchmark version changes move scores substantially: AA&#x27;s v5.1.1 re-run puts NemoChonk at 34 overall versus 35.6 in v5.0.2, and its GDP.pdf v1.1 score is 45.6. ISTA&#x27;s agentic runs were single runs with ~1.1 pts variance on Terminal-Bench 2.1, so &quot;same protocol&quot; applies to benchmarks/harness, not sampling.</p>
-<p><small>Sources: <a href="https://www.reddit.com/r/LocalLLaMA/comments/1yz1fgs/benchmarks_from_the_100b200b_range/">reddit-localllama</a></small></p>
+<p><small>Sources: <a href="https://www.reddit.com/r/LocalLLaMA/comments/1yz1fgs/benchmarks_from_the_100b200b_range/">r/LocalLLaMA</a></small></p>
 </article>
-<article id="story-92d1c81e29daa9a4">
+<article id="story-92d1c81e29daa9a4" data-topic="AI" data-group="AI" data-social="reddit" data-origin="reddit"><div class="byline"><b>AI</b><a href="https://www.reddit.com/r/MachineLearning/comments/1yysm5t/using_ai_agents_for_research_still_feels_very/">r/MachineLearning</a><span>Reddit discussion</span><span>1 min read</span></div>
 <h2><a href="../archive/848da188-83f6-4576-bda8-2d69f7781de9.html#story-92d1c81e29daa9a4">AI agents still make rookie mistakes in hands-on ML research</a></h2>
 <p>A Reddit user training a GUI computer-use agent reports that AI coding assistants (Codex, Gemini, Claude) systematically make rookie research mistakes. Despite building a harness combining multiple models, the agents consistently focus on wrong optimizations, miss root causes, and make undisclosed decisions that waste significant compute resources.</p>
-<p><small>Sources: <a href="https://www.reddit.com/r/MachineLearning/comments/1yysm5t/using_ai_agents_for_research_still_feels_very/">reddit-machinelearning</a></small></p>
+<p><small>Sources: <a href="https://www.reddit.com/r/MachineLearning/comments/1yysm5t/using_ai_agents_for_research_still_feels_very/">r/MachineLearning</a></small></p>
 <h3>Why it matters</h3>
 <p>The agents&#x27; failure to analyze root causes—such as examining only the last action in a failed trajectory rather than the first error—means they miss the actual failure modes of models, producing misleading diagnostics.</p>
-<p><small>Sources: <a href="https://www.reddit.com/r/MachineLearning/comments/1yysm5t/using_ai_agents_for_research_still_feels_very/">reddit-machinelearning</a></small></p>
+<p><small>Sources: <a href="https://www.reddit.com/r/MachineLearning/comments/1yysm5t/using_ai_agents_for_research_still_feels_very/">r/MachineLearning</a></small></p>
 <h3>What does an undisclosed decision by an AI agent look like in practice?</h3>
 <p>In one example, the agents wrote a weak programmatic verifier that rejected 95% of LLM-generated training samples, despite being explicitly told to use the newly trained generator model. This wasted 8 hours across 4×H200 GPUs without the user ever asking for such filtering.</p>
-<p><small>Sources: <a href="https://www.reddit.com/r/MachineLearning/comments/1yysm5t/using_ai_agents_for_research_still_feels_very/">reddit-machinelearning</a></small></p>
+<p><small>Sources: <a href="https://www.reddit.com/r/MachineLearning/comments/1yysm5t/using_ai_agents_for_research_still_feels_very/">r/MachineLearning</a></small></p>
 </article>
-<article id="story-8958923808568835">
+<article id="story-8958923808568835" data-topic="Software &amp; Data" data-group="Software &amp; Data" data-social="" data-origin=""><div class="byline"><b>Software &amp; Data</b><a href="https://github.com/0x0funky/agent-sprite-forge">Github Trending</a><span>1 min read</span></div>
 <h2><a href="../archive/848da188-83f6-4576-bda8-2d69f7781de9.html#story-8958923808568835">Agent-Sprite-Forge Generates 2D Game Assets and Browser Games</a></h2>
 <p>Agent-Sprite-Forge is a set of agent skills that produces 2D game assets—pixel art characters, spritesheets, character animation, tilemaps, effects—and whole games playable in the browser. It works as an AI sprite generator for Claude Code, Codex, Grok and Antigravity, with export to Godot, Unity and Tiled.</p>
-<p><small>Sources: <a href="https://github.com/0x0funky/agent-sprite-forge">github-trending</a></small></p>
+<p><small>Sources: <a href="https://github.com/0x0funky/agent-sprite-forge">Github Trending</a></small></p>
 </article>
-<article id="story-5940284d4caea2b7">
+<article id="story-5940284d4caea2b7" data-topic="AI" data-group="AI" data-social="" data-origin=""><div class="byline"><b>AI</b><a href="https://huggingface.co/papers/2612.51060">Hugging Face Papers</a><span>1 min read</span></div>
 <h2><a href="../archive/848da188-83f6-4576-bda8-2d69f7781de9.html#story-5940284d4caea2b7">ARM-FAT proposes adaptive mixup defense for federated learning against adversarial attacks</a></h2>
 <p>Federated Learning (FL) enables distributed machine learning without centralized data pools, but its heterogeneous nature makes it vulnerable to adversarial attacks. ARM-FAT (Adaptive veRvertex Mixup Federated Adversarial Training) addresses this by integrating a clean data representation loss, a robustness representation loss, and an AVmixup loss term dynamically scaled by an adaptive coefficient based on cosine similarity.</p>
-<p><small>Sources: <a href="https://huggingface.co/papers/2612.51060">hugging-face-daily-papers</a></small></p>
+<p><small>Sources: <a href="https://huggingface.co/papers/2612.51060">Hugging Face Papers</a></small></p>
 <h3>Why it matters</h3>
 <p>Evaluated across MNIST, Fashion-MNIST, CIFAR-10, CIFAR-100, multiple architectures, FedAvg and FedProx aggregation, and both IID and non-IID settings, ARM-FAT systematically outperforms or remains competitive with existing defense baselines, presenting a scalable and robust defense framework for real-world FL reliability.</p>
-<p><small>Sources: <a href="https://huggingface.co/papers/2612.51060">hugging-face-daily-papers</a></small></p>
+<p><small>Sources: <a href="https://huggingface.co/papers/2612.51060">Hugging Face Papers</a></small></p>
 <h3>How does ARM-FAT&#x27;s adaptive mechanism work?</h3>
 <p>ARM-FAT builds on the AVmixup algorithm and combines three loss components: a clean data representation loss, a robustness representation loss, and an AVmixup loss term. The key innovation is that the AVmixup loss is dynamically scaled by an adaptive coefficient computed from cosine similarity, allowing the defense to adjust its mixing strategy based on the similarity between representations.</p>
-<p><small>Sources: <a href="https://huggingface.co/papers/2612.51060">hugging-face-daily-papers</a></small></p>
+<p><small>Sources: <a href="https://huggingface.co/papers/2612.51060">Hugging Face Papers</a></small></p>
 </article>
-<article id="story-ba69f80f1040c748">
+<article id="story-ba69f80f1040c748" data-topic="AI" data-group="AI" data-social="reddit" data-origin="reddit"><div class="byline"><b>AI</b><a href="https://www.reddit.com/r/LocalLLaMA/comments/1yz82oq/whats_your_local_agent_stack_for_generalpurpose/">r/LocalLLaMA</a><span>Reddit discussion</span><span>1 min read</span></div>
 <h2><a href="../archive/848da188-83f6-4576-bda8-2d69f7781de9.html#story-ba69f80f1040c748">Reddit User Shares Local Agent Stack After Trying Multiple Setups</a></h2>
 <p>A Reddit user (chibop1) in r/localllama shared their current local agent stack for general-purpose use, after trying setups including OpenClaw, Hermes, and heavily modified pi.dev. Their current stack uses Hermes as harness, Qwen4-35B as model, oMLX + Splash as LLM engine, Parakeet for ASR, and Pocket TTS for voice cloning, running on an M3 Max 64GB machine.</p>
-<p><small>Sources: <a href="https://www.reddit.com/r/LocalLLaMA/comments/1yz82oq/whats_your_local_agent_stack_for_generalpurpose/">reddit-localllama</a></small></p>
+<p><small>Sources: <a href="https://www.reddit.com/r/LocalLLaMA/comments/1yz82oq/whats_your_local_agent_stack_for_generalpurpose/">r/LocalLLaMA</a></small></p>
 <h3>Why did the user settle on this stack over others?</h3>
 <p>The user stated that none of the setups they tried—including OpenClaw, Hermes, and heavily modified pi.dev—worked well enough fully locally due to speed and quality issues. Their current stack is listed but no further detail on specific trade-offs or why it was preferred was provided.</p>
-<p><small>Sources: <a href="https://www.reddit.com/r/LocalLLaMA/comments/1yz82oq/whats_your_local_agent_stack_for_generalpurpose/">reddit-localllama</a></small></p>
+<p><small>Sources: <a href="https://www.reddit.com/r/LocalLLaMA/comments/1yz82oq/whats_your_local_agent_stack_for_generalpurpose/">r/LocalLLaMA</a></small></p>
 </article>
-<article id="story-8bac66c359f9fcea">
+<article id="story-8bac66c359f9fcea" data-topic="Software &amp; Data" data-group="Software &amp; Data" data-social="reddit" data-origin="reddit"><div class="byline"><b>Software &amp; Data</b><a href="https://www.reddit.com/r/LocalLLaMA/comments/1yyzspv/getting_tired_of_custom_runtimefork_for_every/">r/LocalLLaMA</a><span>Reddit discussion</span><span>1 min read</span></div>
 <h2><a href="../archive/848da188-83f6-4576-bda8-2d69f7781de9.html#story-8bac66c359f9fcea">Reddit user complains about proliferation of custom runtimes for local models</a></h2>
 <p>A Reddit user (srigi) on r/LocalLLaMA expressed frustration over the growing number of custom runtimes and forks needed to run individual models. They cited examples including Nemotron-Dory2, Perplexity-Decider-MacAQ, and ternary-bonsai, each requiring separate forks. The user reported having three separate llama.cpp forks and two Basalt installations on disk, calling the situation &quot;worse than Linux distros&quot; and urging the community to push support into core runtimes.</p>
-<p><small>Sources: <a href="https://www.reddit.com/r/LocalLLaMA/comments/1yyzspv/getting_tired_of_custom_runtimefork_for_every/">reddit-localllama</a></small></p>
+<p><small>Sources: <a href="https://www.reddit.com/r/LocalLLaMA/comments/1yyzspv/getting_tired_of_custom_runtimefork_for_every/">r/LocalLLaMA</a></small></p>
 </article>
-<article id="story-fd7c42718aa0939d">
+<article id="story-fd7c42718aa0939d" data-topic="Software &amp; Data" data-group="Software &amp; Data" data-social="reddit" data-origin="reddit"><div class="byline"><b>Software &amp; Data</b><a href="https://www.reddit.com/r/LocalLLaMA/comments/1yz8trj/basalt_new_stq_packs_with_stqdrafter_take_11g/">r/LocalLLaMA</a><span>Reddit discussion</span><span>1 min read</span></div>
 <h2><a href="../archive/848da188-83f6-4576-bda8-2d69f7781de9.html#story-fd7c42718aa0939d">Basalt STQ packs with STQDrafter save 1.1 GB VRAM</a></h2>
 <p>A Reddit user (Razathorn) discovered that new STQ packs for Basalt, generated with STQDrafter, use 1.1 GB less VRAM than the standard packs while maintaining the same quant weights. The packs require a mainline-built Basalt (no release yet includes support), and the author built from source to test them.</p>
-<p><small>Sources: <a href="https://www.reddit.com/r/LocalLLaMA/comments/1yz8trj/basalt_new_stq_packs_with_stqdrafter_take_11g/">reddit-localllama</a></small></p>
+<p><small>Sources: <a href="https://www.reddit.com/r/LocalLLaMA/comments/1yz8trj/basalt_new_stq_packs_with_stqdrafter_take_11g/">r/LocalLLaMA</a></small></p>
 <h3>Where can the new STQ packs be downloaded?</h3>
 <p>The packs are available on Hugging Face at the link provided by the author: https://huggingface.co/florian862-art/Muse-Glimmer-1.5-30B-STQ-Basalt.</p>
-<p><small>Sources: <a href="https://www.reddit.com/r/LocalLLaMA/comments/1yz8trj/basalt_new_stq_packs_with_stqdrafter_take_11g/">reddit-localllama</a></small></p>
+<p><small>Sources: <a href="https://www.reddit.com/r/LocalLLaMA/comments/1yz8trj/basalt_new_stq_packs_with_stqdrafter_take_11g/">r/LocalLLaMA</a></small></p>
 </article>
-<article id="story-8ce0f01dd71f9c5f">
+<article id="story-8ce0f01dd71f9c5f" data-topic="AI" data-group="AI" data-social="reddit" data-origin="reddit"><div class="byline"><b>AI</b><a href="https://www.reddit.com/r/LocalLLaMA/comments/1yyvwyv/local_models_that_actually_adhere_to_operator/">r/LocalLLaMA</a><span>Reddit discussion</span><span>1 min read</span></div>
 <h2><a href="../archive/848da188-83f6-4576-bda8-2d69f7781de9.html#story-8ce0f01dd71f9c5f">Reddit user reports local models lag frontier models on rule adherence</a></h2>
 <p>A Reddit user (milpster) reports that local and open-weight models—including DeepSeek 1214, QFN local quants, Q4 35B, and GLM 5.3/5.4—consistently ignore operator-set rules over the course of sessions, even when rules are reinserted after every compaction. Frontier models like Hydrogen, GPT Sol, and Astra, by contrast, enforce rules so strictly that the user cannot make a runtime exception without editing the main rules source.</p>
-<p><small>Sources: <a href="https://www.reddit.com/r/LocalLLaMA/comments/1yyvwyv/local_models_that_actually_adhere_to_operator/">reddit-localllama</a></small></p>
+<p><small>Sources: <a href="https://www.reddit.com/r/LocalLLaMA/comments/1yyvwyv/local_models_that_actually_adhere_to_operator/">r/LocalLLaMA</a></small></p>
 <h3>What kind of rules are involved?</h3>
 <p>The user&#x27;s project gives agents roughly 70 basic rules covering things like which port to use for each server type, testing regimes, and what to do or avoid. One rule requires models to reference the rule number when making a decision based on it. The user wants model-level improvements—not custom harnesses—to get smaller models to follow these rules as strictly as frontier models do.</p>
-<p><small>Sources: <a href="https://www.reddit.com/r/LocalLLaMA/comments/1yyvwyv/local_models_that_actually_adhere_to_operator/">reddit-localllama</a></small></p>
+<p><small>Sources: <a href="https://www.reddit.com/r/LocalLLaMA/comments/1yyvwyv/local_models_that_actually_adhere_to_operator/">r/LocalLLaMA</a></small></p>
 </article>
-<article id="story-a6f614f0f75ddc33">
+<article id="story-a6f614f0f75ddc33" data-topic="AI" data-group="AI" data-social="reddit" data-origin="reddit"><div class="byline"><b>AI</b><a href="https://www.reddit.com/r/LocalLLaMA/comments/1yyqfsk/ai_benchmarks_are_complete_bs_built_to_prop_up/">r/LocalLLaMA</a><span>Reddit discussion</span><span>1 min read</span></div>
 <h2><a href="../archive/848da188-83f6-4576-bda8-2d69f7781de9.html#story-a6f614f0f75ddc33">Reddit user calls AI benchmarks &quot;marketing theater&quot; favoring big labs</a></h2>
 <p>A Reddit user on r/LocalLlama argued that AI benchmarks are &quot;complete BS&quot; designed to prop up OpenAI, Gemini, and Claude while drowning out open-weight competitors like Meta. The post claims leaderboards are &quot;pure marketing theater&quot; meant to protect massive valuations and paid API subscriptions, detached from how models actually behave in daily use.</p>
-<p><small>Sources: <a href="https://www.reddit.com/r/LocalLLaMA/comments/1yyqfsk/ai_benchmarks_are_complete_bs_built_to_prop_up/">reddit-localllama</a></small></p>
+<p><small>Sources: <a href="https://www.reddit.com/r/LocalLLaMA/comments/1yyqfsk/ai_benchmarks_are_complete_bs_built_to_prop_up/">r/LocalLLaMA</a></small></p>
 <h3>Why it matters</h3>
 <p>The poster argues that for high-volume users, cost and workflow built around local weights matter far more than chasing marginal benchmark gains, and that models trained on the same pool of knowledge are practically indistinguishable at small percentage differences.</p>
-<p><small>Sources: <a href="https://www.reddit.com/r/LocalLLaMA/comments/1yyqfsk/ai_benchmarks_are_complete_bs_built_to_prop_up/">reddit-localllama</a></small></p>
+<p><small>Sources: <a href="https://www.reddit.com/r/LocalLLaMA/comments/1yyqfsk/ai_benchmarks_are_complete_bs_built_to_prop_up/">r/LocalLLaMA</a></small></p>
 </article>
-<article id="story-22bbced5e3030760">
+<article id="story-22bbced5e3030760" data-topic="AI" data-group="AI" data-social="reddit" data-origin="reddit"><div class="byline"><b>AI</b><a href="https://www.reddit.com/r/LocalLLaMA/comments/1yyv0fm/local_rag_in_a_single_file_with_local_models/">r/LocalLLaMA</a><span>Reddit discussion</span><span>1 min read</span></div>
 <h2><a href="../archive/848da188-83f6-4576-bda8-2d69f7781de9.html#story-22bbced5e3030760">Tomefile packs local RAG into a single file</a></h2>
 <p>A Reddit user (emanuilov) built Tomefile, a library that takes a folder of documents and bundles chunks, embeddings, and metadata into a single .tome file. The file can be queried locally with a local model—nothing is sent to a server—and can be copied to another machine and used as-is. The project is early-stage, and the author is seeking feedback on the format.</p>
-<p><small>Sources: <a href="https://www.reddit.com/r/LocalLLaMA/comments/1yyv0fm/local_rag_in_a_single_file_with_local_models/">reddit-localllama</a></small></p>
+<p><small>Sources: <a href="https://www.reddit.com/r/LocalLLaMA/comments/1yyv0fm/local_rag_in_a_single_file_with_local_models/">r/LocalLLaMA</a></small></p>
 </article>
-<article id="story-4181d564365d2a97">
+<article id="story-4181d564365d2a97" data-topic="AI" data-group="AI" data-social="reddit" data-origin="reddit"><div class="byline"><b>AI</b><a href="https://www.reddit.com/r/LocalLLaMA/comments/1yyqusz/agnes31pro_exl3_348_bpw_for_basalt_00_gib_ssd/">r/LocalLLaMA</a><span>Reddit discussion</span><span>1 min read</span></div>
 <h2><a href="../archive/848da188-83f6-4576-bda8-2d69f7781de9.html#story-4181d564365d2a97">Agnes-3.1-Pro EXL3 quantized model runs on a single RTX 4090 with no SSD spill</a></h2>
 <p>A user on r/LocalLLaMA shared Agnes-3.1-Pro EXL3 (3.48 bpw), a quantized model for the Basalt format that runs on a single RTX 4090 with 64 GB RAM, achieving 127–239 tok/s lossless with 0.0 GiB SSD spill. The model has been uploaded to Hugging Face.</p>
-<p><small>Sources: <a href="https://www.reddit.com/r/LocalLLaMA/comments/1yyqusz/agnes31pro_exl3_348_bpw_for_basalt_00_gib_ssd/">reddit-localllama</a></small></p>
+<p><small>Sources: <a href="https://www.reddit.com/r/LocalLLaMA/comments/1yyqusz/agnes31pro_exl3_348_bpw_for_basalt_00_gib_ssd/">r/LocalLLaMA</a></small></p>
 </article>
-<article id="story-9cf894a0068ce70d">
+<article id="story-9cf894a0068ce70d" data-topic="AI" data-group="AI" data-social="reddit" data-origin="reddit"><div class="byline"><b>AI</b><a href="https://www.reddit.com/r/LocalLLaMA/comments/1yyjrdu/muse_glimmer_15_drafter_fine_tune_for_hermes_agent/">r/LocalLLaMA</a><span>Reddit discussion</span><span>1 min read</span></div>
 <h2><a href="../archive/848da188-83f6-4576-bda8-2d69f7781de9.html#story-9cf894a0068ce70d">Fine-tuned Muse Glimmer 1.5 drafter improves Hermes agent throughput</a></h2>
 <p>A Reddit user fine-tuned Muse Glimmer 1.5&#x27;s draft model for better speculative decoding within the Hermes agent. On real agent tasks, acceptance rose from 24.0% to 26.9%, mean accepted length from 4.60 to 5.04, and decode speed from 95.7 to 103.7 tok/s (+8%). General-prompt performance was unchanged. Training used ~2M tokens on a single RTX 3090.</p>
-<p><small>Sources: <a href="https://www.reddit.com/r/LocalLLaMA/comments/1yyjrdu/muse_glimmer_15_drafter_fine_tune_for_hermes_agent/">reddit-localllama</a></small></p>
+<p><small>Sources: <a href="https://www.reddit.com/r/LocalLLaMA/comments/1yyjrdu/muse_glimmer_15_drafter_fine_tune_for_hermes_agent/">r/LocalLLaMA</a></small></p>
 <h3>Why it matters</h3>
 <p>The fine-tune yields a 2–10% Hermes TPS boost depending on the task, with no change on non-Hermes TPS. A general-prompt guard of 35 non-Hermes prompts showed no loss (3.35 → 3.36).</p>
-<p><small>Sources: <a href="https://www.reddit.com/r/LocalLLaMA/comments/1yyjrdu/muse_glimmer_15_drafter_fine_tune_for_hermes_agent/">reddit-localllama</a></small></p>
+<p><small>Sources: <a href="https://www.reddit.com/r/LocalLLaMA/comments/1yyjrdu/muse_glimmer_15_drafter_fine_tune_for_hermes_agent/">r/LocalLLaMA</a></small></p>
 <h3>How was the model trained and how is it distributed?</h3>
 <p>The model was trained on approximately 2 million tokens using a single RTX 3090. Weights are available as a Q8_0 GGUF file (2.96 GB) on Hugging Face.</p>
-<p><small>Sources: <a href="https://www.reddit.com/r/LocalLLaMA/comments/1yyjrdu/muse_glimmer_15_drafter_fine_tune_for_hermes_agent/">reddit-localllama</a></small></p>
+<p><small>Sources: <a href="https://www.reddit.com/r/LocalLLaMA/comments/1yyjrdu/muse_glimmer_15_drafter_fine_tune_for_hermes_agent/">r/LocalLLaMA</a></small></p>
 </article>
-<article id="story-c2590f77839babfe">
+<article id="story-c2590f77839babfe" data-topic="AI" data-group="AI" data-social="reddit" data-origin="reddit"><div class="byline"><b>AI</b><a href="https://www.reddit.com/r/MachineLearning/comments/1yz02na/why_so_much_hype_about_diffusion_lms_i_dont_get/">r/MachineLearning</a><span>Reddit discussion</span><span>1 min read</span></div>
 <h2><a href="../archive/848da188-83f6-4576-bda8-2d69f7781de9.html#story-c2590f77839babfe">Reddit user questions the hype around diffusion language models</a></h2>
 <p>A Reddit user (Aaron_Rock) in r/machinelearning questioned why diffusion language models receive so much hype, arguing they are faster than autoregressive models but significantly worse at intelligence, and that the approach involves too many hacks—including converting AR models, random looping, and a lack of mechanistic transparency—to be a viable path to intelligent models.</p>
-<p><small>Sources: <a href="https://www.reddit.com/r/MachineLearning/comments/1yz02na/why_so_much_hype_about_diffusion_lms_i_dont_get/">reddit-machinelearning</a></small></p>
+<p><small>Sources: <a href="https://www.reddit.com/r/MachineLearning/comments/1yz02na/why_so_much_hype_about_diffusion_lms_i_dont_get/">r/MachineLearning</a></small></p>
 <h3>What specific issues does the user raise about diffusion LMs?</h3>
 <p>Aaron_Rock cites several problems: diffusion LMs are significantly worse at intelligence than AR models, the field relies on hacks such as converting existing AR models and random looping, and there is a lack of transparency and mechanistic understanding of how these models work. The user concludes they don&#x27;t see diffusion LMs as a meaningful means of achieving an intelligent model.</p>
-<p><small>Sources: <a href="https://www.reddit.com/r/MachineLearning/comments/1yz02na/why_so_much_hype_about_diffusion_lms_i_dont_get/">reddit-machinelearning</a></small></p>
+<p><small>Sources: <a href="https://www.reddit.com/r/MachineLearning/comments/1yz02na/why_so_much_hype_about_diffusion_lms_i_dont_get/">r/MachineLearning</a></small></p>
 </article>
-<article id="story-e73b2b3ac02c38d0">
+<article id="story-e73b2b3ac02c38d0" data-topic="New Zealand" data-group="New Zealand" data-social="" data-origin=""><div class="byline"><b>New Zealand</b><a href="https://www.rnz.co.nz/news/crime-and-justice/3397172/overpaid-fines-in-the-millions-of-dollars">RNZ</a><span>1 min read</span></div>
 <h2><a href="../archive/848da188-83f6-4576-bda8-2d69f7781de9.html#story-e73b2b3ac02c38d0">Overpaid fines refunded by Ministry of Justice</a></h2>
 <p>Millions of dollars in overpaid fines are being collected and refunded every year by the Ministry of Justice.</p>
-<p><small>Sources: <a href="https://www.rnz.co.nz/news/crime-and-justice/3397172/overpaid-fines-in-the-millions-of-dollars">rnz-new-zealand-headlines</a></small></p>
+<p><small>Sources: <a href="https://www.rnz.co.nz/news/crime-and-justice/3397172/overpaid-fines-in-the-millions-of-dollars">RNZ</a></small></p>
 </article>
-<article id="story-37bef7a960acb82a">
+<article id="story-37bef7a960acb82a" data-topic="New Zealand" data-group="New Zealand" data-social="" data-origin=""><div class="byline"><b>New Zealand</b><a href="https://www.rnz.co.nz/news/regional/3401686/a-really-good-day-as-west-melton-residents-return-home">RNZ</a><span>1 min read</span></div>
 <h2><a href="../archive/848da188-83f6-4576-bda8-2d69f7781de9.html#story-37bef7a960acb82a">West Melton evacuees return home after 10 days of firefighting</a></h2>
 <p>Residents of West Melton, New Zealand, are returning home after 10 days of firefighting, with overnight rain bringing some relief to crews. The community is being urged to support those who lost houses in the fire, though fire restrictions remain in place.</p>
-<p><small>Sources: <a href="https://www.rnz.co.nz/news/regional/3401686/a-really-good-day-as-west-melton-residents-return-home">rnz-new-zealand-headlines</a>, <a href="https://www.rnz.co.nz/news/regional/3402782/rain-brings-relief-for-west-melton-after-10-days-of-firefighting">rnz-new-zealand-headlines</a></small></p>
+<p><small>Sources: <a href="https://www.rnz.co.nz/news/regional/3401686/a-really-good-day-as-west-melton-residents-return-home">RNZ</a>, <a href="https://www.rnz.co.nz/news/regional/3402782/rain-brings-relief-for-west-melton-after-10-days-of-firefighting">RNZ</a></small></p>
 </article>
-<article id="story-8cca5891b7b71785">
+<article id="story-8cca5891b7b71785" data-topic="Software &amp; Data" data-group="Software &amp; Data" data-social="reddit" data-origin="reddit"><div class="byline"><b>Software &amp; Data</b><a href="https://www.reddit.com/r/LocalLLaMA/comments/1yynrxt/best_coding_harness_thats_actually_private/">r/LocalLLaMA</a><span>Reddit discussion</span><span>1 min read</span></div>
 <h2><a href="../archive/848da188-83f6-4576-bda8-2d69f7781de9.html#story-8cca5891b7b71785">Reddit user seeks private open-source coding harness</a></h2>
 <p>A Reddit user (u/blue2020xx) on r/LocalLLaMA is asking for recommendations for the best open-source coding harness that is genuinely private, noting that &quot;everything seems to be compromised or has crazy telemetry.&quot;</p>
-<p><small>Sources: <a href="https://www.reddit.com/r/LocalLLaMA/comments/1yynrxt/best_coding_harness_thats_actually_private/">reddit-localllama</a></small></p>
+<p><small>Sources: <a href="https://www.reddit.com/r/LocalLLaMA/comments/1yynrxt/best_coding_harness_thats_actually_private/">r/LocalLLaMA</a></small></p>
 </article>
-<article id="story-4c49912618ca2b78">
+<article id="story-4c49912618ca2b78" data-topic="AI" data-group="AI" data-social="reddit" data-origin="reddit"><div class="byline"><b>AI</b><a href="https://www.reddit.com/r/LocalLLaMA/comments/1yyjrqp/how_one_would_go_for_finetuning_gemma4_31b_for/">r/LocalLLaMA</a><span>Reddit discussion</span><span>1 min read</span></div>
 <h2><a href="../archive/848da188-83f6-4576-bda8-2d69f7781de9.html#story-4c49912618ca2b78">Reddit user asks how to fine-tune Gemma 4 31B for Japanese translation</a></h2>
 <p>A Reddit user on r/LocalLLaMA (u/RadianceTower) asked how to fine-tune Gemma 4 31B for Japanese translation. They described it as among the best—and only—open-weight models for properly translating Japanese, though still rough around the edges. They found a fine-tuned variant on Hugging Face (llmfan46/gemma-4-31B-it-uncensored-heretic-Japanese-to-English-Translator-GGUF) but noted it lacks thinking support and still has rough edges.</p>
-<p><small>Sources: <a href="https://www.reddit.com/r/LocalLLaMA/comments/1yyjrqp/how_one_would_go_for_finetuning_gemma4_31b_for/">reddit-localllama</a></small></p>
+<p><small>Sources: <a href="https://www.reddit.com/r/LocalLLaMA/comments/1yyjrqp/how_one_would_go_for_finetuning_gemma4_31b_for/">r/LocalLLaMA</a></small></p>
 </article>
-<article id="story-fc4cbdd49b22626b">
+<article id="story-fc4cbdd49b22626b" data-topic="AI" data-group="AI" data-social="reddit" data-origin="reddit"><div class="byline"><b>AI</b><a href="https://www.reddit.com/r/LocalLLaMA/comments/1yz1p5d/are_local_models_there_yet_for_a_personal/">r/LocalLLaMA</a><span>Reddit discussion</span><span>1 min read</span></div>
 <h2><a href="../archive/848da188-83f6-4576-bda8-2d69f7781de9.html#story-fc4cbdd49b22626b">Reddit user asks whether local models are ready as personal always-on assistants</a></h2>
 <p>A Reddit user on r/localllama asked whether local models like Qwen4-35B-A3B and Muse-Glimmer-1.5-30B are capable enough to serve as personal, always-on general assistants. The user described use cases including trip planning, deal-finding, email and news monitoring with proactive outreach, financial and health optimization, smart home integration, and life goal support.</p>
-<p><small>Sources: <a href="https://www.reddit.com/r/LocalLLaMA/comments/1yz1p5d/are_local_models_there_yet_for_a_personal/">reddit-localllama</a></small></p>
+<p><small>Sources: <a href="https://www.reddit.com/r/LocalLLaMA/comments/1yz1p5d/are_local_models_there_yet_for_a_personal/">r/LocalLLaMA</a></small></p>
 <h3>Why it matters</h3>
 <p>The poster noted that most people will likely trade even more privacy to big tech for convenience and life optimization, and asked whether anyone has used local models or open-source fully private harnesses for such purposes.</p>
-<p><small>Sources: <a href="https://www.reddit.com/r/LocalLLaMA/comments/1yz1p5d/are_local_models_there_yet_for_a_personal/">reddit-localllama</a></small></p>
+<p><small>Sources: <a href="https://www.reddit.com/r/LocalLLaMA/comments/1yz1p5d/are_local_models_there_yet_for_a_personal/">r/LocalLLaMA</a></small></p>
 <h3>What specific use cases did the user have in mind?</h3>
 <p>The user envisioned an assistant that could help plan trips, discuss options, find deals, assist with bookings, monitor email and news proactively, brainstorm financial or health optimizations, integrate with smart homes, and support personal life goals—essentially handling any personal task, with better results as more context is provided.</p>
-<p><small>Sources: <a href="https://www.reddit.com/r/LocalLLaMA/comments/1yz1p5d/are_local_models_there_yet_for_a_personal/">reddit-localllama</a></small></p>
+<p><small>Sources: <a href="https://www.reddit.com/r/LocalLLaMA/comments/1yz1p5d/are_local_models_there_yet_for_a_personal/">r/LocalLLaMA</a></small></p>
 </article>
-<article id="story-475aa6e1fbf4a72e">
+<article id="story-475aa6e1fbf4a72e" data-topic="Software &amp; Data" data-group="Software &amp; Data" data-social="reddit" data-origin="reddit"><div class="byline"><b>Software &amp; Data</b><a href="https://www.reddit.com/r/LocalLLaMA/comments/1yym7jx/qol_usecases_for_local_models/">r/LocalLLaMA</a><span>Reddit discussion</span><span>1 min read</span></div>
 <h2><a href="../archive/848da188-83f6-4576-bda8-2d69f7781de9.html#story-475aa6e1fbf4a72e">Reddit user shares quality-of-life uses for local LLMs beyond coding</a></h2>
 <p>A Reddit user (winky9827) who has run local AI models for 6–8 months shared quality-of-life use cases beyond typical development work, including custom browser extensions, file-manager addons, system tray apps for managing tools, and setting up paperless-ngx with an automatic scanner ingestion pipeline featuring AI-powered summary and tagging. They asked the community what others use local LLMs for outside standard dev and generative AI tasks.</p>
-<p><small>Sources: <a href="https://www.reddit.com/r/LocalLLaMA/comments/1yym7jx/qol_usecases_for_local_models/">reddit-localllama</a></small></p>
+<p><small>Sources: <a href="https://www.reddit.com/r/LocalLLaMA/comments/1yym7jx/qol_usecases_for_local_models/">r/LocalLLaMA</a></small></p>
 </article>
-<article id="story-7a9a8c81f6f4af21">
+<article id="story-7a9a8c81f6f4af21" data-topic="Software &amp; Data" data-group="Software &amp; Data" data-social="reddit" data-origin="reddit"><div class="byline"><b>Software &amp; Data</b><a href="https://www.reddit.com/r/LocalLLaMA/comments/1yyjrhc/qwen38_flash_next_istadaslab_iq3_s_vs_udiq3_xxs/">r/LocalLLaMA</a><span>Reddit discussion</span><span>1 min read</span></div>
 <h2><a href="../archive/848da188-83f6-4576-bda8-2d69f7781de9.html#story-7a9a8c81f6f4af21">Reddit User Questions Why Strata Recommends ISTA-DASLab Over UD-IQ3_XXS for Qwen3.8 Flash Next</a></h2>
 <p>A Reddit user (RadianceTower) in r/localllama asked why the Strata platform recommends the ISTA-DASLab IQ3_S quantization over UD-IQ3_XXS for Qwen3.8 Flash Next, given that both have nearly identical file sizes and comparable speed. The user noted Strata&#x27;s track record of trading quality for speed and questioned whether the recommendation is justified.</p>
-<p><small>Sources: <a href="https://www.reddit.com/r/LocalLLaMA/comments/1yyjrhc/qwen38_flash_next_istadaslab_iq3_s_vs_udiq3_xxs/">reddit-localllama</a></small></p>
+<p><small>Sources: <a href="https://www.reddit.com/r/LocalLLaMA/comments/1yyjrhc/qwen38_flash_next_istadaslab_iq3_s_vs_udiq3_xxs/">r/LocalLLaMA</a></small></p>
 </article>
-<article id="story-c2c18ce86f2ba8a2">
+<article id="story-c2c18ce86f2ba8a2" data-topic="Software &amp; Data" data-group="Software &amp; Data" data-social="reddit" data-origin="reddit"><div class="byline"><b>Software &amp; Data</b><a href="https://www.reddit.com/r/LocalLLaMA/comments/1yykri6/the_qwen_looping_thing/">r/LocalLLaMA</a><span>Reddit discussion</span><span>1 min read</span></div>
 <h2><a href="../archive/848da188-83f6-4576-bda8-2d69f7781de9.html#story-c2c18ce86f2ba8a2">Reddit user shares workaround for Qwen looping</a></h2>
 <p>A Reddit user on r/LocalLLaMA reported encountering a looping issue with Qwen4 (Unsloth version, q4 with full precision engram) and shared a workaround: stream the model&#x27;s reasoning output, watch for exactly repeated phrases using regex, interrupt the model when a loop is detected, and send a corrective message. The user said models always recovered after such interventions.</p>
-<p><small>Sources: <a href="https://www.reddit.com/r/LocalLLaMA/comments/1yykri6/the_qwen_looping_thing/">reddit-localllama</a></small></p>
+<p><small>Sources: <a href="https://www.reddit.com/r/LocalLLaMA/comments/1yykri6/the_qwen_looping_thing/">r/LocalLLaMA</a></small></p>
 <h3>What message should you send to break the loop?</h3>
 <p>The user suggested sending a message explaining the loop to the model. A commenter noted that a SOTA model could generate the intervention message for you—something like &quot;emit your final tool call now&quot;—and that SOTA models have likely been trained on such patterns. The technique works best with your own harness; the user was unsure how to apply it with other harnesses.</p>
-<p><small>Sources: <a href="https://www.reddit.com/r/LocalLLaMA/comments/1yykri6/the_qwen_looping_thing/">reddit-localllama</a></small></p>
+<p><small>Sources: <a href="https://www.reddit.com/r/LocalLLaMA/comments/1yykri6/the_qwen_looping_thing/">r/LocalLLaMA</a></small></p>
 </article>
-<article id="story-942ec05c982ad9af">
+<article id="story-942ec05c982ad9af" data-topic="AI" data-group="AI" data-social="reddit" data-origin="reddit"><div class="byline"><b>AI</b><a href="https://www.reddit.com/r/MachineLearning/comments/1yz4mu3/best_practices_in_using_ai_for_research_d/">r/MachineLearning</a><span>Reddit discussion</span><span>1 min read</span></div>
 <h2><a href="../archive/848da188-83f6-4576-bda8-2d69f7781de9.html#story-942ec05c982ad9af">CS Masters Student Shares AI Research Workflow and Seeks Advice</a></h2>
 <p>A masters student in CS doing ML research, posting as CalderJohnson on r/machinelearning, described their workflow for integrating AI tools (ChatGPT/Codex) into the research process. They use AI for literature gathering, experiment implementation via coding agents, iteration on results, and drafting technical writing sections, while maintaining personal oversight. They asked experienced researchers where AI integration is most useful and where it should be avoided.</p>
-<p><small>Sources: <a href="https://www.reddit.com/r/MachineLearning/comments/1yz4mu3/best_practices_in_using_ai_for_research_d/">reddit-machinelearning</a></small></p>
+<p><small>Sources: <a href="https://www.reddit.com/r/MachineLearning/comments/1yz4mu3/best_practices_in_using_ai_for_research_d/">r/MachineLearning</a></small></p>
 <h3>How does the student balance AI acceleration with maintaining researcher growth?</h3>
 <p>The student produces one coherent change at a time to keep oversight of the codebase, forms their own opinion on results before consulting AI for a second interpretation, and writes papers themselves—using AI only for dense technical drafts they then proofread. They aim to preserve their own voice in writing and avoid becoming overly reliant on the tool.</p>
-<p><small>Sources: <a href="https://www.reddit.com/r/MachineLearning/comments/1yz4mu3/best_practices_in_using_ai_for_research_d/">reddit-machinelearning</a></small></p>
+<p><small>Sources: <a href="https://www.reddit.com/r/MachineLearning/comments/1yz4mu3/best_practices_in_using_ai_for_research_d/">r/MachineLearning</a></small></p>
 </article>
 </main>
-</body>
-</html>
+</div>
+<a class="jump js" href="#browse" hidden>Sections ↑</a>
+<footer>Daily News · 62 stories · Auckland time <a href="#top">Back to top ↑</a></footer>
+<script>(() => {
+  const $ = selector => document.querySelector(selector);
+  const main = $('main'), search = $('#search'), compact = $('#compact');
+  const stories = [...document.querySelectorAll('article')];
+  const tabs = [...document.querySelectorAll('nav button')];
+  const groups = [...document.querySelectorAll('#topics button')];
+  const labels = ['all', 'reddit', 'x', 'saved'];
+  let view = 'all';
+  const pressed = (button, state) => button.setAttribute('aria-pressed', String(state));
+  const active = button => button.getAttribute('aria-pressed') === 'true';
+  const searchable = new Map(stories.map(story => [story, story.textContent.toLowerCase()]));
+  const memory = new Map();
+  function read(key) {
+    if (memory.has(key)) return memory.get(key);
+    try { return localStorage.getItem(key); } catch { return memory.get(key); }
+  }
+  function store(key, value) {
+    memory.set(key, value);
+    try { localStorage.setItem(key, value); } catch { /* Keep session controls usable in private browsing. */ }
+  }
+  function icon(path) {
+    return '<svg viewBox="0 0 24 24" width="19" height="19" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"><path d="' + path + '"/></svg>';
+  }
+  const theme = $('#theme');
+  theme.innerHTML = icon('M21 13A9 9 0 0 1 11 3a9 9 0 1 0 10 10Z');
+  function applyTheme(dark) {
+    pressed(theme, dark);
+    document.documentElement.dataset.theme = dark ? 'dark' : 'light';
+  }
+  applyTheme(read('news.theme') ? read('news.theme') === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches);
+  theme.onclick = () => {
+    applyTheme(!active(theme));
+    store('news.theme', document.documentElement.dataset.theme);
+  };
+  const archive = $('#archive');
+  if (archive) {
+    document.addEventListener('click', event => { if (!archive.contains(event.target)) archive.open = false; });
+    archive.onkeydown = e => { if (e.key === 'Escape') { archive.open = false; archive.querySelector('summary').focus(); } };
+  }
+
+  function expand(story, open) {
+    story.classList.toggle('open', open);
+    const more = story.querySelector('.more');
+    more.setAttribute('aria-expanded', String(open));
+    more.textContent = open ? 'Show less ↑' : 'Read more ↓';
+  }
+  for (const story of stories) {
+    const title = story.querySelector('h2 a');
+    const save = document.createElement('button');
+    save.className = 'save';
+    save.innerHTML = icon('M6 3h12v18l-6-4-6 4Z');
+    save.setAttribute('aria-label', 'Save ' + title.textContent);
+    const key = 'news.saved.' + story.id;
+    pressed(save, read(key) === 'yes');
+    save.onclick = () => {
+      pressed(save, !active(save));
+      store(key, active(save) ? 'yes' : 'no');
+      filter();
+    };
+    story.querySelector('.byline').append(save);
+    const more = document.createElement('button');
+    more.className = 'more';
+    more.onclick = () => {
+      expand(story, !story.classList.contains('open'));
+      if (story.getBoundingClientRect().top < 0) story.scrollIntoView();
+    };
+    const actions = document.createElement('div');
+    actions.className = 'actions';
+    actions.append(more);
+    const social = [...story.querySelectorAll('small a')].find(a => /^(@|r\/)/.test(a.textContent));
+    if (social) {
+      const thread = document.createElement('a');
+      thread.href = social.href;
+      thread.textContent = social.textContent.startsWith('@') ? 'View post on X ↗' : 'Open Reddit thread ↗';
+      actions.append(thread);
+    }
+    story.append(actions);
+    expand(story, false);
+    title.onclick = event => {
+      if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+      event.preventDefault();
+      if (location.hash !== '#' + story.id) history.pushState(null, '', '#' + story.id);
+      reveal();
+    };
+  }
+  for (const button of groups) {
+    const label = button.textContent;
+    const heading = document.createElement('h2');
+    heading.className = 'chapter';
+    heading.textContent = label;
+    heading.tabIndex = -1;
+    main.append(heading);
+    const items = stories.filter(story => story.dataset.group === label);
+    main.append(...items);
+    button.onclick = () => { heading.focus({preventScroll: true}); heading.scrollIntoView(); };
+    button.update = () => {
+      const count = items.filter(story => !story.hidden).length;
+      button.hidden = heading.hidden = !count;
+      button.dataset.count = count;
+      heading.dataset.count = count;
+    };
+  }
+  function filter() {
+    const term = search.value.trim().toLowerCase();
+    let visible = 0;
+    for (const story of stories) {
+      const match = view === 'all' || (view === 'saved' ? active(story.querySelector('.save')) :
+        story.dataset.social.split(' ').includes(view));
+      story.hidden = !match || !searchable.get(story).includes(term);
+      if (!story.hidden) visible++;
+    }
+    groups.forEach(button => button.update());
+    tabs.forEach((tab, i) => pressed(tab, labels[i] === view));
+    $('#empty').hidden = visible > 0;
+    $('#empty').textContent = view === 'saved' && !term ?
+      'Use the bookmark on a story to save it in this edition on this device.' : 'No matching stories in this view.';
+  }
+  tabs.forEach((tab, i) => { tab.onclick = () => { view = labels[i]; filter(); }; });
+  search.oninput = filter;
+  compact.onclick = () => {
+    pressed(compact, !active(compact));
+    main.classList.toggle('compact', active(compact));
+    stories.forEach(story => expand(story, false));
+  };
+  function reveal() {
+    const story = document.getElementById(location.hash.slice(1));
+    if (!story || story.tagName !== 'ARTICLE') return;
+    if (story.hidden) { view = 'all'; search.value = ''; filter(); }
+    expand(story, true);
+    story.scrollIntoView();
+  }
+  const jump = $('.jump');
+  if ('IntersectionObserver' in window) {
+    new IntersectionObserver(([entry]) => {
+      jump.hidden = entry.boundingClientRect.bottom > 0;
+    }).observe($('#browse'));
+  }
+  document.documentElement.classList.add('enhanced');
+  filter();
+  window.addEventListener('hashchange', reveal);
+  reveal();
+})();
+</script>
+</body></html>
