@@ -109,6 +109,10 @@ Use [public_snapshot](docs/02-editorial/stories.md) to feed your own renderer. K
 
 [Architecture](ARCHITECTURE.md) · [Deployment](DEPLOY.md) · [Model settings](docs/02-editorial/model.md) · [Publication](docs/03-delivery/publishing.md)
 
+## Licence
+
+The engine code is available under the [MIT License](LICENSE). Published articles, third-party content, logos and trademarks are excluded. Their respective owners retain their rights.
+
 ## Credits
 
 Built by **Asif**, **Chino Labs** and **Indie Robot**.
