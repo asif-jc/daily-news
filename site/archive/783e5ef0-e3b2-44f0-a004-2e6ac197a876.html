@@ -44,7 +44,7 @@ nav button {background:none; border:0; border-bottom:3px solid transparent; bord
 nav button[aria-pressed=true] {color:var(--accent); border-color:currentColor; font-weight:680}
 #compact[aria-pressed=true],#theme[aria-pressed=true] {background:var(--soft); color:var(--accent)}
 input {min-width:0; width:clamp(170px,19vw,260px)}
-.layout {display:grid; grid-template-columns:215px minmax(0,1fr); gap:clamp(24px,4vw,58px)}
+:where(.enhanced) .layout {display:grid; grid-template-columns:215px minmax(0,1fr); gap:clamp(24px,4vw,58px)}
 aside {position:sticky; top:20px; align-self:start}
 aside strong {display:block; color:var(--muted); font-size:12px; letter-spacing:.09em; text-transform:uppercase; margin:8px 0 12px}
 #topics button {display:flex; align-items:center; justify-content:space-between; width:100%; background:transparent; border:0; border-bottom:1px solid var(--rule); border-radius:0; padding:10px 0; font-weight:560}
