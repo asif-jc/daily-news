@@ -1,0 +1,113 @@
+:root {
+  color-scheme:light;
+  --bg:#f5f6f4; --panel:#fff; --ink:#172d31; --muted:#526569;
+  --rule:#d8e1df; --accent:#006557; --soft:#e5f2ee; --reddit:#a94019;
+}
+:root[data-theme=dark] {
+  color-scheme:dark;
+  --bg:#101619; --panel:#192226; --ink:#eef6f5; --muted:#afc1c2;
+  --rule:#34464a; --accent:#8ce2cb; --soft:#203f3b; --reddit:#ffa682;
+}
+* {box-sizing:border-box}
+[hidden],html:not(.enhanced) .js {display:none!important}
+body {margin:0 auto; max-width:1280px; padding:clamp(16px,4vw,50px); background:var(--bg); color:var(--ink); font:15px/1.55 system-ui; font-variant-numeric:tabular-nums}
+header,.tools,.toolbar,nav,.byline,footer {display:flex; align-items:center; gap:10px}
+header,.toolbar,footer {justify-content:space-between; flex-wrap:wrap}
+a {color:var(--accent); text-underline-offset:3px}
+button,summary,input,.latest {background:var(--panel); border:1px solid var(--rule); color:inherit; font:inherit; font-size:14px; border-radius:9px; padding:9px 14px; min-height:44px}
+button,summary,.latest {cursor:pointer; text-decoration:none}
+summary {list-style:none}
+summary::-webkit-details-marker {display:none}
+summary:after {content:"⌄"; margin-left:10px}
+button:hover,summary:hover,a:hover,.latest:hover {color:var(--accent); background:var(--soft)}
+:focus-visible {outline:3px solid var(--accent); outline-offset:2px}
+h1,h2,p {margin:0}
+h1 {font:clamp(36px,4vw,52px)/1.1 Georgia,serif; letter-spacing:-.045em; margin-bottom:6px}
+time,footer {font-size:13px; color:var(--muted)}
+#theme,.save {display:grid; place-items:center; width:44px; padding:0; flex:none}
+#archive {position:relative}
+#archive div {position:absolute; z-index:3; top:calc(100% + 6px); right:0; background:var(--panel); padding:6px; border:1px solid var(--rule); border-radius:12px; box-shadow:0 10px 30px #102a3020; max-height:50vh; overflow:auto}
+#archive a {display:block; white-space:nowrap; padding:10px; font-size:14px; text-decoration:none}
+.scene {margin-top:22px; border-radius:15px; overflow:hidden}
+.scene svg {display:block; width:100%; height:clamp(115px,14vw,178px)}
+.toolbar {padding:14px 0 0; border-bottom:1px solid var(--rule); margin-bottom:25px}
+.toolbar .tools {padding-bottom:12px}
+nav {gap:4px; align-self:stretch}
+nav button {background:none; border:0; border-bottom:3px solid transparent; border-radius:0; padding-inline:16px; height:100%}
+nav button[aria-pressed=true] {color:var(--accent); border-color:currentColor; font-weight:680}
+#compact[aria-pressed=true],#theme[aria-pressed=true] {background:var(--soft); color:var(--accent)}
+input {min-width:0; width:clamp(170px,19vw,260px)}
+:where(.enhanced) .layout {display:grid; grid-template-columns:215px minmax(0,1fr); gap:clamp(24px,4vw,58px)}
+aside {position:sticky; top:20px; align-self:start}
+aside strong {display:block; color:var(--muted); font-size:12px; letter-spacing:.09em; text-transform:uppercase; margin:8px 0 12px}
+#topics button {display:flex; align-items:center; justify-content:space-between; width:100%; background:transparent; border:0; border-bottom:1px solid var(--rule); border-radius:0; padding:10px 0; font-weight:560}
+#topics button:after,.chapter:after {content:attr(data-count); color:var(--muted); font:13px system-ui; letter-spacing:0}
+aside a {display:inline-block; margin-top:22px; font-size:13px; text-decoration:none}
+.chapter {display:flex; align-items:center; gap:12px; font-size:18px; font-weight:650; margin:36px 0 12px; scroll-margin-top:18px}
+.chapter:after {background:var(--soft); padding:2px 8px; color:var(--accent); border-radius:6px}
+.chapter:not([hidden]):first-of-type {margin-top:3px}
+article,#empty {padding:clamp(18px,2.3vw,32px); border:1px solid var(--rule); border-radius:15px; background:var(--panel); margin-bottom:14px; scroll-margin-top:15px; overflow-wrap:anywhere}
+article:target {border-color:var(--accent)}
+.byline {font-size:13px; color:var(--muted); flex-wrap:wrap; gap:6px 14px; padding-right:37px; position:relative; margin-bottom:12px}
+.byline b {color:var(--accent); letter-spacing:.065em; text-transform:uppercase; font-size:12px}
+.byline a {color:inherit; font-weight:600; text-decoration:none}
+.byline a:hover {text-decoration:underline}
+.byline span:last-of-type {margin-left:auto}
+[data-origin=reddit] .byline a {color:var(--reddit)}
+[data-origin=x] .byline a {color:var(--ink)}
+.save {position:absolute; top:-12px; right:-10px; color:var(--muted); border:0; background:none}
+.save[aria-pressed=true] {color:var(--accent)}
+.save[aria-pressed=true] svg,#theme[aria-pressed=true] svg {fill:currentColor}
+article h2 {font:clamp(23px,2.2vw,31px)/1.19 Georgia,serif; letter-spacing:-.025em; text-wrap:pretty}
+article h2 a {color:inherit; text-decoration:none}
+article h2 a:hover {color:var(--accent); background:none}
+article p {max-width:78ch; margin:12px 0 0; font-size:16px; line-height:1.67}
+article h3 {font-size:16px; margin:24px 0 0; border-top:1px solid var(--rule); padding-top:20px}
+small {display:block; font-size:13px; color:var(--muted)}
+.more {border:0; background:transparent; color:var(--accent); font-weight:620; padding-inline:0; margin:6px 0 -12px}
+.enhanced article:not(.open) :is(h3,p:not(:first-of-type)),.compact article:not(.open) :is(p,.more) {display:none}
+.compact article:not(.open) {padding-block:18px}
+.compact article:not(.open) h2 {font-size:21px}
+footer {border-top:1px solid var(--rule); margin-top:28px; padding:18px 0}
+@media(max-width:900px) {
+  .layout {display:block}
+  aside {position:static; margin-bottom:16px}
+  #topics {display:flex; gap:7px; flex-wrap:wrap}
+  #topics button {display:block; width:auto; border:1px solid var(--rule); border-radius:8px; font-size:13px; padding:7px 10px; min-height:38px}
+  #topics button:after {margin-left:6px; font-size:12px}
+  aside strong,aside a {display:none}
+  .toolbar {margin-bottom:14px; padding-top:8px}
+  .toolbar .tools {order:-1; width:100%; padding:0}
+  input {flex:1}
+  nav {width:100%}
+  nav button {flex:auto; padding-inline:5px}
+}
+@media(max-width:580px) {
+  header {position:relative}
+  header .tools {position:absolute; top:0; right:0; gap:5px}
+  header summary,.latest {font-size:13px; padding:10px 8px}
+  #archive div {right:-48px}
+  .scene {margin:14px 0 6px}
+  .scene svg {height:105px}
+  .byline {font-size:12px; gap:5px 10px}
+  .byline span:last-of-type {display:none}
+  article p {font-size:15px}
+}
+@media(max-width:365px) {
+  header .tools {position:static}
+  #archive div {left:0; right:auto}
+}
+@media print {
+  .tools,.js,.more,.save,footer a {display:none!important}
+  .layout {display:block}
+  article :is(p,h3) {display:block!important}
+}
+.actions {display:flex; align-items:baseline; justify-content:space-between; gap:8px; flex-wrap:wrap}
+.actions a {font-size:13px; text-decoration:none; padding:9px 0; margin-bottom:-8px}
+.compact article:not(.open) .actions {display:none}
+.reply {border-left:3px solid var(--rule); padding-left:16px}
+.jump {display:none}
+@media screen and (max-width:900px) {
+  .jump {display:block; position:fixed; bottom:16px; right:16px; background:var(--ink); color:var(--panel); padding:11px 16px; font-size:14px; text-decoration:none; border-radius:24px; z-index:2}
+  footer {padding-bottom:64px}
+}
