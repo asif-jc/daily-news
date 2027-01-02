@@ -9,7 +9,7 @@ from urllib.parse import urljoin
 from bs4 import BeautifulSoup
 
 from daily_news import publish
-from tests.test_retrieval import SITE
+from tests.collection.test_retrieval import SITE
 
 OWNER, APP_PASSWORD = "owner@private.example", "synthetic-app-password"
 SETTINGS = {"NEWS_PUBLIC_URL": SITE, "NEWS_EMAIL_ADDRESS": OWNER, "NEWS_EMAIL_APP_PASSWORD": APP_PASSWORD}

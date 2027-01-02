@@ -13,11 +13,12 @@ from urllib.parse import urlsplit
 
 import psycopg
 
-from . import batches, health, social
-from .config import SOCIAL_TARGETS, load_config
-from .download import MAX_ATTEMPTS, Download, download
-from .routes import ROUTES
-from .shared import milliseconds_since, run_command, sha256, storable, write_report
+from daily_news.storage import batches
+from daily_news.collection import health, social
+from daily_news.collection.config import SOCIAL_TARGETS, load_config
+from daily_news.collection.download import MAX_ATTEMPTS, Download, download
+from daily_news.collection.routes import ROUTES
+from daily_news.curation.shared import milliseconds_since, run_command, sha256, storable, write_report
 
 # These list newest first. The others are rankings or figures, where position says nothing about time.
 NEWEST_FIRST_ROUTES = ("rss", "github_releases", "snowflake_releases")

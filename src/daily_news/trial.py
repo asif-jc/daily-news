@@ -12,11 +12,11 @@ from urllib.parse import urlsplit
 
 from dotenv import load_dotenv
 
-from . import social
-from .config import SOCIAL_TARGETS, load_config, social_target, source_metadata
-from .download import download
-from .routes import ROUTES, utc_time
-from .shared import milliseconds_since, sha256
+from daily_news.collection import social
+from daily_news.collection.config import SOCIAL_TARGETS, load_config, social_target, source_metadata
+from daily_news.collection.download import download
+from daily_news.collection.routes import ROUTES, utc_time
+from daily_news.curation.shared import milliseconds_since, sha256
 
 ROOT = Path(".local/trials")
 

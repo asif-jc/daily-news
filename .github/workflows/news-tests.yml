@@ -1,10 +1,10 @@
 name: News checks
 on:
   pull_request:
-    paths: ['src/**', 'tests/**', 'pyproject.toml', 'site/**', '.github/workflows/**']
+    paths: ['src/**', 'tests/**', 'skills/**', 'deploy/**', 'favicon.svg', 'pyproject.toml', 'site/**', '.github/workflows/**']
   push:
-    branches: ['main', 'feat/news-source-filtering']
-    paths: ['src/**', 'tests/**', 'pyproject.toml', 'site/**', '.github/workflows/**']
+    branches: ['main']
+    paths: ['src/**', 'tests/**', 'skills/**', 'deploy/**', 'favicon.svg', 'pyproject.toml', 'site/**', '.github/workflows/**']
 permissions:
   contents: read
 jobs:
@@ -36,3 +36,4 @@ jobs:
         if: hashFiles('site/release.json') != ''
         run: news verify-release --manifest site/release.json
       - run: python -m unittest discover -s tests -v
+      - run: python skills/tests/test_daily_news_skill.py

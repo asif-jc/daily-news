@@ -14,10 +14,10 @@ from pathlib import Path
 
 import psycopg
 
-from . import batches, records
-from .evidence import open_evidence
-from .model import MAX_TRIES, ModelError, ask, call_totals, prompt_version, request_settings
-from .shared import run_command, write_report
+from daily_news.storage import batches, records
+from daily_news.storage.evidence import open_evidence
+from daily_news.curation.model import MAX_TRIES, ModelError, ask, call_totals, prompt_version, request_settings
+from daily_news.curation.shared import run_command, write_report
 
 TOPICS = (
     "AI", "Technology", "Science", "Politics", "Conflict", "Economy", "Business", "Environment", "Geography",

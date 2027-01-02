@@ -8,23 +8,23 @@ import hashlib
 import json
 from datetime import datetime, time, timedelta, timezone
 
-from news.monitoring import report
+from daily_news.legacy.monitoring import report
 
-from .publish import MANIFEST, read_back
-from .render import HOME_ZONE, edition_path
+from daily_news.publish import MANIFEST, read_back
+from daily_news.delivery.render import HOME_ZONE, edition_path
 
 START_HOUR, TARGET_HOUR = 3, 7  # In Auckland: when the run is due, and when its edition has to be public.
 CLOCK_TOLERANCE = timedelta(minutes=5)
 ISSUE_TITLE = "The morning edition did not reach its readers"
 ISSUE_TEXT = (
-    "By 07:00 in Auckland the site did not serve a complete edition of this morning. The run can be missed, late or "
+    f"By 07:00 in {HOME_ZONE.key} the site did not serve a complete edition of this morning. The run can be missed, late or "
     "stopped, or Pages can serve other files. Inspect the private run with news-timeline. "
     "This issue closes once the edition is served."
 )
 
 
 def latest(hour: int, moment: datetime) -> datetime:
-    """The last time, at or before this moment, that it was this hour in Auckland."""
+    """The last time, at or before this moment, that it was this hour in the configured zone."""
     today = moment.astimezone(HOME_ZONE).date()
     due = datetime.combine(today, time(hour), HOME_ZONE)
     return due if due <= moment else datetime.combine(today - timedelta(days=1), time(hour), HOME_ZONE)
