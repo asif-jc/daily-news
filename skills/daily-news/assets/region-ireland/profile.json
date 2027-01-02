@@ -1,0 +1,17 @@
+{
+  "id": "ireland-example",
+  "version": 1,
+  "audience": "A curious reader in Ireland who wants to understand important local and global developments.",
+  "include": [
+    "Irish politics, public policy, economy, institutions and regional developments.",
+    "International relations, war and conflict, and European Union decisions that matter in Ireland or globally.",
+    "Substantive developments in business, technology, science and the environment."
+  ],
+  "exclude": [
+    "Promotions, shopping guides, routine celebrity coverage and sports results.",
+    "Isolated crime, accidents or personal tragedy without broader explanatory value.",
+    "Repetitive accounts without new facts."
+  ],
+  "qualification": "Retain worthwhile explanatory reporting, narrower developments and uncertainty; relevance does not imply a front-page slot.",
+  "ranking": "Rank by supported consequence, explanatory learning value and novelty. Prefer topic diversity among similarly useful events."
+}

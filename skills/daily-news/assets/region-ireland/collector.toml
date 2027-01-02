@@ -1,0 +1,32 @@
+# Feeds for an Irish reader. Every setting here is saved with each batch: no credentials.
+window_hours = 24
+
+[[sources]]
+id = "rte-news"
+route = "rss"
+url = "https://www.rte.ie/feeds/rss/?index=/news/"
+publisher_family = "rte"
+medium = "journalism"
+
+[[sources]]
+id = "rte-business"
+route = "rss"
+url = "https://www.rte.ie/feeds/rss/?index=/news/business/"
+publisher_family = "rte"
+medium = "journalism"
+beats = ["markets"]
+
+[[sources]]
+id = "the-journal"
+route = "rss"
+url = "https://www.thejournal.ie/feed/"
+publisher_family = "the-journal"
+medium = "journalism"
+
+[[sources]]
+id = "bbc-world"
+route = "rss"
+url = "https://feeds.bbci.co.uk/news/world/rss.xml"
+publisher_family = "bbc"
+medium = "journalism"
+beats = ["global"]

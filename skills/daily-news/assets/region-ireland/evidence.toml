@@ -1,0 +1,2 @@
+# The hosts that the feeds' articles link to. Subdomains are included.
+approved_hosts = ["rte.ie", "thejournal.ie", "bbc.co.uk", "bbc.com"]

@@ -1,0 +1,4 @@
+interface:
+  display_name: "Daily News"
+  short_description: "Set up and run a private local news edition"
+  default_prompt: "Use $daily-news to set up and validate a local news workspace for my region."
