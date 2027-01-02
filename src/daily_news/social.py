@@ -1,8 +1,12 @@
 """Bounded samples of public pages. A visible card never proves timeline completeness."""
 
 import json
+import os
 import re
+import time
 from datetime import datetime, timezone
+from pathlib import Path
+from uuid import uuid4
 
 from bs4 import BeautifulSoup
 
@@ -90,16 +94,27 @@ def sample(page, route, url, limit):
         page.evaluate("window.scrollTo(0,document.body.scrollHeight)")
     if not items:
         return Download(error="no readable public cards or login required")
-    rows = list(items.values())
+
+    def thread(url):
+        response = page.goto(url, wait_until="domcontentloaded", timeout=12000)
+        page.wait_for_timeout(2000)
+        if not response or response.status >= 400 or "prove your humanity" in page.title().lower():
+            return None
+        return page.content()
+
+    return finish(items, route, limit, thread)
+
+
+def finish(items, route, limit, thread):
+    rows = list(items.values())[:limit]
     if route == "reddit":
-        for row in rows[:min(limit, 3)]:
+        for row in rows[:3]:
             try:
-                response = page.goto(row["url"], wait_until="domcontentloaded", timeout=12000)
-                page.wait_for_timeout(2000)
-                if not response or response.status >= 400 or "prove your humanity" in page.title().lower():
+                html = thread(row["url"])
+                if html is None:
                     row["details"]["reply_sample"] = "blocked"
                     break
-                replies = comments(BeautifulSoup(page.content(), "html.parser"), row["key"])
+                replies = comments(BeautifulSoup(html, "html.parser"), row["key"])
                 row["details"].update(reply_sample="partial" if replies else "unavailable", replies=replies)
             except Exception:
                 row["details"]["reply_sample"] = "failed"
@@ -107,8 +122,45 @@ def sample(page, route, url, limit):
     return Download(body=json.dumps(rows).encode())
 
 
+def read_listing(queue, url, timeout=40):
+    key = str(uuid4())
+    request = queue / f"{key}.request"
+    result = queue / f"{key}.result"
+    staging = queue / f"{key}.pending"
+    deadline = time.monotonic() + timeout
+    try:
+        staging.write_text(json.dumps({"url": url, "expires": time.time() + timeout}))
+        staging.replace(request)
+        while time.monotonic() < deadline:
+            if result.exists():
+                response = json.loads(result.read_bytes())
+                if response.get("id") != key:
+                    raise ValueError("Unexpected listing response")
+                return response.get("html")
+            time.sleep(0.25)
+        raise TimeoutError("Browser reader timed out")
+    finally:
+        for path in (request, result, staging):
+            path.unlink(missing_ok=True)
+
+
+def signed_sample(source, queue):
+    route, url = source["route"], source["url"]
+    name = social_target(route, url)
+    html = read_listing(queue, url)
+    if html is None:
+        return Download(error="signed listing unavailable, check sign-in or verification")
+    parse = reddit_posts if route == "reddit" else x_posts
+    items = {row["key"]: row for row in parse(BeautifulSoup(html, "html.parser"), name)}
+    if not items:
+        return Download(error="no readable signed-in cards")
+    return finish(items, route, source["limit"], lambda link: read_listing(queue, link))
+
+
 def capture(source):
     try:
+        if queue := os.environ.get("NEWS_BROWSER_QUEUE"):
+            return signed_sample(source, Path(queue))
         from playwright.sync_api import sync_playwright
         with sync_playwright() as api:
             browser = api.chromium.launch(headless=False)

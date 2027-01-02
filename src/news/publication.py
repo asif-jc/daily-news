@@ -63,6 +63,8 @@ def artifact_path(path):
 
 def validate_replacement_manifest(manifest):
     required = {"schema_version", "edition_id", "cutoff_at", "generated_at", "stories", "files"}
+    if manifest.get("manual_refresh") is True:
+        required.add("manual_refresh")
     if set(manifest) != required:
         raise ValueError("Unexpected fields in replacement release manifest")
     try:

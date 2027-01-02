@@ -5,12 +5,68 @@ import subprocess
 import sys
 import unittest
 from datetime import datetime, timezone
-from unittest.mock import Mock
+from pathlib import Path
+from tempfile import TemporaryDirectory
+from unittest.mock import Mock, patch
 
 from daily_news import collect, config, retrieve, social
 
 
 class Samples(unittest.TestCase):
+    def test_signed_x_extraction_preserves_bounded_outbound_links_in_evidence(self):
+        try:
+            from playwright.sync_api import sync_playwright
+        except ImportError:
+            self.skipTest("Install the social extra to exercise Chromium")
+        reader = Path(__file__).resolve().parents[1] / "deploy/browser/extension/reader.js"
+        script = reader.read_text().split("const wait =", 1)[0]
+        target = "https://example.org/full-path?a=1&b=2"
+        with sync_playwright() as api:
+            if not Path(api.chromium.executable_path).exists():
+                self.skipTest("Install Chromium to exercise the extension")
+            browser = api.chromium.launch(channel="chromium")
+            page = browser.new_page()
+            page.set_content(f"""
+                <div data-testid="AppTabBar_Profile_Link"></div>
+                <article><a href="/example/status/2138085313545457866"><time></time></a>
+                <p data-testid="tweetText">Read <a href="{target}">example.org/…</a></p>
+                <a href="{target}"></a><a href="https://user@example.org/"></a>
+                <a href="https://example.org/{'a' * 2048}"></a>
+                <article><a href="https://example.org/quote"></a></article>
+                {''.join(f'<a href="https://example.org/{n}"></a>' for n in range(10))}
+                </article>""")
+            html = page.evaluate("() => {" + script + "return extract(location.href, 'x'); }")
+            browser.close()
+        row, = social.x_posts(social.BeautifulSoup(html, "html.parser"), "example")
+        self.assertEqual(row["text"], "Read example.org/…")
+        self.assertEqual(row["details"]["links"], [target] + [f"https://example.org/{n}" for n in range(7)])
+        self.assertIn(target, retrieve._direct_record(row, "x", None, {}))
+
+    def test_signed_queue_deduplicates_and_filters_other_accounts(self):
+        source = dict(route="x", url="https://x.com/example", limit=10)
+        card = '<article><a href="/example/status/2138085313545457866"></a><p data-testid="tweetText">News</p></article>'
+        with TemporaryDirectory() as folder, patch.dict("os.environ", NEWS_BROWSER_QUEUE=folder):
+            queue = Path(folder)
+
+            def reply(_):
+                request, = queue.glob("*.request")
+                self.assertEqual(json.loads(request.read_bytes())["url"], source["url"])
+                html = card * 2 + card.replace("example", "other")
+                request.with_suffix(".result").write_text(json.dumps({"id": request.stem, "html": html}))
+
+            with patch.object(social.time, "sleep", reply):
+                row, = json.loads(social.capture(source).body)
+            self.assertEqual(row["text"], "News")
+            self.assertEqual(list(queue.iterdir()), [])
+            with self.assertRaises(TimeoutError):
+                social.read_listing(queue, source["url"], timeout=0)
+            self.assertEqual(list(queue.iterdir()), [])
+
+    def test_signed_gate_does_not_fall_back_to_anonymous(self):
+        with patch.dict("os.environ", NEWS_BROWSER_QUEUE="queue"), patch.object(social, "read_listing", return_value=None):
+            result = social.capture(dict(route="reddit", url="https://www.reddit.com/r/example/new/", limit=1))
+            self.assertIn("sign-in", result.error)
+
     def test_each_entry_point_imports_in_a_fresh_process(self):
         for module in ("config", "download", "social", "retrieve", "collect"):
             with self.subTest(module=module):

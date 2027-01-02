@@ -1,0 +1,8 @@
+{
+  "manifest_version": 3,
+  "name": "Daily News listing reader",
+  "version": "1.0",
+  "permissions": ["nativeMessaging", "scripting", "alarms"],
+  "host_permissions": ["https://www.reddit.com/*", "https://x.com/*"],
+  "background": {"service_worker": "reader.js"}
+}

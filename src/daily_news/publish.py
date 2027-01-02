@@ -92,7 +92,7 @@ def deployment_record(edition_id: str) -> Path:
     return RELEASE_FOLDER.parent / "deployments" / f"{edition_id}.json"
 
 
-def deploy(connection: psycopg.Connection, edition_id: str) -> None:
+def deploy(connection: psycopg.Connection, edition_id: str, refresh: bool = False) -> None:
     """Push the tracked reader export, then record what Pages must serve."""
     checkout = os.environ.get("NEWS_PUBLISH_CHECKOUT")
     if os.environ.get("NEWS_DEPLOY_PAGES") != "1" or not checkout:
@@ -110,7 +110,8 @@ def deploy(connection: psycopg.Connection, edition_id: str) -> None:
         raise ValueError("The export files do not match the retained edition")
 
     record = deployment_record(edition_id)
-    commit, files = deploy_release(Path(checkout), source, edition_id, record.parent / edition_id)
+    options = {"refresh": True} if refresh else {}
+    commit, files = deploy_release(Path(checkout), source, edition_id, record.parent / edition_id, **options)
     save_attempt(record, {"commit": commit, "edition_id": edition_id, "cutoff_at": cutoff})
     connection.execute("UPDATE releases SET files = %s WHERE edition_id = %s", (Jsonb(files), edition_id))
 
@@ -289,6 +290,8 @@ def _parser() -> argparse.ArgumentParser:
     for name, (_, description) in COMMANDS.items():
         command = commands.add_parser(name, help=description)
         command.add_argument("edition_id", type=lambda value: str(uuid.UUID(value)), help="the writing ID")
+        if name == "deploy":
+            command.add_argument("--refresh", action="store_true", help="replace this morning with a later edition")
         if name == "reconcile":
             command.add_argument("outcome", choices=("accepted", "rejected"), help="rejected when it was not sent")
     return parser
@@ -299,6 +302,8 @@ def main(argv: list[str] | None = None) -> int:
 
     def work(dsn: str) -> int:
         details = [arguments.outcome] if arguments.command == "reconcile" else []
+        if arguments.command == "deploy":
+            details = [arguments.refresh]
         with batches.connect(dsn, arguments.schema) as connection:
             batches.create_tables(connection, arguments.schema, "releases")
             batches.lock_run(connection, arguments.edition_id)

@@ -13,7 +13,8 @@ from news.automation import changed_paths, git, publication_age, publication_che
 from news.publication import verify_release_directory
 
 
-def deploy_release(base: Path, source: Path, edition_id: str, diagnostics: Path) -> tuple[str, dict]:
+def deploy_release(base: Path, source: Path, edition_id: str, diagnostics: Path, *,
+                   refresh: bool = False) -> tuple[str, dict]:
     """Return the commit and actual site file hashes, including retained archives."""
     from .freshness import START_HOUR, latest
 
@@ -22,7 +23,12 @@ def deploy_release(base: Path, source: Path, edition_id: str, diagnostics: Path)
         raise ValueError("The release belongs to a different edition")
     now = datetime.now(timezone.utc)
     cutoff = datetime.fromisoformat(candidate["cutoff_at"])
-    if cutoff != latest(START_HOUR, now):
+    morning = latest(START_HOUR, now)
+    if refresh:
+        if not morning < cutoff <= now:
+            raise ValueError("Refresh requires a later cutoff within the current morning cycle")
+        candidate["manual_refresh"] = True
+    elif cutoff != morning or "manual_refresh" in candidate:
         raise ValueError("Only the current morning's edition can be deployed")
     publication_age(candidate, now)
 
@@ -30,7 +36,12 @@ def deploy_release(base: Path, source: Path, edition_id: str, diagnostics: Path)
         checkout = publication_checkout(base, str(uuid4()))
         target = checkout / "site"
         previous = verify_release_directory(target) if target.exists() else None
+        if refresh and (not previous or "cutoff_at" not in previous
+                        or datetime.fromisoformat(previous["cutoff_at"]) < morning):
+            raise ValueError("Refresh requires an existing edition for this morning")
         if previous and previous.get("edition_id") == edition_id:
+            if previous.get("cutoff_at") != candidate["cutoff_at"]:
+                raise ValueError("The deployed edition ID already belongs to a different cutoff")
             if any(previous["files"].get(path) != digest for path, digest in candidate["files"].items()):
                 raise ValueError("The deployed edition ID already belongs to different files")
             commit = git(checkout, "log", "-1", "--format=%H", "--", "site/release.json")

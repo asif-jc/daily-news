@@ -96,3 +96,33 @@ The collector samples up to four rendered batches and the first three Reddit thr
 Check coverage_reason for dates, new and reused IDs and in-window posts. A challenge
 or inaccessible profile is a failed source. Disable the entry to stop sampling.
 Posts use direct evidence with attributed reply context. No automatic link traversal.
+
+### Signed-In Desktop
+
+For public targets that need a session, load `deploy/browser/extension` unpacked in
+the intended Chromium profile. The reader opens temporary listing and thread windows.
+Keep this profile running. Use only public communities and accounts you have checked.
+There is no cookie export, debugging port or access to another window's contents.
+
+Copy `deploy/browser/host.py` outside the extension directory, make it executable
+with Python 3 on PATH, and create a sibling `queue` directory with mode 0700.
+Register the following private Chromium native messaging manifest as
+`org.dailynews.reader.json` in the user data directory's NativeMessagingHosts folder.
+Replace the path and extension ID with the ones seen by Chromium.
+
+```json
+{
+  "name": "org.dailynews.reader",
+  "description": "Daily News",
+  "type": "stdio",
+  "path": "<absolute executable path>",
+  "allowed_origins": ["chrome-extension://<installed-id>/"]
+}
+```
+
+Set `NEWS_BROWSER_QUEUE` in the worker's private environment to that same queue
+as seen by the worker. Only the browser and collector should have access. The
+extension reads selected card fields. The collector validates the target and
+parses those fields with the same rules as the anonymous reader. A disconnected
+reader times out after 40 seconds per request. Check the extension, sign-in and
+source errors before retrying. Unset the variable to restore the anonymous reader.
