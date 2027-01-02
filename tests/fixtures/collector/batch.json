@@ -10,76 +10,112 @@
    {
     "id": "world",
     "url": "https://fixture.example/world.xml",
+    "beats": [],
     "limit": 100,
     "route": "rss",
+    "medium": "feed",
     "enabled": true,
-    "headers": {}
+    "headers": {},
+    "cadence_hours": null,
+    "publisher_family": "world"
    },
    {
     "id": "markets",
     "url": "https://fixture.example/markets.xml",
+    "beats": [],
     "limit": 100,
     "route": "rss",
+    "medium": "feed",
     "enabled": true,
     "headers": {
      "X-Feed-Client": "synthetic-reader"
-    }
+    },
+    "cadence_hours": null,
+    "publisher_family": "markets"
    },
    {
     "id": "hacker-news",
     "url": "https://fixture.example/hacker_news.json",
+    "beats": [],
     "limit": 3,
     "route": "hacker_news",
+    "medium": "discussion",
     "enabled": true,
-    "headers": {}
+    "headers": {},
+    "cadence_hours": null,
+    "publisher_family": "hacker-news"
    },
    {
     "id": "releases",
     "url": "https://fixture.example/github_releases.json",
+    "beats": [],
     "limit": 100,
     "route": "github_releases",
+    "medium": "release",
     "enabled": true,
-    "headers": {}
+    "headers": {},
+    "cadence_hours": null,
+    "publisher_family": "releases"
    },
    {
     "id": "trending",
     "url": "https://fixture.example/github_trending.html",
+    "beats": [],
     "limit": 100,
     "route": "github_trending",
+    "medium": "repository",
     "enabled": true,
-    "headers": {}
+    "headers": {},
+    "cadence_hours": null,
+    "publisher_family": "trending"
    },
    {
     "id": "cpi",
     "url": "https://fixture.example/bls_cpi.json",
+    "beats": [],
     "limit": 100,
     "route": "bls_cpi",
+    "medium": "statistics",
     "enabled": true,
-    "headers": {}
+    "headers": {},
+    "cadence_hours": null,
+    "publisher_family": "cpi"
    },
    {
     "id": "papers",
     "url": "https://fixture.example/hugging_face_papers.json",
+    "beats": [],
     "limit": 100,
     "route": "hugging_face_papers",
+    "medium": "research",
     "enabled": true,
-    "headers": {}
+    "headers": {},
+    "cadence_hours": null,
+    "publisher_family": "papers"
    },
    {
     "id": "snowflake",
     "url": "https://fixture.example/snowflake_releases.html",
+    "beats": [],
     "limit": 100,
     "route": "snowflake_releases",
+    "medium": "release",
     "enabled": true,
-    "headers": {}
+    "headers": {},
+    "cadence_hours": null,
+    "publisher_family": "snowflake"
    },
    {
     "id": "switched-off",
     "url": "https://fixture.example/switched-off.xml",
+    "beats": [],
     "limit": 100,
     "route": "rss",
+    "medium": "feed",
     "enabled": false,
-    "headers": {}
+    "headers": {},
+    "cadence_hours": null,
+    "publisher_family": "switched-off"
    }
   ],
   "window_hours": 24

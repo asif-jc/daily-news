@@ -13,6 +13,17 @@ LOOPBACK_HOSTS = ("127.0.0.1", "localhost")
 SOURCE_DEFAULTS = {"enabled": True, "limit": DEFAULT_LIMIT, "headers": {}}
 
 
+DEFAULT_MEDIA = {
+    "rss": "feed",
+    "reddit": "social",
+    "x": "social",
+    "hacker_news": "discussion",
+    "github_releases": "release",
+    "github_trending": "repository",
+    "bls_cpi": "statistics",
+    "hugging_face_papers": "research",
+    "snowflake_releases": "release",
+}
 SOCIAL_TARGETS = {
     "reddit": r"https://www\.reddit\.com/r/([A-Za-z0-9_]{2,21})/new/",
     "x": r"https://x\.com/([A-Za-z0-9_]{1,15})",
@@ -43,11 +54,39 @@ def load_config(path: Path) -> dict:
     return {"window_hours": window_hours, "sources": sources}
 
 
+def source_metadata(source: dict) -> dict:
+    """Interpret a frozen source without consulting today's registry or changing older snapshots."""
+    return {
+        "publisher_family": source.get("publisher_family", source["id"]),
+        "medium": source.get("medium", DEFAULT_MEDIA.get(source["route"], "unknown")),
+        "beats": list(source.get("beats", [])),
+        "cadence_hours": source.get("cadence_hours"),
+    }
+
+
+def _validate_metadata(source: dict) -> None:
+    name = source["id"]
+    for field in ("publisher_family", "medium"):
+        value = source.get(field, name)
+        if not isinstance(value, str) or not value.strip() or value != value.strip():
+            raise ValueError(f"Source {name}: {field} must be nonempty text without surrounding spaces")
+    beats = source.get("beats", [])
+    if (
+        not isinstance(beats, list)
+        or any(not isinstance(beat, str) or not beat.strip() or beat != beat.strip() for beat in beats)
+        or len(set(beats)) != len(beats)
+    ):
+        raise ValueError(f"Source {name}: beats must be a list of distinct nonempty labels")
+    cadence = source.get("cadence_hours")
+    if cadence is not None and (type(cadence) is not int or cadence < 1):
+        raise ValueError(f"Source {name}: cadence_hours must be a whole number of at least 1")
+
+
 def _resolve_source(source: dict) -> dict:
     name = source.get("id")
     if not isinstance(name, str) or not re.fullmatch(r"[a-z0-9][a-z0-9-]*", name):
         raise ValueError(f"Source id {name!r} must use lowercase letters, digits and hyphens")
-    unknown = set(source) - {"id", "route", "url", *SOURCE_DEFAULTS}
+    unknown = set(source) - {"id", "route", "url", *SOURCE_DEFAULTS, "publisher_family", "medium", "beats", "cadence_hours"}
     if unknown:
         raise ValueError(f"Source {name} has unknown settings: {', '.join(sorted(unknown))}")
     resolved = {**SOURCE_DEFAULTS, **source}
@@ -69,4 +108,5 @@ def _resolve_source(source: dict) -> dict:
         social_target(resolved["route"], resolved["url"])
         if headers:
             raise ValueError("Browser sources require anonymous access")
-    return resolved
+    _validate_metadata(resolved)
+    return {**resolved, **source_metadata(resolved)}
