@@ -20,7 +20,7 @@ from prefect.client.schemas.actions import WorkPoolCreate
 from prefect.server.schemas.schedules import CronSchedule
 from prefect.testing.utilities import prefect_test_harness
 
-from daily_news import analyse, batches, freshness, group, morning, publish, retrieve, timeline, write
+from daily_news import analyse, batches, freshness, group, morning, publish, retrieve, selection, timeline, write
 from daily_news.model import prompt_version
 from tests import test_records
 from tests.collector_fixture import WINDOW_END
@@ -512,7 +512,7 @@ class ScheduleTests(MorningCase):
 
         asyncio.run(create_pool())
         with contextlib.chdir(self.operator.folder), mock.patch.dict(os.environ, {"NEWS_WORK_POOL": "private"}):
-            morning.main()
+            morning.main([])
             here = os.getcwd()
         deployment = asyncio.run(read_deployment())
         self.assertEqual(deployment.entrypoint, "daily_news.morning.publish_morning")
@@ -579,6 +579,8 @@ class DeliveryDrills(MorningCase):
 
     def test_the_production_flow_records_deployment_before_readback_and_owner_delivery(self):
         commit = "a" * 40
+        policy = self.operator.folder / ".local/selection.json"
+        policy.write_text(json.dumps(selection.DEFAULT_POLICY))
 
         def push_release(_checkout, directory, edition_id, _diagnostics):
             self.assertEqual(directory.name, edition_id)
@@ -598,7 +600,11 @@ class DeliveryDrills(MorningCase):
             self.assertEqual(found["publication"]["deployment"]["commit"], commit)
             self.assertIsNotNone(found["publication"]["verified_at"])
             self.assertEqual(len(self.gmail.taken), 1)
+            frozen, = self.rows("SELECT config FROM writing_runs")
+            self.assertEqual(frozen["config"]["selection"]["policy"], selection.DEFAULT_POLICY)
+            policy.rename(policy.with_suffix(".disabled"))
             self.assertEqual(self.run_morning(), found)
+            self.assertEqual(len(self.gmail.taken), 1)
             pushed.assert_called_once()
 
     def test_each_failure_shows_its_stage_and_checkpoint_until_a_verified_delivery_clears_the_alert(self):

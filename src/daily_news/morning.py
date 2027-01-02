@@ -3,6 +3,7 @@
 Usage: news-schedule, in the private runtime folder. It registers the deployment, with its schedule inactive.
 """
 
+import argparse
 import contextlib
 import io
 import json
@@ -150,6 +151,8 @@ def attempt_stage(
         last_id = None  # Its failed records are kept, so resuming it would not ask the model again.
     if last_id and command == "run":
         command, input_id, options = "resume", last_id, []
+    if stage == "writing" and command == "run" and Path(".local/selection.json").exists():
+        options += ["--policy", ".local/selection.json"]
     if stage == "grouping" and command == "run" and os.environ.get("NEWS_DEPLOY_PAGES") == "1":
         options[-1] = str(publication_history(connection, scheduled_at))
     attempt_id = connection.execute(
@@ -238,7 +241,8 @@ def alert(database: MorningDatabase, morning: date) -> None:
 # ========================================================================
 
 
-def main() -> None:
+def main(argv=None) -> None:
+    argparse.ArgumentParser(description=__doc__).parse_args(argv)
     load_dotenv(".env")
     publish_morning.to_deployment(
         name="morning",

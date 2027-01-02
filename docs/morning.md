@@ -83,3 +83,43 @@ same ID on interruption. The regular deployment still resumes its original run.
 Only a strictly later cutoff in the same 03:00 cycle can replace that morning.
 The release keeps its real cutoff and carries `manual_refresh: true`. The next
 07:00 deadline still requires the next morning's edition. No extra schedule is added.
+
+## Balanced Edition Rollout
+
+Keep the previous runtime revision, private collector and evidence files, optional
+`.local/selection.json` and last verified Pages commit together for rollback.
+The morning writer reads that JSON only for a new run. Removing it restores
+exhaustive writing for future runs. Resume always uses the frozen queue.
+Changing feeds is independent of this switch. Keep the existing single active
+03:00 Pacific/Auckland schedule. Registering again pauses it.
+
+1. In a private working folder use a separate `test_` schema, approved registry,
+   evidence hosts, profile and history for the cutoff. Leave Pages disabled.
+   Run collection through grouping, then write exhaustively and again with
+   [balanced selection](selection.md) on that same grouping. Run only
+   `news-publish --schema test_shadow export BALANCED_ID` for the candidate.
+   Keep every stage ID and start and finish time, including export.
+2. Repeat the baseline argument below for at least seven distinct edition
+   cutoffs. Use saved exhaustive editions where available. Save stdout privately.
+
+   ```sh
+   python -m daily_news.rollout --baseline collector SAVED_ID \
+     --baseline test_shadow EXHAUSTIVE_ID \
+     --shadow test_shadow BALANCED_ID .local/releases
+   ```
+
+3. An incomplete comparison exits 2. A successful report only means ready
+   for review. Check the first 20 and full publisher, platform and beat counts,
+   share exceptions, displaced titles, withheld protected events, access gaps,
+   retries and model calls. Inspect the evidence for lost major, NZ and AI
+   coverage. Review overlapping windows together and track weekday, weekend
+   and release-day coverage. Never relax review to fill a quota.
+4. Replay savings are estimates. Collection-to-writing elapsed time includes any
+   pause or other writing run between those stages. Compare writing durations
+   separately and time a continuous private run to export against three hours.
+5. After acceptance install the verified registry, evidence hosts and policy
+   between runs. Confirm the next morning via the timeline, Pages manifest
+   hashes including archives, freshness for the scheduled cutoff by 07:00 and
+   the same approved story order in the owner's inbox. For a failure restore
+   the saved settings before new work. Preserve the last verified release.
+   Reconcile an uncertain delivery before any retry.
